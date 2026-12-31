@@ -23,16 +23,19 @@ beforeEach(() => {
   });
   // As a browser does it: an abort ends the request before its headers, and the body after them.
   vi.stubGlobal("fetch", (_: string, { signal }: { signal: AbortSignal }) => {
+    let own: typeof line;
     const body = new ReadableStream<Uint8Array>({
       start(controller) {
+        own = controller;
         line = controller;
       },
     });
     return new Promise<Response>((resolve, reject) => {
+      if (signal.aborted) return reject(signal.reason);
       headers = () => resolve(new Response(body));
       signal.addEventListener("abort", () => {
         reject(signal.reason);
-        line.error(signal.reason);
+        own.error(signal.reason);
       });
     });
   });
@@ -112,6 +115,11 @@ it("asks no further for a reader who signed out", async () => {
   keepAccount(undefined);
   await vi.advanceTimersByTimeAsync(0);
   expect(left.ended).toBe("offline");
+
+  // Gone before it was asked, while the token for it was.
+  const late = asking();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(late.ended).toBe("offline");
 });
 
 it("erases nothing when a sync does not end while the reader waits to leave", async () => {

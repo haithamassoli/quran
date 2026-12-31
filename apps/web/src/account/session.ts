@@ -118,9 +118,12 @@ export async function reachSlowly(
   const sending = Math.floor(init.body.length / charactersInPatience) * patience;
   let silence = setTimeout(end, sending + patience);
   const longest = setTimeout(end, mostPatience);
-  const stop = subscribeAccount(() => {
+  const stay = () => {
     if (currentAccount()?.token !== session) end();
-  });
+  };
+  const stop = subscribeAccount(stay);
+  // The reader may have left while the token for this was asked for.
+  stay();
   try {
     return await reach(url, init, line.signal, () => {
       clearTimeout(silence);
