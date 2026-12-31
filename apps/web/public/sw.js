@@ -105,73 +105,49 @@ function readerPath(pathname) {
 // waits for, the rest is on the device. One page, the same for everybody, which opens at the address of any page, surah,
 // juz or hizb as the offline shell does.
 //
-// What it must never do is hold a reader back on an older deployment, whose files the server no longer has. So every
-// visit takes the copy away, whether it is shown or not, and only a page that has loaded has another one fetched: a copy
-// is shown once at the most, and never after a newer one was here.
+// The site deploys several times a day, and its server has no file of the deployment before. So a copy is shown only if
+// its deployment has run in this browser, which then has the code of all that the reader uses, and once at the most:
+// every visit takes it away, shown or not, and only a page that has loaded has another one kept. What goes wrong with it
+// may only end in no copy, and a visit that waits for the network.
 const homeCache = "aywabayan-home-v1";
-/** The time at which the network gave the copy. */
-const homeTime = "X-Aywabayan-Kept";
-/** An older copy is not shown: its code is another's by now, and so may be what the browser holds of the reader. */
+/** An older copy is not shown: what a deployment mends must reach who comes back after a while at once. */
 const homeAge = 2 * 24 * 60 * 60_000;
 /** How long the network has to answer first. A good connection does, and its reader sees the newest at once. */
 const headStart = 250;
 const catalog = "/api/mushaf/catalog";
-/** Only the site's own pages have it, from src/reader/boot.tsx: a host's login page may answer under any address. */
-const siteMark = "__readerBoot";
-
 /**
- * What was last asked of the copy, a refresh or a visit: a refresh writes only while nothing came after it. Two can
- * overlap, of two tabs or of two visits, and the older one may end last, or after a visit that took the copy away.
- *
- * In memory is enough, although the browser may stop the worker at any time: a refresh that is still on its way has no
- * other place either, and goes with it. What is lost then is a copy, and the next visit waits for the network. A newer
- * version of this file takes over only once the work of the older one is done.
+ * Counts the refreshes and the visits. Two refreshes can overlap, of two tabs or of two visits, and the older one may end
+ * last, or after a visit that took the copy away: what came after it began makes it leave nothing. In memory is enough:
+ * a browser that stops the worker stops the refresh as well.
  */
 let homeTurn = 0;
-let homeWork = Promise.resolve();
-/** Runs [work] on the copy after what is at it now, so that nothing comes between its steps. */
-const inTurn = (work) => {
-  homeWork = homeWork.then(work, work);
-  return homeWork;
-};
-
-/** The files of the site that [html] loads, but for the script that only older browsers do. */
-const codeOf = (html) => [
-  ...new Set(
-    [...html.matchAll(/\s(?:src|href)="(\/_next\/static\/[^"]+)"(?! noModule)/g)].map(
-      (match) => match[1],
-    ),
-  ),
-];
-
-/** Rejects unless the file at [path] is on the device, in the browser's own cache or in one of the site's. */
-async function onDevice(path) {
-  if (await caches.match(path, { ignoreVary: true })) return;
-  const response = await fetch(path, { cache: "only-if-cached", mode: "same-origin" });
-  if (!response.ok) throw new Error(`Not on the device: ${path}`);
-  await response.body?.cancel();
-}
-
-/** Has the browser keep the file at [path], as it does those that a page loads. Whether it did, [onDevice] tells. */
-const bring = async (path) => (await fetch(path, { priority: "low" })).blob();
 
 /**
- * Keeps the home page as the network has it now, once all its code is on the device: the next visit would load what is
- * new in it anyway. Without the reader's cookies: nothing in the page is anybody's own.
+ * Rejects unless the files that the page [html] loads are in the browser's cache, but for the script that only older
+ * browsers do. One of them holds the names of all the code that comes later, and is another one whenever any of it
+ * changes: with it here, this very deployment has run in this browser.
  */
+async function codeHere(html, more = []) {
+  const files = html.matchAll(/\s(?:src|href)="(\/_next\/static\/[^"]+)"(?! noModule)/g);
+  await Promise.all(
+    [...more, ...new Set([...files].map((match) => match[1]))].map(async (path) => {
+      const response = await fetch(path, { cache: "only-if-cached", mode: "same-origin" });
+      if (!response.ok) throw new Error(`Not on the device: ${path}`);
+      await response.body?.cancel();
+    }),
+  );
+}
+
+/** Keeps the home page as the network has it now. Without the reader's cookies: nothing in it is anybody's own. */
 async function keepHome() {
   const turn = ++homeTurn;
   const response = await fetch("/", { cache: "no-cache", credentials: "omit" });
   if (!isPage(response, "/")) return;
-  const html = await response.text();
-  if (!html.includes(siteMark)) return;
-  await Promise.all(codeOf(html).map((path) => onDevice(path).catch(() => bring(path))));
-  const headers = new Headers(response.headers);
-  headers.set(homeTime, String(Date.now()));
-  await inTurn(async () => {
-    const cache = await caches.open(homeCache);
-    if (turn === homeTurn) await cache.put("/", new Response(html, { headers }));
-  });
+  const cache = await caches.open(homeCache);
+  if (turn !== homeTurn) return;
+  await cache.put("/", response);
+  // Something came while it wrote.
+  if (turn !== homeTurn) await cache.delete("/");
 }
 
 /**
@@ -191,23 +167,20 @@ const opensHome = (request, url) =>
  */
 async function takeHome(wanted) {
   homeTurn++;
-  const home = await inTurn(async () => {
-    const cache = await caches.open(homeCache);
-    const copy = await cache.match("/");
-    return (await cache.delete("/")) ? copy : undefined;
-  });
-  if (!home || !wanted) return undefined;
-  if (Math.abs(Date.now() - Number(home.headers.get(homeTime))) > homeAge) return undefined;
-  await Promise.all([catalog, ...codeOf(await home.clone().text())].map(onDevice));
+  const cache = await caches.open(homeCache);
+  const home = await cache.match("/");
+  // Of two tabs that open together, one gets it.
+  if (!home || !(await cache.delete("/")) || !wanted) return undefined;
+  const age = Math.abs(Date.now() - Date.parse(home.headers.get("Date")));
+  if (!(age < homeAge)) return undefined;
+  await codeHere(await home.clone().text(), [catalog]);
   return home;
 }
 
-// A page has loaded (src/components/service-worker.tsx): nothing of it waits behind the next copy any more. The pages
-// around the reader fetch none, which would bring the reader's code to who only reads them.
+// A page has loaded (src/components/service-worker.tsx): nothing of it waits behind the next copy any more.
 self.addEventListener("message", (event) => {
   if (event.origin !== self.location.origin) return;
-  if (event.data === "loaded" && readerPath(new URL(event.source.url).pathname))
-    event.waitUntil(keepHome().catch(() => {}));
+  if (event.data === "loaded") event.waitUntil(keepHome().catch(() => {}));
 });
 
 async function navigate(event, url) {

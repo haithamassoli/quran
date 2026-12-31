@@ -6,12 +6,16 @@ const site = "https://quran.test";
 const catalog = "/api/mushaf/catalog";
 const day = 24 * 60 * 60_000;
 
+const codeOf = (name: string) => `/_next/static/chunks/${name}.js`;
 /** The home page of deployment [name], which names one script of its own. */
 const page = (name: string) =>
-  `<html>${name}<script>__readerBoot</script><script src="/_next/static/chunks/${name}.js" async=""></script>` +
+  `<html>${name}<script src="${codeOf(name)}" async=""></script>` +
   `<script src="/_next/static/chunks/old-browsers.js" noModule=""></script></html>`;
 const html = (body: string, init?: ResponseInit) =>
   new Response(body, { ...init, headers: { "Content-Type": "text/html; charset=utf-8" } });
+const offline = (): Response => {
+  throw new TypeError("Failed to fetch");
+};
 
 /** A visitor's browser, and the site as its worker (public/sw.js) finds it. */
 function visitor() {
@@ -19,11 +23,12 @@ function visitor() {
   const listeners = new Map<string, (event: object) => void>();
   const state = {
     now: 1_800_000_000_000,
-    /** What the server answers at an address, or throws without a connection. */
-    server: (path: string): Response | Promise<Response> =>
-      html(path === "/" ? page("one") : `the page at ${path}`),
-    /** What the browser's own cache holds. */
-    browser: new Set([catalog]),
+    /** The deployment the server has. */
+    deployed: "one",
+    /** What the server answers at an address instead of its pages, or throws without a connection. */
+    server: undefined as undefined | ((path: string) => Response | Promise<Response>),
+    /** What the browser's own cache holds: deployment "one" has run here. */
+    browser: new Set([catalog, codeOf("one")]),
     /** The addresses the worker asked for by itself, with the credentials it sent. */
     asked: [] as string[],
     /** Whether the worker's caches work. */
@@ -37,7 +42,11 @@ function visitor() {
     return kept;
   };
   const answer = async (path: string) => {
-    const response = await state.server(path);
+    const { deployed, now } = state;
+    const response = state.server
+      ? await state.server(path)
+      : html(path === "/" ? page(deployed) : `${deployed} at ${path}`);
+    response.headers.set("Date", new Date(now).toUTCString());
     if (!response.url) Object.defineProperty(response, "url", { value: site + path });
     return response;
   };
@@ -46,9 +55,8 @@ function visitor() {
   let headStart = () => {};
   runInNewContext(readFileSync("public/sw.js", "utf8"), {
     Response,
-    Headers,
     URL,
-    Date: { now: () => state.now },
+    Date: { now: () => state.now, parse: Date.parse },
     setTimeout: (over: () => void) => {
       headStart = over;
     },
@@ -59,7 +67,6 @@ function visitor() {
       }
       state.asked.push(`${path} ${init.credentials ?? ""}`.trim());
       const response = await answer(path);
-      if (path.startsWith("/_next/") && response.ok) state.browser.add(path);
       return response;
     },
     caches: {
@@ -139,6 +146,9 @@ function visitor() {
       if (!quick) await new Promise((resolve) => setTimeout(resolve, 20));
       arrive();
       const text = await shown?.then((response) => response.text());
+      // It runs, with the code it names.
+      const [, name] = /^(\w+) at /.exec(text ?? "") ?? [];
+      if (name) state.browser.add(codeOf(name));
       await over();
       if (!leaves) await loaded(path);
       return text;
@@ -160,7 +170,7 @@ it("shows the copy of the last visit when the network is slow, at every place of
 it("shows what the network has when it answers in time", async () => {
   const { visit, loaded } = visitor();
   await loaded();
-  expect(await visit("/page/53")).toBe("the page at /page/53");
+  expect(await visit("/page/53")).toBe("one at /page/53");
 });
 
 it("asks the network for what the copy cannot answer", async () => {
@@ -168,32 +178,42 @@ it("asks the network for what the copy cannot answer", async () => {
   await loaded();
   // Queries, ayahs that may not exist, places outside the mushaf and the other pages.
   for (const path of ["/?open=wird", "/page/5?mode=text", "/surah/2/287", "/page/605", "/privacy"])
-    expect(await visit(path, slow), path).toBe(`the page at ${path}`);
+    expect(await visit(path, slow), path).toBe(`one at ${path}`);
   // The reader reloads.
   await loaded();
   for (const cache of ["reload", "no-cache"])
-    expect(await visit("/page/53", { slow: true, cache }), cache).toBe("the page at /page/53");
+    expect(await visit("/page/53", { slow: true, cache }), cache).toBe("one at /page/53");
 });
 
-it("shows an older deployment once at the most, and never after a newer one", async () => {
+it("shows an older deployment once at the most, and only one that has run here", async () => {
   const { visit, loaded, state } = visitor();
   await loaded();
-  /** The site is another now, and has only its own files. */
-  const deploy = (name: string, files = true) => {
-    state.server = (path) => {
-      if (path.startsWith("/_next/"))
-        return new Response("", { status: files && path.includes(name) ? 200 : 404 });
-      return html(path === "/" ? page(name) : `${name} at ${path}`);
-    };
-  };
-  deploy("two");
+  state.deployed = "two";
   expect(await visit("/page/53", slow)).toBe(page("one"));
+  // The newer one has not run here: what opens later in it may be missing, and gone from the server by the next visit.
+  expect(state.asked.filter((path) => path.startsWith("/_next/"))).toEqual([]);
+  expect(await visit("/page/53", slow)).toBe("two at /page/53");
   expect(await visit("/page/53", slow)).toBe(page("two"));
+});
 
-  // The code of the newer one does not come: there is no copy of it, and none of the older one either.
-  deploy("three", false);
-  expect(await visit("/page/53")).toBe("three at /page/53");
-  expect(await visit("/page/53", slow)).toBe("three at /page/53");
+it("shows the copy once when no network renews it", async () => {
+  const { visit, loaded, state } = visitor();
+  await loaded();
+  state.server = offline;
+  expect(await visit("/page/53", slow)).toBe(page("one"));
+  state.server = undefined;
+  state.deployed = "two";
+  expect(await visit("/page/53", slow)).toBe("two at /page/53");
+});
+
+it("shows the copy only with all its code and the catalog on the device", async () => {
+  // The browser made room for something else meanwhile.
+  for (const missing of [codeOf("one"), catalog]) {
+    const { visit, loaded, state } = visitor();
+    await loaded();
+    expect(state.browser.delete(missing)).toBe(true);
+    expect(await visit("/page/53", slow), missing).toBe("one at /page/53");
+  }
 });
 
 /** A refresh that asked the network and waits for the answer, that of deployment "one": [end] has it come. */
@@ -204,7 +224,8 @@ function refreshOnItsWay({ state, loaded }: ReturnType<typeof visitor>) {
   });
   state.server = () => coming.then(() => html(page("one")));
   const over = loaded();
-  state.server = (path) => html(path === "/" ? page("two") : `two at ${path}`);
+  state.server = undefined;
+  state.deployed = "two";
   return async () => {
     come();
     await over;
@@ -214,6 +235,7 @@ function refreshOnItsWay({ state, loaded }: ReturnType<typeof visitor>) {
 it("does not put an older copy over that of a later refresh", async () => {
   const site = visitor();
   const end = refreshOnItsWay(site);
+  site.state.browser.add(codeOf("two"));
   await site.loaded();
   await end();
   expect(await site.visit("/page/53", slow)).toBe(page("two"));
@@ -233,13 +255,13 @@ it("does not put a copy back after a visit", async () => {
     state.writing = () => resolve(visit("/page/53", { slow: true, leaves: true }));
   });
   await Promise.all([loaded(), visited]);
-  expect(await visit("/page/53", slow)).toBe("the page at /page/53");
+  expect(await visit("/page/53", slow)).toBe("one at /page/53");
 });
 
 it("goes on after a storage that failed", async () => {
   const { visit, loaded, state } = visitor();
   state.storage = false;
-  expect(await visit("/page/53", slow)).toBe("the page at /page/53");
+  expect(await visit("/page/53", slow)).toBe("one at /page/53");
   state.storage = true;
   await loaded();
   expect(await visit("/page/53", slow)).toBe(page("one"));
@@ -251,50 +273,12 @@ it("hears the site's own pages alone", async () => {
   expect(state.asked).toEqual([]);
 });
 
-it("shows the copy once when no network renews it", async () => {
-  const { visit, loaded, state } = visitor();
-  await loaded();
-  state.server = () => {
-    throw new TypeError("Failed to fetch");
-  };
-  expect(await visit("/page/53", slow)).toBe(page("one"));
-  state.server = (path) => html(`two at ${path}`);
-  expect(await visit("/page/53", slow)).toBe("two at /page/53");
-});
-
-it("shows the copy only with all its code and the catalog on the device", async () => {
-  // The browser made room for something else meanwhile.
-  for (const missing of ["/_next/static/chunks/one.js", catalog]) {
-    const { visit, loaded, state } = visitor();
-    await loaded();
-    expect(state.browser.delete(missing)).toBe(true);
-    expect(await visit("/page/53", slow), missing).toBe("the page at /page/53");
-  }
-  // The reader's download has them too.
-  const { visit, loaded, state, stores } = visitor();
-  await loaded();
-  stores.set("aywabayan-reader-v1", new Map([...state.browser].map((path) => [path, html("")])));
-  state.browser.clear();
-  expect(await visit("/page/53", slow)).toBe(page("one"));
-});
-
-it("loads the code of the copy once, and for readers alone", async () => {
-  const { visit, state } = visitor();
-  const code = () => state.asked.filter((path) => path.startsWith("/_next/"));
-  await visit("/privacy");
-  expect(code()).toEqual([]);
-  await visit("/page/53");
-  await visit("/page/54");
-  // Not the script that only older browsers load.
-  expect(code()).toEqual(["/_next/static/chunks/one.js"]);
-});
-
 it("does not show a copy of days ago", async () => {
   for (const passed of [3 * day, -3 * day]) {
     const { visit, loaded, state } = visitor();
     await loaded();
     state.now += passed;
-    expect(await visit("/page/53", slow)).toBe("the page at /page/53");
+    expect(await visit("/page/53", slow)).toBe("one at /page/53");
   }
 });
 
@@ -308,12 +292,11 @@ it("keeps nothing but the site's own home page", async () => {
     "a page that is not there": html(page("one"), { status: 404 }),
     "a redirect": redirected,
     "another page": elsewhere,
-    "a login page under the same address": html("<html>Sign in</html>"),
     "another file": new Response(page("one"), { headers: { "Content-Type": "text/plain" } }),
   })) {
     const { visit, loaded, state, stores } = visitor();
     await loaded();
-    state.server = (path) => (path === "/" ? answer : html(`the page at ${path}`));
+    state.server = (path) => (path === "/" ? answer : html(`one at ${path}`));
     await visit("/page/53");
     expect([...(stores.get("aywabayan-home-v1")?.keys() ?? [])], name).toEqual([]);
   }
@@ -334,21 +317,16 @@ it("gives the copy to one of two tabs that open together", async () => {
   const { visit, loaded } = visitor();
   await loaded();
   const both = await Promise.all([visit("/page/53", slow), visit("/page/53", slow)]);
-  expect(both).toContain("the page at /page/53");
+  expect(both).toContain("one at /page/53");
 });
 
 it("falls back offline as before, whatever the copy", async () => {
   const { visit, loaded, install, state, stores } = visitor();
   await install();
   await loaded();
-  const offline = () => {
-    state.server = () => {
-      throw new TypeError("Failed to fetch");
-    };
-  };
-  offline();
-  expect(await visit("/page/53")).toBe("the page at /offline");
+  state.server = offline;
+  expect(await visit("/page/53")).toBe("one at /offline");
   stores.set("aywabayan-reader-v1", new Map([["/", html("the downloaded reader")]]));
   expect(await visit("/page/53")).toBe("the downloaded reader");
-  expect(await visit("/privacy")).toBe("the page at /offline");
+  expect(await visit("/privacy")).toBe("one at /offline");
 });
