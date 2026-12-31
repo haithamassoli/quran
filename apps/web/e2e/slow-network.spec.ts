@@ -12,7 +12,7 @@ test.use({ serviceWorkers: "allow" });
 const copied = (page: Page) =>
   page.evaluate(async () => {
     const copy = await caches.match("/", { cacheName: "aywabayan-home-v1" });
-    const [, name = ""] = /static\/chunks\/(new-)?/.exec((await copy?.text()) ?? "") ?? [];
+    const [, name = ""] = /static\/chunks\/(new-|third-)?/.exec((await copy?.text()) ?? "") ?? [];
     return copy ? name : null;
   });
 
@@ -116,6 +116,26 @@ test("a slow network opens the reader's last copy, and an older deployment's lea
   await page.goto(`${url}/page/55`);
   expect(await opened(55)).toBe("copy");
   await expect(page.locator('script[src*="/chunks/new-"]').first()).toBeAttached();
+
+  // A download for offline reading that broke off brought the page's own files of a deployment that never ran here, but
+  // not those of the mode the reader is in (reader/offline.tsx `keepCode`).
+  state.deployed = "third-";
+  await page.goto(`${url}/page/56`);
+  expect(await opened(56)).toBe("copy");
+  await expect.poll(() => copied(page)).toBe("third-");
+  await page.evaluate(async () => {
+    const home = await (await fetch("/")).text();
+    const files = home.match(/\/_next\/static\/chunks\/[^"\\]+/g) ?? [];
+    await Promise.all(files.map(async (file) => (await fetch(file)).blob()));
+    localStorage.setItem("reader-mode", "text");
+  });
+  state.deployed = "fourth-";
+  await page.goto(`${url}/page/57`);
+  await expect(page.locator('script[src*="/chunks/third-"]').first()).toBeAttached();
+  state.slow = async () => {};
+  await page.getByRole("button", { name: "تحديث", exact: true }).click();
+  await expect(page.locator('script[src*="/chunks/fourth-"]').first()).toBeAttached();
+  await expect(page.locator(".text-column [data-page='57']")).toBeVisible();
 
   server.closeAllConnections();
   server.close();
