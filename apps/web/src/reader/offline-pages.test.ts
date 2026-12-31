@@ -25,6 +25,8 @@ let full: string | undefined;
 /** The site's answer to an address: nothing special as long as it says nothing. */
 let answer: (url: string, signal: AbortSignal) => Response | Promise<Response> | undefined;
 let asked: string[];
+/** What the browser says when the last step has the worker of the site registered. */
+let register: () => Promise<unknown>;
 let underWay: number;
 let most: number;
 
@@ -98,18 +100,28 @@ beforeEach(() => {
     }
   });
   const worker = Object.assign(new EventTarget(), { state: "activated" });
-  let held = false;
+  register = async () => ({ active: worker, update: async () => {} });
+  // By name: how many hold it, and whether it is shared.
+  const held = new Map<string, { count: number; shared: boolean }>();
   vi.stubGlobal("navigator", {
     onLine: true,
-    serviceWorker: { register: async () => ({ active: worker, update: async () => {} }) },
+    serviceWorker: { register: () => register() },
     locks: {
-      request: async (_name: string, _how: unknown, work: (lock: unknown) => Promise<unknown>) => {
-        if (held) return work(null);
-        held = true;
+      request: async (
+        name: string,
+        { mode }: LockOptions,
+        work: (lock: unknown) => Promise<unknown>,
+      ) => {
+        const shared = mode === "shared";
+        const now = held.get(name);
+        if (now?.count && !(shared && now.shared)) return work(null);
+        const mine = now?.count ? now : { count: 0, shared };
+        held.set(name, mine);
+        mine.count++;
         try {
           return await work({});
         } finally {
-          held = false;
+          mine.count--;
         }
       },
     },
@@ -305,7 +317,7 @@ it("leaves the download of another tab alone when this one is cancelled", async 
 });
 
 it("goes on beside a tab that sleeps", async () => {
-  void navigator.locks.request("", {}, () => new Promise(() => {}));
+  void navigator.locks.request("aywabayan-reader", {}, () => new Promise(() => {}));
   const { end } = await tab();
   await seconds(60);
   expect(end).toHaveBeenCalledWith("installed");
@@ -335,4 +347,81 @@ it("keeps the shell it started with when the site changes on the way", async () 
   // Its code was kept with it, before the pages.
   expect(await stored.get(cacheName)?.get("/")?.text()).toBe("old");
   expect(asked.filter((url) => url === "/")).toHaveLength(1);
+});
+
+it.each(["the first", "the second"])(
+  "leaves the pages to the other tab when %s of two that work side by side is cancelled",
+  async (which) => {
+    let gone = false;
+    answer = () => (gone ? cut() : undefined);
+    const first = await tab();
+    await seconds(0.5);
+    gone = true;
+    const second = await tab();
+    // The first waits for the connection, and the second does not see it get on.
+    await seconds(60);
+    const [cancelled, other] = which === "the first" ? [first, second] : [second, first];
+    cancelled.cancel();
+    await seconds(1);
+    expect(cancelled.end).toHaveBeenCalledWith("cancelled");
+    expect(keptPages()).toBeGreaterThan(0);
+    gone = false;
+    await seconds(30);
+    expect(other.end).toHaveBeenCalledWith("installed");
+    expect(keptPages()).toBe(604);
+  },
+);
+
+it("goes on when the connection is lost again and again at the last step", async () => {
+  const works = register;
+  let cuts = 3;
+  register = () => (cuts-- > 0 ? cut() : works());
+  const { end } = await tab();
+  await seconds(10);
+  expect(end).toHaveBeenCalledWith("installed");
+});
+
+it("gives up the last step when the worker cannot be installed", async () => {
+  register = cut;
+  const { end } = await tab();
+  await seconds(30);
+  expect(end).toHaveBeenCalledWith("failed");
+  expect(stored.get(cacheName)?.has("/")).toBe(false);
+});
+
+it("says at once that the device is full, though another page waits for the connection", async () => {
+  full = pageKey(100);
+  answer = (url) => (pageOf(url) === 99 ? cut() : undefined);
+  const { end } = await tab();
+  await seconds(5);
+  expect(end).toHaveBeenCalledWith("failed");
+  expect(states.at(-1)).toBe("failed");
+  const before = asked.length;
+  await seconds(60);
+  expect(asked).toHaveLength(before);
+});
+
+it("deletes nothing from beside a tab that sleeps, nor what another tab has finished", async () => {
+  let gone = false;
+  answer = () => (gone ? cut() : undefined);
+  const first = await tab();
+  await seconds(0.5);
+  gone = true;
+  await seconds(5);
+  // Another tab finished it while this one waits for the connection.
+  stored.get(cacheName)?.set("/", new Response("", { headers: { "X-Aywabayan-Shell": "16" } }));
+  first.cancel();
+  await seconds(1);
+  expect(first.end).toHaveBeenCalledWith("cancelled");
+  expect(stored.get(cacheName)?.has("/")).toBe(true);
+  expect(states.at(-1)).toBe("installed");
+
+  stored.get(cacheName)?.delete("/");
+  void navigator.locks.request("aywabayan-reader", {}, () => new Promise(() => {}));
+  const second = await tab();
+  await seconds(60);
+  second.cancel();
+  await seconds(1);
+  expect(second.end).toHaveBeenCalledWith("cancelled");
+  expect(keptPages()).toBeGreaterThan(0);
 });

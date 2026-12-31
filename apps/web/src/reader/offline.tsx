@@ -31,6 +31,8 @@ const shellVersion = "16";
 const shellMark = "X-Aywabayan-Shell";
 
 const pageCount = 604;
+/** How often the last step is tried, which has the current worker installed and keeps the data. */
+const finishAtMost = 5;
 /**
  * How many pages are asked for at a time. The server takes most of a second to put one together from its fifteen line
  * images, far longer than the page then needs to arrive: one after another, the download was mostly waiting. More at a
@@ -140,7 +142,7 @@ async function startInstallation() {
   controller = current;
   update({ percent: 0, lost: false });
   try {
-    await inTurn(() => installReader(current), current.signal);
+    await inTurn((first) => amongTabs(current, first), current.signal);
   } catch {
     // Only the wait for another tab ends here (installReader keeps its own errors), whose download this one leaves alone.
     update(current.signal.aborted ? "idle" : "failed");
@@ -150,6 +152,8 @@ async function startInstallation() {
 }
 
 const lockName = "aywabayan-reader";
+/** Held by every tab that writes the files, the one that goes on beside a sleeping one too. */
+const filesLock = "aywabayan-reader-files";
 /** Seconds between two looks at what another tab has kept, and how many of them without news before this one goes on. */
 const lookEvery = 3;
 const looksAtMost = 10;
@@ -162,14 +166,14 @@ const looksAtMost = 10;
  * A phone puts the tabs that are not seen to sleep, and one of them may hold the lock. When nothing new is kept for a
  * while this tab goes on beside it.
  */
-async function inTurn(work: () => Promise<void>, signal: AbortSignal) {
+async function inTurn(work: (first: boolean) => Promise<void>, signal: AbortSignal) {
   const { locks } = navigator;
   // Older browsers have none.
-  if (!locks) return work();
+  if (!locks) return work(true);
   let files = -1;
   for (let looks = 0; looks < looksAtMost; looks++) {
     const done = await locks.request(lockName, { ifAvailable: true }, async (lock) => {
-      if (lock) await work();
+      if (lock) await work(true);
       return Boolean(lock);
     });
     if (done) return;
@@ -179,11 +183,39 @@ async function inTurn(work: () => Promise<void>, signal: AbortSignal) {
     report({ percent: percentOf(kept.pages) });
     await pause(lookEvery, signal);
   }
-  await work();
+  await work(false);
 }
 
+/**
+ * Installs the reader, and deletes what a cancelled first download leaves. Not in a tab that went on beside the [first],
+ * nor while another is at it or once another has finished it: the files are theirs as well.
+ */
+async function amongTabs(current: AbortController, first: boolean) {
+  const { locks } = navigator;
+  const install = () => installReader(current);
+  const leftover = await (locks
+    ? locks.request(filesLock, { mode: "shared" }, install)
+    : install());
+  if (!leftover) return;
+  const clear = async (alone: boolean) => {
+    const shell = await findShell().catch(() => null);
+    if (first && alone && shell === undefined) await remove();
+    else update(shell && isCurrent(shell) ? "installed" : "idle");
+  };
+  if (!locks) return clear(true);
+  await locks.request(filesLock, { ifAvailable: true }, (lock) => clear(Boolean(lock)));
+}
+
+/** Answers whether it was cancelled and what it kept is of no use. It never rejects. */
 async function installReader(current: AbortController) {
   const { signal } = current;
+  let failed = false;
+  /** Ends every request at once, for a reason that is not the reader's. */
+  const fail = () => {
+    if (signal.aborted) return;
+    failed = true;
+    current.abort();
+  };
   const ask = lastingFetch(signal, (lost) => report({ lost }));
   // A shell of any version opens the reader offline: an upgrade over it must leave it working until it succeeds.
   let previous = false;
@@ -192,7 +224,10 @@ async function installReader(current: AbortController) {
     const older = await findShell().catch(() => null);
     previous = older !== undefined;
     // Another tab has just finished it.
-    if (older && isCurrent(older)) return update("installed");
+    if (older && isCurrent(older)) {
+      update("installed");
+      return false;
+    }
     const cache = await caches.open(cacheName);
     report({ percent: percentOf((await countKept(cache)).pages) });
     const shell = await whole("/", ask);
@@ -204,7 +239,7 @@ async function installReader(current: AbortController) {
         .text()
         .then((page) => keepCode(page, cache, ask)),
     ]);
-    await keepPages(cache, ask, signal);
+    await keepPages(cache, ask, signal, fail);
     const finish = async () => {
       signal.throwIfAborted();
       // Every visitor has a worker already, but a tab left open may still have an older one, which does not serve all
@@ -215,11 +250,17 @@ async function installReader(current: AbortController) {
       // another shape of it. For the same reason all of it or none, which only `addAll` promises.
       await cache.addAll(data.map((url) => new Request(url, { signal, cache: "force-cache" })));
     };
-    // Neither waits for a lost connection by itself: once the site answers again, both have another try.
-    await finish().catch(async () => {
-      await whole("/sw.js", ask);
-      await finish();
-    });
+    // Neither waits for a lost connection by itself: once the site answers again, both have another try. Not for ever,
+    // since a worker that cannot be installed fails them too.
+    for (let tries = 1; ; tries++) {
+      try {
+        await finish();
+        break;
+      } catch (error) {
+        if (tries >= finishAtMost) throw error;
+        await whole("/sw.js", ask);
+      }
+    }
     // Offline, what the reader kept of these as it went (kept-text.ts) is found before the copies above, and is older. A
     // browser that cannot delete it is no reason to stop.
     await caches
@@ -239,22 +280,22 @@ async function installReader(current: AbortController) {
     );
     update("installed");
   } catch {
-    const cancelled = signal.aborted;
     // What is still on its way after a failure is not to be kept any more.
-    current.abort();
+    fail();
     // A cancelled first download leaves nothing behind. A cancelled upgrade keeps the older shell, its pages and its
     // worker, which the new shell has not replaced yet (it is written last); only «إزالة» deletes them. The pages and
     // chunks already added are the ones the next «تنزيل» skips.
-    if (!cancelled) update("failed");
+    if (failed) update("failed");
     else if (previous) update("idle");
-    else await remove();
+    else return true;
   }
+  return false;
 }
 
 type Ask = ReturnType<typeof lastingFetch>;
 
-/** Keeps the pages that [cache] lacks, [pagesAtOnce] at a time. The first that cannot be had ends it. */
-async function keepPages(cache: Cache, ask: Ask, signal: AbortSignal) {
+/** Keeps the pages that [cache] lacks, [pagesAtOnce] at a time. The first that cannot be had or kept ends it. */
+async function keepPages(cache: Cache, ask: Ask, signal: AbortSignal, fail: () => void) {
   let next = 1;
   let done = 0;
   const work = async () => {
@@ -270,8 +311,8 @@ async function keepPages(cache: Cache, ask: Ask, signal: AbortSignal) {
           await cache.put(key, response);
         }
       } catch (error) {
-        // The others end with the page they are at.
-        next = pageCount + 1;
+        // The others too: one that waits for the connection would go on for minutes.
+        fail();
         throw error;
       }
       report({ percent: percentOf(++done) });

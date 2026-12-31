@@ -44,8 +44,8 @@ export function pause(seconds: number, signal: AbortSignal) {
 export function lastingFetch(signal: AbortSignal, onLost: (lost: boolean) => void) {
   let rounds = 0;
   let round: Promise<void> | undefined;
-  let stalled = new AbortController();
-  let underWay = 0;
+  /** What ends each request under way. They are held here until it is over, and all told when the connection stalls. */
+  const underWay = new Set<AbortController>();
   let quiet = 0;
   let watch: ReturnType<typeof setInterval> | undefined;
 
@@ -62,22 +62,25 @@ export function lastingFetch(signal: AbortSignal, onLost: (lost: boolean) => voi
   }
 
   async function once(url: string, init: RequestInit) {
+    signal.throwIfAborted();
+    // Not `AbortSignal.any`: WebKit may collect the signal it makes while the answer still arrives, and then neither the
+    // reader nor the silence ends the request any more (seen in WebKit of macOS 27.3).
+    const controller = new AbortController();
+    const stop = () => controller.abort(signal.reason);
+    signal.addEventListener("abort", stop);
     // On a slow connection the server may send one answer after the other: a request that waits for its turn is not
     // stalled as long as any other gets something.
-    if (!underWay++) {
+    if (!underWay.size) {
       quiet = 0;
       watch = setInterval(() => {
         if (++quiet < quietAtMost) return;
         quiet = 0;
-        stalled.abort();
-        stalled = new AbortController();
+        for (const each of underWay) each.abort();
       }, 1000);
     }
+    underWay.add(controller);
     try {
-      const response = await fetch(url, {
-        ...init,
-        signal: AbortSignal.any([signal, stalled.signal]),
-      });
+      const response = await fetch(url, { ...init, signal: controller.signal });
       quiet = 0;
       if (!response.ok) {
         void response.body?.cancel().catch(() => {});
@@ -94,7 +97,9 @@ export function lastingFetch(signal: AbortSignal, onLost: (lost: boolean) => voi
       const type = response.headers.get("Content-Type") ?? "";
       return new Response(new Blob(parts, { type }), response);
     } finally {
-      if (!--underWay) clearInterval(watch);
+      signal.removeEventListener("abort", stop);
+      underWay.delete(controller);
+      if (!underWay.size) clearInterval(watch);
     }
   }
 
