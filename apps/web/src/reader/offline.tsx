@@ -27,10 +27,7 @@ let controller: AbortController | undefined;
 const shellVersion = "16";
 const shellMark = "X-Aywabayan-Shell";
 
-/**
- * What the reader asks the server for beside its pages and its code. The similar passages of a page
- * (api/mushaf/similar) are not kept: the whole table and the ayahs here say the same (practice/similar.tsx).
- */
+/** What the reader asks the server for beside its pages and its code. */
 const data = [
   `${path}catalog`,
   `${path}lookup`,
@@ -48,6 +45,7 @@ const data = [
   ...paintedStyles.flatMap((style) =>
     Object.keys(frameFiles).map((file) => `${path}frames/${style}/${file}`),
   ),
+  // Not the answers for each page (api/mushaf/similar): the whole table and the ayahs say the same (practice/similar.tsx).
   ...similarParts.map(similarUrl),
 ];
 

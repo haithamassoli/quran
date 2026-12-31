@@ -31,6 +31,20 @@ async function site(page: Page) {
   return asked;
 }
 
+/** A pair kept for review, neither ayah of which is in the answer for the page. */
+const savePair = (page: Page) =>
+  page.addInitScript(
+    (stored) => localStorage.setItem("aywabayan.practice", stored),
+    JSON.stringify({
+      color: "orange",
+      byWord: false,
+      seconds: 1,
+      marks: {},
+      comparisons: { "1003|1004": "" },
+    }),
+  );
+const pair = (page: Page) => page.getByRole("button", { name: /نموذج.*٣.*نموذج.*٤/ });
+
 async function openAyah(page: Page) {
   await page.goto("/#page-1");
   await page.locator("[data-page='1'] .verse").click();
@@ -41,11 +55,7 @@ test("the cards of an ayah come with the answer for its page, and the saved pair
   page,
 }) => {
   const asked = await site(page);
-  const kept = { color: "orange", byWord: false, seconds: 1, marks: {} };
-  await page.addInitScript(
-    (stored) => localStorage.setItem("aywabayan.practice", stored),
-    JSON.stringify({ ...kept, comparisons: { "1003|1004": "" } }),
-  );
+  await savePair(page);
   await openAyah(page);
   // Ahead of the press.
   await expect.poll(() => asked).toEqual(["similar/1"]);
@@ -60,11 +70,11 @@ test("the cards of an ayah come with the answer for its page, and the saved pair
   await button(page, "رجوع").click();
   expect(asked).toEqual(["similar/1"]);
 
-  // Neither ayah of the pair is in the answer for the page. The first try fails, and the way to the page stays.
+  // The first try fails, and the way to the page stays.
   await page.route("**/api/mushaf/texts/ayahs", (route) => route.abort(), { times: 1 });
   await button(page, "للمراجعة").click();
   await button(page, "إعادة المحاولة").click();
-  await page.getByRole("button", { name: /نموذج.*٣.*نموذج.*٤/ }).click();
+  await pair(page).click();
   await button(page, "أظهر الإجابة").click();
   await expect(page.getByText("ضابط المراجعة")).toBeVisible();
   await expect(page.locator("mark")).toHaveText(["ثالث", "رابع"]);
@@ -76,6 +86,32 @@ test("the cards of an ayah come with the answer for its page, and the saved pair
     .getByRole("button", { name: /نموذج.*١/ })
     .click();
   await expect(cards(page)).toContainText("ضابط تجريبي");
+});
+
+test("a saved pair says when the scholars' table is missing, and gets its rule from another try", async ({
+  page,
+}) => {
+  await site(page);
+  await savePair(page);
+  const missing = page.getByText("تعذّر تحميل ضوابط المتشابهات.");
+  await openAyah(page);
+  await button(page, "المتشابهات").click();
+  await button(page, "رجوع").click();
+  await page.route("**/api/similar/table", (route) => route.abort());
+  await button(page, "للمراجعة").click();
+  await expect(missing).toBeVisible();
+  // The answer for the page has the rules of its own ayahs.
+  await button(page, "آيات الصفحة").click();
+  await expect(missing).toHaveCount(0);
+  await button(page, "للمراجعة").click();
+  await pair(page).click();
+  await button(page, "أظهر الإجابة").click();
+  await expect(page.locator("mark")).toHaveText(["ثالث", "رابع"]);
+  await expect(page.getByText("ضابط المراجعة")).toHaveCount(0);
+  await page.unroute("**/api/similar/table");
+  await button(page, "إعادة المحاولة").click();
+  await expect(page.getByText("ضابط المراجعة")).toBeVisible();
+  await expect(missing).toHaveCount(0);
 });
 
 test("a reader who saves data asks for the similar passages only when they are opened", async ({

@@ -281,7 +281,8 @@ export function SimilarSheet({
         )
       }
     >
-      {retryTable && !failed && !saved && (
+      {/* «للمراجعة» may be the first to ask for the table. With no pair in it there is nothing to miss. */}
+      {retryTable && !failed && (!saved || list.length > 0) && (
         <div className="flex flex-wrap items-center gap-2 px-6 pt-3">
           <p role="status">{t("Similar.noTable")}</p>
           <button type="button" className="pill" onClick={retryTable}>
