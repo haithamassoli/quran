@@ -28,6 +28,9 @@ There are two layers, and only a production build has either. The same service w
   address of a place opens offline. Downloading a recitation brings this download with it.
 - The worker asks the network first for a page, and its cache only when that fails or is slow (below). It never keeps
   searches or anything the reader typed.
+- A connection that is up may never answer, and the browser gives up on it after half a minute. The download opens after
+  a few seconds of that silence, longer than a connection that is merely slow needs: the download may be of an older
+  deployment, and brings its own code. A reload waits for the network, but Safari does not tell the worker of one.
 - Offline, a reader who left the text mushaf or the tafsir mode open finds «المصحف». Tafsirs, word audio and tajweed
   fonts not seen yet need the network unless they were kept on their own.
 - A download that loses its connection says so, and goes on by itself when it is back. After some minutes without one it
@@ -99,7 +102,7 @@ page shows its facts and the links to its neighbours. Fresh checkouts and CI run
 ## Check
 
 - Offline needs a production server on localhost or HTTPS. Download, disconnect, then reload, turn pages, search and
-  open `/surah/2/255`.
+  open `/surah/2/255`. The same with a server that takes the request and never answers: the page opens after a moment.
 - Disconnect for a few seconds in the middle of the download: it goes on without a tap.
 - Offline without the download: the page is at the address asked for, and «أعد المحاولة» loads that one.
 - A slow connection: tap a word or a mode in the first seconds, then tap another.

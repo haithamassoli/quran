@@ -17,6 +17,12 @@ const offline = (): Response => {
   throw new TypeError("Failed to fetch");
 };
 
+// When the network answers, in milliseconds. A page takes almost 5 s on the slowest connection that was measured and
+// works; by 10 s nobody should still be waiting for one that is silent, on which the browser gives up only after 30 s.
+const slow = { after: 1000 };
+const slowest = { after: 5000 };
+const silent = { after: 10_000 };
+
 /** A visitor's browser, and the site as its worker (public/sw.js) finds it. */
 function visitor() {
   const stores = new Map<string, Map<string, Response>>();
@@ -35,6 +41,8 @@ function visitor() {
     storage: true,
     /** Called when a copy begins to be written. */
     writing: () => {},
+    /** How the network answers a page that the worker asks for itself. */
+    navigation: (_url: string): Promise<Response> => Promise.reject(new TypeError("Asked twice")),
   };
   const store = (name: string) => {
     const kept = stores.get(name) ?? new Map<string, Response>();
@@ -52,15 +60,21 @@ function visitor() {
   };
   /** Not at once, as on a disk. */
   const disk = () => new Promise((resolve) => setTimeout(resolve, 5));
-  let headStart = () => {};
+  /** What waits for a time to pass, with the time. */
+  let timers: { over: () => void; ms: number }[] = [];
+  const pass = (time: number) => {
+    for (const { over, ms } of timers) if (ms <= time) over();
+    timers = timers.filter(({ ms }) => ms > time);
+  };
   runInNewContext(readFileSync("public/sw.js", "utf8"), {
     Response,
     URL,
     Date: { now: () => state.now, parse: Date.parse },
-    setTimeout: (over: () => void) => {
-      headStart = over;
-    },
-    fetch: async (path: string, init: RequestInit = {}) => {
+    setTimeout: (over: () => void, ms: number) => timers.push({ over, ms }),
+    fetch: async (request: string | { url: string }, init: RequestInit = {}) => {
+      // The page itself, from a browser that has not asked for it by now.
+      if (typeof request !== "string") return state.navigation(request.url);
+      const path = request;
       if (init.cache === "only-if-cached") {
         if (!state.browser.has(path)) throw new TypeError("Failed to fetch");
         return new Response("");
@@ -120,30 +134,43 @@ function visitor() {
     loaded,
     install: async () => (await run("install", {}))(),
     /**
-     * What the reader sees at [path]. The network is slower than its head start if [slow], and faster than the
-     * device's own storage if [quick]. The page then loads, unless the reader [leaves] before, and the visit is over
-     * when the worker has done all its work.
+     * What the reader sees at [path]. The network takes [after] milliseconds to answer, and is faster than the device's
+     * own storage if [quick]. Without [preload] the browser leaves the request to the worker. The page then loads,
+     * unless the reader [leaves] before, and the visit is over when the worker has done all its work.
      */
     visit: async (
       path: string,
-      { slow = false, quick = false, leaves = false, cache = "default" } = {},
+      { after = 0, quick = false, leaves = false, preload = true, cache = "default" } = {},
     ) => {
       let arrive = () => {};
       const arrival = new Promise<void>((resolve) => {
         arrive = resolve;
       });
       let shown: Promise<Response> | undefined;
+      let asked = 0;
+      if (!preload)
+        state.navigation = async (url) => {
+          expect([url, ++asked]).toEqual([site + path, 1]);
+          await arrival;
+          return answer(path);
+        };
       const over = await run("fetch", {
         request: { method: "GET", mode: "navigate", url: site + path, cache },
-        preloadResponse: arrival.then(() => answer(path)),
+        preloadResponse: preload ? arrival.then(() => answer(path)) : undefined,
         respondWith: (response: Promise<Response>) => {
           shown = response;
         },
       });
       shown?.catch(() => {});
-      if (slow) headStart();
       // Long enough for the copy to be read, were there one.
-      if (!quick) await new Promise((resolve) => setTimeout(resolve, 20));
+      const read = () => new Promise((resolve) => setTimeout(resolve, 20));
+      if (after) pass(slow.after);
+      if (!quick) await read();
+      for (const { after: time } of [slowest, silent]) {
+        if (time > after) break;
+        pass(time);
+        await read();
+      }
       arrive();
       const text = await shown?.then((response) => response.text());
       // It runs, with the code it names.
@@ -155,7 +182,6 @@ function visitor() {
     },
   };
 }
-const slow = { slow: true };
 
 it("shows the copy of the last visit when the network is slow, at every place of the mushaf", async () => {
   const { visit, loaded, state } = visitor();
@@ -182,7 +208,7 @@ it("asks the network for what the copy cannot answer", async () => {
   // The reader reloads.
   await loaded();
   for (const cache of ["reload", "no-cache"])
-    expect(await visit("/page/53", { slow: true, cache }), cache).toBe("one at /page/53");
+    expect(await visit("/page/53", { ...slow, cache }), cache).toBe("one at /page/53");
 });
 
 it("shows an older deployment once at the most, and only one that has run here", async () => {
@@ -252,7 +278,7 @@ it("does not put a copy back after a visit", async () => {
   // While it writes.
   const { visit, loaded, state } = visitor();
   const visited = new Promise((resolve) => {
-    state.writing = () => resolve(visit("/page/53", { slow: true, leaves: true }));
+    state.writing = () => resolve(visit("/page/53", { ...slow, leaves: true }));
   });
   await Promise.all([loaded(), visited]);
   expect(await visit("/page/53", slow)).toBe("one at /page/53");
@@ -329,4 +355,53 @@ it("falls back offline as before, whatever the copy", async () => {
   stores.set("aywabayan-reader-v1", new Map([["/", html("the downloaded reader")]]));
   expect(await visit("/page/53")).toBe("the downloaded reader");
   expect(await visit("/privacy")).toBe("one at /offline");
+});
+
+/** A reader who has downloaded the mushaf, in the shell of then. */
+const downloads = ({ stores }: ReturnType<typeof visitor>) =>
+  stores.set("aywabayan-reader-v1", new Map([["/", html("the downloaded reader")]]));
+
+it("opens the downloaded mushaf at its places when the connection does not answer", async () => {
+  for (const preload of [true, false]) {
+    const site = visitor();
+    downloads(site);
+    // One launch after the other, and an ayah that only the server knows not to be there.
+    for (const path of ["/", "/", "/page/295?mode=text", "/surah/2/255", "/surah/2/287"])
+      expect(await site.visit(path, { ...silent, preload, leaves: true }), path).toBe(
+        "the downloaded reader",
+      );
+    for (const path of ["/privacy", "/page/605", "/surah/115"])
+      expect(await site.visit(path, { ...silent, preload }), path).toBe(`one at ${path}`);
+  }
+});
+
+it("leaves the downloaded mushaf to a connection that is silent, not slow", async () => {
+  const site = visitor();
+  downloads(site);
+  expect(await site.visit("/page/53?mode=text", slowest)).toBe("one at /page/53?mode=text");
+  // Who reloads wants what the server has.
+  for (const cache of ["reload", "no-cache"])
+    expect(await site.visit("/page/53", { ...silent, cache }), cache).toBe("one at /page/53");
+  // What the server says of an address stands.
+  site.state.server = () => html("not here", { status: 404 });
+  expect(await site.visit("/surah/2/287", slowest)).toBe("not here");
+});
+
+it("waits for a silent connection without a whole download", async () => {
+  const site = visitor();
+  site.stores.set("aywabayan-reader-v1", new Map([["/api/mushaf/page/1", html("a page")]]));
+  expect(await site.visit("/surah/2/255", silent)).toBe("one at /surah/2/255");
+});
+
+it("shows the kept page before the downloaded mushaf", async () => {
+  const site = visitor();
+  downloads(site);
+  await site.loaded();
+  // Two tabs that open together: the page is there for one of them, the mushaf for both.
+  const tab = () => site.visit("/page/53", { ...silent, leaves: true });
+  expect((await Promise.all([tab(), tab()])).sort()).toEqual([
+    page("one"),
+    "the downloaded reader",
+  ]);
+  expect(await tab()).toBe("the downloaded reader");
 });
