@@ -248,6 +248,23 @@ class MobilePackTest(unittest.TestCase):
             "d3002ae9bbb1e2e6849b138126b6ddd8796315c8b43540e18e1b1bd14c038942ccbad97c6333483b9a6900",
         )
 
+    def test_a_long_text_is_packed_with_a_full_dictionary_to_the_bytes_that_the_apps_are_tested_with(self):
+        dictionary = "".join(f"{n} " for n in range(10_000)).encode()[: mobile_pack.DICTIONARY_BYTES]
+        opening = "".join(f"{n} " for n in range(200, 220))
+        text = ((opening + "بيان " * 3555) * 2 + opening).encode()
+        self.assertGreater(len(text), mobile_pack.DICTIONARY_BYTES)
+        block = mobile_pack.stored_block(dictionary)
+        self.assertEqual(block[:5].hex(), "000080ff7f")
+        packed = mobile_pack.text_packer(dictionary)(text)
+        self.assertEqual(
+            packed.hex(),
+            "eddd310d0030080030f71c33c224819b99e021eb57179dded4ebf6a9ec00000000000000000000000000000000000000"
+            "00000000000000000000000000000000000000000000000000000000000000000000000000000000000080afa1520700"
+            "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            "0000000000000000000000800595fa03",
+        )
+        self.assertEqual(zlib.decompress(block + packed, -zlib.MAX_WBITS)[len(dictionary) :], text)
+
     def compacted(self, *, zeroes: bool, last_text: str) -> bytes:
         """The file that a build of SQLite makes that zeroes unused bytes by default, or does not."""
         ayahs = 500
