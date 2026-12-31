@@ -3,7 +3,6 @@ package com.haithamassoli.aywabayan.core.progress
 import com.haithamassoli.aywabayan.core.hifz.HifzRecord
 import com.haithamassoli.aywabayan.core.hifz.MushafUnits
 import com.haithamassoli.aywabayan.core.hifz.mushaf
-import com.haithamassoli.aywabayan.core.hifz.state
 import com.haithamassoli.aywabayan.core.wird.MUSHAF_PAGES
 import com.haithamassoli.aywabayan.core.wird.WirdRecord
 import kotlinx.serialization.SerialName

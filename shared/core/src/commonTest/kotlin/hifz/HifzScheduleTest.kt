@@ -1,5 +1,6 @@
 package com.haithamassoli.aywabayan.core.hifz
 
+import kotlinx.serialization.descriptors.elementNames
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -436,5 +437,16 @@ class HifzScheduleTest {
         val changed = asked.after(HifzCommand.Plan(asked.plan.copy(minutes = 30)), SUNDAY)
         assertEquals(HifzDayMode.NORMAL, changed.day?.mode)
         assertTrue(changed.items().isNotEmpty())
+    }
+
+    @Test
+    fun whereAUnitStandsIsWorkedOutAndNotStored() {
+        val record = begun(HifzPlan(HifzPath.MAINTAIN), juzs(30..30)).reciteAll(SUNDAY, HifzStrength.WEAK)
+        val unit = record.units.first { it.results.isNotEmpty() }
+        assertEquals(HifzStrength.WEAK, unit.state.strength)
+        assertEquals(unit.base, unit.copy(results = emptyList()).state)
+        // Asked of the format itself: a text leaves out what is as by default, and this always is.
+        assertTrue("state" !in HifzUnit.serializer().descriptor.elementNames)
+        assertEquals(record.units.map { it.state }, decodeHifz(encodeHifz(record))?.units?.map { it.state })
     }
 }
