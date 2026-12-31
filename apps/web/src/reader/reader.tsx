@@ -17,6 +17,7 @@ import { type Receipt, receiptKey, watchImports } from "./backup/tabs";
 import { Bars, BottomToolbar, type ReaderActions } from "./chrome";
 import { askAtOnce, modeMenu as modesMenu, sizeMenu } from "./chrome-parts";
 import { readData } from "./data";
+import { entryOf, pushPlace, replacePlace, turnPlace } from "./entries";
 import {
   loadAccount,
   loadBookOfSlug,
@@ -140,22 +141,6 @@ const modeParts: Partial<Record<Mode, Code>> = {
  * the window has changed, prepares it first (pages.tsx `Slot`).
  */
 const drawsPage = (mode: Mode) => !showsText(mode) || matchMedia(spreadQuery).matches;
-
-/** The page and the ayah of a history entry the reader wrote, which Back returns to. */
-interface Entry {
-  reader: true;
-  page: number;
-  key?: number;
-}
-/**
- * Marks the history entries whose address the reader wrote itself ([reopenedSession]). A new object each time: Next.js
- * copies its router state into the one it is given, and skips its own bookkeeping for an object that already has it.
- */
-const ownEntry = (page: number, key?: number): Entry => ({ reader: true, page, key });
-const entryOf = (state: unknown): Entry | undefined => {
-  const entry = state as Partial<Entry> | null;
-  return entry?.reader === true && entry.page ? (entry as Entry) : undefined;
-};
 
 /** The view the reader chose for themselves, which the next visit opens in too. */
 function ownView(): Mode {
@@ -863,9 +848,10 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   /**
    * Writes where the reader is into the address, so that it can be copied, reloaded and returned to: the place a link
    * opened, else the page or the ayah that was asked for, and the mode when it is not plain reading. A `push` leaves
-   * the place before it to the browser's Back. A page still on its way to the voice is not where they are: it may not come.
+   * the place before it to the browser's Back, and a `turn` may be one of many (entries.ts). A page still on its way to
+   * the voice is not where they are: it may not come.
    */
-  function write(how: "push" | "replace", value = mode) {
+  function write(how: "push" | "replace" | "turn", value = mode) {
     const [n, key] = (coming.current?.how === "follow" ? stood : pending).current;
     const saved = recall("reader-mode");
     // Plain reading is what an address without a mode opens, but for someone who reads otherwise.
@@ -874,13 +860,9 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       place: place.current ?? (key ? ayahPlace(key) : { kind: "page", number: n }),
       mode: plain || reciting.current ? undefined : value,
     });
-    if (how === "push") window.history.pushState(ownEntry(n, key), "", path);
-    // Browsers stop a page that writes its address too often.
-    else if (
-      path !== location.pathname + location.search + location.hash ||
-      !entryOf(window.history.state)
-    )
-      window.history.replaceState(ownEntry(n, key), "", path);
+    if (how === "push") pushPlace(path, n, key, { page: page.page, key: selected });
+    else if (how === "turn") turnPlace(path, n, key);
+    else replacePlace(path, n, key);
   }
   /** The portion as it is now: begun, a step further, or back at one to correct it. */
   function followPortion(next: Portion) {
@@ -1029,15 +1011,8 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     coming.current = undefined;
     stood.current = target;
     settle((value) => value + 1);
-    if (by === "visit" && (n !== page.page || key !== selected)) {
-      // The entry left behind may be the home page's, whose address does not say which page was open.
-      window.history.replaceState(ownEntry(page.page, selected), "", location.href);
-      place.current = undefined;
-      write("push");
-    } else {
-      place.current = undefined;
-      write("replace");
-    }
+    place.current = undefined;
+    write(by === "visit" && (n !== page.page || key !== selected) ? "push" : "turn");
     nameTab(next);
     setPage(next);
     enter(undefined);
