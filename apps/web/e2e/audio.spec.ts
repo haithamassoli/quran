@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { hold, lines, mushaf as stub } from "./reader";
-import { silence } from "./silent-clip";
+import { silence, silentMp3 } from "./silent-clip";
 import { holdChunks, watchRecitation } from "./watch-recitation";
 
 // The recitation in the mushaf with a reciter that has one file per surah, without a data pack or the network: a
@@ -149,6 +149,68 @@ test("a surah-file reciter recites ayah by ayah from one file, turns the page an
   await expect.poll(() => page.evaluate(() => navigator.mediaSession.playbackState)).toBe("none");
 });
 
+test("an ayah is heard while it arrives, waits where its connection was cut, and goes on from there", async ({
+  page,
+}) => {
+  await page.addInitScript((clip) => {
+    localStorage.setItem("reader-tour", "1");
+    localStorage.setItem("listening-reader", "husary");
+    localStorage.setItem("listening-speed", "3");
+    // page.route answers with a whole body at once: this host sends the first ayah as the test says, some seconds of
+    // it before the connection is cut, and the rest when it is there again.
+    const bytes = Uint8Array.from(atob(clip), (char) => char.charCodeAt(0));
+    const asked: (string | null)[] = [];
+    let back = () => {};
+    const again = new Promise<void>((resolve) => {
+      back = resolve;
+    });
+    Object.assign(window, { asked, back: () => back() });
+    const { fetch } = window;
+    window.fetch = async (input, init) => {
+      // The app's own requests have no host.
+      const { hostname } = new URL(String(input), location.href);
+      if (hostname !== "everyayah.com") return fetch(input, init);
+      const headers = { "Content-Type": "audio/mpeg", "Last-Modified": "Fri, 20 Jan 2023" };
+      const answer = (body: BodyInit, status: number, length: number) =>
+        new Response(body, { status, headers: { ...headers, "Content-Length": String(length) } });
+      if (!String(input).endsWith("001001.mp3")) return answer(bytes, 200, bytes.length);
+      const range = new Headers(init?.headers).get("range");
+      asked.push(range);
+      const cut = 120_000;
+      if (range) {
+        await again;
+        return answer(bytes.slice(cut), 206, bytes.length - cut);
+      }
+      const first = new ReadableStream<Uint8Array>({
+        start: (body) => body.enqueue(bytes.slice(0, cut)),
+        pull: async (body) => {
+          await new Promise((resolve) => setTimeout(resolve, 500));
+          body.error(new TypeError("network error"));
+        },
+      });
+      return answer(first, 200, bytes.length);
+    };
+  }, silentMp3(1250).toString("base64"));
+  await mushaf(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#page-1");
+  await button(page, "استماع").click();
+  // Heard, though most of it is missing, and then without anything more to hear.
+  await expect(button(page, "إيقاف التلاوة مؤقّتًا")).toBeVisible();
+  const loading = page.getByLabel("جارٍ تحميل التلاوة…");
+  await expect(loading).toHaveCount(0);
+  await expect(loading).toBeVisible();
+  await expect(button(page, "نموذج: ١، وضع الاستماع")).toBeVisible();
+  await page.evaluate(() => (window as unknown as { back: () => void }).back());
+  await expect(loading).toHaveCount(0);
+  await expect(button(page, "نموذج: ٢، وضع الاستماع")).toBeVisible({ timeout: 20_000 });
+  // Only what was missing was asked for again.
+  expect(await page.evaluate(() => (window as unknown as { asked: string[] }).asked)).toEqual([
+    null,
+    "bytes=120000-",
+  ]);
+});
+
 test("a repeated ayah stops the voice after its last time, and a passage picked in the listening screen keeps to it", async ({
   page,
 }) => {
@@ -180,6 +242,11 @@ test("a repeated ayah stops the voice after its last time, and a passage picked 
   const start = page.getByRole("slider", { name: "بداية المقطع" });
   const end = page.getByRole("slider", { name: "نهاية المقطع" });
   await expect(start).toBeFocused();
+  // The browser says a frame later that it moved the ayahs as the picker took the place of the controls. That is no
+  // scroll of the reader's, for which the controls would stay away and the focus have nowhere to go.
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
   // Escape gives the picker up, and not the screen.
   await page.keyboard.press("Escape");
   await expect(start).toHaveCount(0);

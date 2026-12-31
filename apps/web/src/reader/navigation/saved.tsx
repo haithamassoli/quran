@@ -6,7 +6,7 @@ import { typedDirection } from "@/lib/typed-direction";
 import { Sheet } from "../sheet";
 import { useBookName } from "../study/choices";
 import type { Ayah } from "../types";
-import { Choice, reference, rowClass, StorageError } from "./common";
+import { Choice, MarkList, reference, rowClass, StorageError } from "./common";
 import type { NavigationProps, Saved } from "./library";
 
 export const date = new Intl.DateTimeFormat("ar-u-ca-gregory-nu-arab");
@@ -135,11 +135,18 @@ export function Favorites({ library, catalog, goTo, openTafsir }: NavigationProp
           <option key={key}>{key}</option>
         ))}
       </select>
-      <div className="settles min-h-0 flex-1 overflow-y-auto p-3" key={`${pages}-${active}`}>
+      <MarkList
+        rows={rows.length}
+        className="settles min-h-0 flex-1 overflow-y-auto p-3"
+        key={`${pages}-${active}`}
+      >
         {rows
           .filter((row) => !active || group(row) === active)
           .map((row) => (
-            <div key={`${row.key}:${row.book ?? ""}`} className="flex items-center gap-1 border-b">
+            <div
+              key={`${row.key}:${row.book ?? ""}`}
+              className="favorite-row flex items-center gap-1 border-b"
+            >
               <button
                 className={`${rowClass} min-w-0`}
                 type="button"
@@ -169,7 +176,7 @@ export function Favorites({ library, catalog, goTo, openTafsir }: NavigationProp
               </button>
             </div>
           ))}
-      </div>
+      </MarkList>
     </>
   );
 }

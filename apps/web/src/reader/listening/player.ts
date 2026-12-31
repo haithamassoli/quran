@@ -14,7 +14,8 @@ import {
 import { pageOf } from "../page-of";
 import { recall, remember } from "../settings";
 import type { Catalog } from "../types";
-import { audioClip, reciterKind, savedSurahFile, seekTo, surahTiming } from "./audio";
+import { ArrivingClip } from "./arriving";
+import { audioClip, awaitedClip, reciterKind, savedSurahFile, seekTo, surahTiming } from "./audio";
 import { findReciter, recitedSurahs, recitesRepeat, surahIn, voiceFor } from "./reciters";
 import { inRepeat, inRound, reachOf, sameAyahs } from "./repeat";
 
@@ -126,7 +127,8 @@ interface LoadedFile {
 }
 
 /** What the clip of an ayah is of, for a reciter with one file per ayah. */
-const clipOf = ({ reader, surah, ayah }: RecitationState) => `${reader}/${surah}/${ayah}`;
+const clipOf = ({ reader, surah, ayah }: Pick<RecitationState, "reader" | "surah" | "ayah">) =>
+  `${reader}/${surah}/${ayah}`;
 
 const fileOf = ({ excerpt, reader, surah }: RecitationState) =>
   excerpt ? `excerpt/${excerpt.info.id}` : `${reader}/${surah}`;
@@ -154,7 +156,8 @@ export class Player {
   /** The mushaf's surahs, which the sheets of the recitation count ayahs with. */
   readonly catalog: Catalog;
   private audio?: HTMLAudioElement;
-  private clip?: { id: string; url: string };
+  /** The clip in the element, which may still be [arriving]. */
+  private clip?: { id: string; url: string; arriving?: ArrivingClip };
   private file?: LoadedFile;
   /** The next start seeks to the beginning of the ayah even if the time is already inside it. */
   private seek = false;
@@ -246,10 +249,12 @@ export class Player {
     if (this.audio) {
       const audio = this.audio;
       audio.onended = audio.onerror = audio.onpause = audio.ontimeupdate = null;
+      audio.onwaiting = audio.onplaying = null;
       audio.pause();
       audio.removeAttribute("src");
       audio.load();
     }
+    this.clip?.arriving?.stop();
     if (this.clip) URL.revokeObjectURL(this.clip.url);
     if (this.file?.local) URL.revokeObjectURL(this.file.local);
     this.clip = undefined;
@@ -753,27 +758,29 @@ export class Player {
 
   private async start() {
     this.adopt();
-    const { reader, surah, ayah, excerpt } = this.state;
+    // One that was given up while the voice was paused is asked for again.
+    if (this.clip?.arriving?.state === "failed") this.reset();
+    const { reader, surah, excerpt } = this.state;
     this.audio ??= new Audio();
     const audio = this.audio;
     this.controller = new AbortController();
     const { signal } = this.controller;
     this.update({ phase: "loading" });
     const fail = () => {
-      if (!signal.aborted) {
-        this.reset();
-        this.update({ phase: "error" });
+      if (signal.aborted) return;
+      if (audio.error && this.clip?.arriving && this.clip.arriving.state !== "failed") {
+        // The element cannot play the clip as it arrives: it goes on from the whole of it.
+        this.stopTracking();
+        void this.start();
+        return;
       }
+      this.reset();
+      this.update({ phase: "error" });
     };
     try {
       const wholeFile = excerpt !== undefined || reciterKind(reader) === "surah";
       if (wholeFile) await this.prepareFile(audio, signal);
-      else if (!this.clip) {
-        const clip = await audioClip(reader, recitationUrl(reader, surah, ayah), signal);
-        if (signal.aborted) return;
-        this.clip = { id: clipOf(this.state), url: URL.createObjectURL(clip) };
-        audio.src = this.clip.url;
-      } else if (this.seek) await seekTo(audio, 0, signal);
+      else await this.prepareClip(audio, signal);
       if (signal.aborted) return;
       this.seek = false;
       audio.onended = () => {
@@ -782,7 +789,9 @@ export class Player {
         else this.ended();
       };
       audio.ontimeupdate = wholeFile ? () => this.track(signal) : null;
+      const arriving = this.clip?.arriving;
       audio.onerror = fail;
+      this.followArrival(audio, arriving, signal, fail);
       // A new source resets the rate to the element's default.
       this.applySpeed(audio);
       audio.onpause = () => {
@@ -793,10 +802,79 @@ export class Player {
       this.update({ phase: "playing" });
       if (excerpt) return;
       remember("listening-surah", String(surah));
-      this.prefetch(signal);
+      const ahead = () => this.prefetch(signal);
+      if (arriving?.state === "arriving") void arriving.whole.then(ahead, () => {});
+      else ahead();
     } catch {
       fail();
     }
+  }
+
+  /** Loads the ayah's clip unless it is in the element, and places the time at its start where that is asked for. */
+  private async prepareClip(audio: HTMLAudioElement, signal: AbortSignal) {
+    const { reader, surah, ayah } = this.state;
+    if (!this.clip) {
+      const id = clipOf(this.state);
+      // How soon a clip can be heard on the way depends on it.
+      this.applySpeed(audio);
+      const clip = await awaitedClip(reader, recitationUrl(reader, surah, ayah), audio, signal);
+      if (signal.aborted) {
+        if (clip instanceof ArrivingClip) clip.stop();
+        return;
+      }
+      this.clip =
+        clip instanceof ArrivingClip
+          ? { id, url: clip.open(), arriving: clip }
+          : { id, url: URL.createObjectURL(clip) };
+      audio.src = this.clip.url;
+      return;
+    }
+    const { arriving } = this.clip;
+    // Broken while paused, or heard again once it is here or when the element dropped its start to make room.
+    if (
+      arriving &&
+      (audio.error || (this.seek && (arriving.state === "whole" || !arriving.hasStart)))
+    )
+      await this.loadWhole(audio, arriving, signal);
+    else if (this.seek) await seekTo(audio, 0, signal);
+  }
+
+  /** Puts the whole of an arriving clip into the element in its place, at the same word. */
+  private async loadWhole(audio: HTMLAudioElement, arriving: ArrivingClip, signal: AbortSignal) {
+    const at = this.seek ? 0 : audio.currentTime;
+    const blob = await arriving.whole;
+    signal.throwIfAborted();
+    if (!this.clip) return;
+    URL.revokeObjectURL(this.clip.url);
+    this.clip = { id: this.clip.id, url: URL.createObjectURL(blob) };
+    audio.src = this.clip.url;
+    if (at) await seekTo(audio, at, signal);
+  }
+
+  /**
+   * An arriving clip may run out in the middle of the ayah when the connection drops. The voice then waits, and says so,
+   * and goes on from the same word; it fails only when the connection was given up and all that came was heard.
+   */
+  private followArrival(
+    audio: HTMLAudioElement,
+    arriving: ArrivingClip | undefined,
+    signal: AbortSignal,
+    fail: () => void,
+  ) {
+    audio.onwaiting = audio.onplaying = null;
+    if (!arriving) return;
+    audio.onwaiting = () => {
+      if (signal.aborted) return;
+      if (arriving.state === "failed") return fail();
+      this.update({ phase: "loading" });
+      arriving.ranOut();
+    };
+    audio.onplaying = () => {
+      if (!signal.aborted && this.state.phase === "loading") this.update({ phase: "playing" });
+    };
+    arriving.whole.catch(() => {
+      if (this.state.phase === "loading") fail();
+    });
   }
 
   /** The surah file (downloaded or streamed) with its timings, or the excerpt's, which only streams. */
@@ -837,16 +915,21 @@ export class Player {
     }
   }
 
-  /** Warms what comes next: one ayah clip, or the timings of the next surah near the end of this one. */
+  /**
+   * Warms what comes next: one ayah clip, or the timings of the next surah near the end of this one. Not while the clip
+   * being heard still arrives, for the voice needs all of the connection: [start] asks again once it is here.
+   */
   private prefetch(signal: AbortSignal) {
+    if (signal.aborted || this.clip?.arriving?.state === "arriving") return;
     const next = this.upcoming();
     if (next.stop) return;
     const { reader } = next;
     if (reciterKind(reader) === "surah") {
       if (fileOf({ ...this.state, reader, surah: next.surah }) !== this.file?.id)
         void surahTiming(reader, next.surah, this.countOf(next.surah), signal).catch(() => {});
-    } else if (typeof caches !== "undefined") {
-      // A failed prefetch must not interrupt the current ayah.
+    } else if (typeof caches !== "undefined" && clipOf(next) !== this.clip?.id) {
+      // One that is repeated is in the element already, and may not be kept yet. A failed prefetch must not interrupt the
+      // current ayah.
       void audioClip(reader, recitationUrl(reader, next.surah, next.ayah), signal).catch(() => {});
     }
   }
