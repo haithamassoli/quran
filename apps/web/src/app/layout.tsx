@@ -11,6 +11,7 @@ import { fontVariables } from "@/lib/fonts";
 import { openGraph } from "@/lib/metadata";
 import { ReaderBoot } from "@/reader/boot";
 import { OrnamentsBoot } from "@/reader/ornaments/boot";
+import { ReaderRecover } from "@/reader/recover";
 import "./globals.css";
 
 /**
@@ -62,6 +63,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <head>
+        <ReaderRecover />
         <ReaderBoot />
         {/* After the reader's: a classic script waits for the stylesheets above it, and the parser waits with it. */}
         <OrnamentsBoot />
