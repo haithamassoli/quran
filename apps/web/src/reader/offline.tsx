@@ -27,7 +27,10 @@ let controller: AbortController | undefined;
 const shellVersion = "16";
 const shellMark = "X-Aywabayan-Shell";
 
-/** What the reader asks the server for beside its pages and its code. */
+/**
+ * What the reader asks the server for beside its pages and its code. The similar passages of a page
+ * (api/mushaf/similar) are not kept: the whole table and the ayahs here say the same (practice/similar.tsx).
+ */
 const data = [
   `${path}catalog`,
   `${path}lookup`,
