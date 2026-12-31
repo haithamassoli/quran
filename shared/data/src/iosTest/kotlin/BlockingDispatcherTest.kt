@@ -44,11 +44,13 @@ class BlockingDispatcherTest {
             assertNotNull(inTime, "Nothing was computed while $WAITING_CALLS calls waited")
         }
 
-    /** Room and Ktor choose `Dispatchers.IO` when they are not told otherwise, and its threads never end. */
+    /**
+     * Room and Ktor choose `Dispatchers.IO` when they are not told otherwise, and its threads never end. There must be
+     * none at all, whichever test ran before in this process: one that an earlier test left behind is the same mistake.
+     */
     @Test
     fun theDatabaseAndTheNetworkStartNoWorkerOfDispatchersIo() =
         runBlocking {
-            val before = workersOfDispatchersIo()
             val database = Room.inMemoryDatabaseBuilder<AyWaBayanDatabase>().buildAyWaBayanDatabase()
             val client = httpClient { }
             try {
@@ -59,7 +61,7 @@ class BlockingDispatcherTest {
                 client.close()
                 database.close()
             }
-            assertEquals(before, workersOfDispatchersIo())
+            assertEquals(emptyList(), workersOfDispatchersIo())
         }
 
     @OptIn(ObsoleteWorkersApi::class, ExperimentalStdlibApi::class)
