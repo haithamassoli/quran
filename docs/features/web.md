@@ -7,7 +7,7 @@ paths:
   - "apps/web/src/lib/{service-worker,metadata,policy}.ts"
   - "apps/web/src/components/{status-page,server-error,ipad-to-store,service-worker}.tsx"
   - "apps/web/src/components/{surah-index,surah-index-later,surah-article,json-ld}.tsx"
-  - "apps/web/src/reader/{offline,lasting,opening,boot,data,features}.{ts,tsx}"
+  - "apps/web/src/reader/{offline,lasting,opening,boot,data,features,recover}.{ts,tsx}"
   - "apps/web/src/reader/share/{card,card-text,card-title}.ts"
 ---
 
@@ -49,6 +49,11 @@ The page answers before the code of its sheets and modes has come. What is tappe
 the top of the window and opens by itself. Another choice drops it, and so does scrolling its page out of sight. If it
 cannot come, a short message says so and the page stays in use.
 
+A connection that drops while the page itself is loading leaves it without its code. A script in the HTML then waits
+for the site to answer and loads the page again ([recover.tsx](../../apps/web/src/reader/recover.tsx)). It stops after
+a few reloads or some minutes without success, and it never reloads a reader that has started, nor a page that is not
+the reader. Where the browser blocks storage it cannot count its reloads, so it does nothing.
+
 ## Pages around the reader
 
 - **`/app`** is the one link that is shared. The server sends an iPhone to the App Store and an Android device to
@@ -81,5 +86,6 @@ page shows its facts and the links to its neighbours. Fresh checkouts and CI run
 - Disconnect for a few seconds in the middle of the download: it goes on without a tap.
 - Offline without the download: the page is at the address asked for, and «أعد المحاولة» loads that one.
 - A slow connection: tap a word or a mode in the first seconds, then tap another.
+- A first visit on a slow connection that drops for a moment before the page is there: it opens by itself.
 - `/app` as an iPhone, an Android phone, an iPad, a computer and `facebookexternalhit`.
 - Without a pack: the first surah has no link before it and the last none after it.
