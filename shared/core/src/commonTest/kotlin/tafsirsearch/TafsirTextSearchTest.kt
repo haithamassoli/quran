@@ -4,6 +4,7 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -128,6 +129,28 @@ class TafsirTextSearchTest {
         assertEquals(setOf("65:2", "2:229"), results.ayahs().toSet())
         assertTrue(results.hits.all { it.passages.isEmpty() })
         assertEquals(emptyList(), found("طلاق المستحيل").topics)
+    }
+
+    /** Read in place of being built, it must find the same topics; and one that is not of these very topics, none. */
+    @Test
+    fun onlyWholeKeptNamesOfTheseTopicsAreRead() {
+        val tsv = TOPICS.replace('|', '\t')
+        val kept = topics.namesIndex()
+        assertNotNull(topics.namesIn(kept))
+        assertNull(QuranTopics(tsv.replace("آداب", "أحكام")).namesIn(kept))
+        val damaged =
+            kept.indices.map { at -> kept.copyOf().also { it[at] = (it[at] + 1).toByte() } } +
+                listOf(ByteArray(0), kept.copyOf(8), kept.copyOf(kept.size - 1), kept + 0)
+        for (bytes in damaged) assertNull(topics.namesIn(bytes))
+
+        fun namesFound(names: ByteArray?) =
+            QuranTopics(tsv, names).let { topics ->
+                TafsirTextSearch(dictionary, topics, TafsirIndex(topics.index())).search("الطلاق", listOf(first)).topics
+            }
+        for (names in listOf(null, kept, damaged.first(), damaged.last())) {
+            assertEquals(listOf("الطلاق", "آداب الطلاق والعدة"), namesFound(names).map { it.name })
+            assertEquals(listOf("65:1", "65:2"), namesFound(names).first().ayahs.map { it.toString() })
+        }
     }
 
     @Test
