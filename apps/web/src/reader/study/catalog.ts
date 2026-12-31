@@ -32,11 +32,9 @@ export const wahyBooks = [
   { book: 213, coverage: 6236, title: "book213" },
 ] as const;
 
-// The books of الموسوعة القرآنية (quranpedia.net), which the browser downloads itself. A `download` in megabytes is
-// given when it is far more than what stays on the device, so nobody spends their data on it unaware.
+// The books of الموسوعة القرآنية (quranpedia.net), which the browser downloads itself.
 const quranpediaBooks = [
   { book: 10346, coverage: 6233, title: "book10346" },
-  { book: 10322, coverage: 6236, title: "book10322", download: 180 },
   { book: 10319, coverage: 6236, title: "book10319" },
   { book: 10037, coverage: 6205, title: "book10037" },
   { book: 10168, coverage: 6236, title: "book10168" },
@@ -55,7 +53,10 @@ const quranpediaBooks = [
 ] as const;
 
 // The books we keep a copy of (HostedTafsir in shared/core), which the browser downloads itself too.
-const hostedBooks = [{ book: 20001, coverage: 6236, title: "book20001" }] as const;
+const hostedBooks = [
+  { book: 10322, coverage: 6236, title: "book10322" },
+  { book: 20001, coverage: 6236, title: "book20001" },
+] as const;
 
 export const extraBooks = [...wahyBooks, ...quranpediaBooks, ...hostedBooks] as const;
 export type ExtraBook = (typeof extraBooks)[number];

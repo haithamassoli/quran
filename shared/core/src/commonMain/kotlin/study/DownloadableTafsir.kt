@@ -23,11 +23,11 @@ data class DownloadableTafsir(
     val ayahCount: Int,
     /** Where to find the book in الموسوعة القرآنية; `null` for a book from elsewhere. */
     val quranpedia: QuranpediaBook? = null,
-    /** Our own copy of the book; `null` for a book from elsewhere. One with neither comes from Wahy. */
+    /** Our own copy of the book, which is downloaded even when [quranpedia] has it. One with neither comes from Wahy. */
     val hosted: HostedTafsir? = null,
 ) {
     /** What the download takes when it is one file, or `null` for a book of Wahy, which sends about what is stored. */
-    val downloadBytes: Long? get() = quranpedia?.downloadBytes ?: hosted?.downloadBytes
+    val downloadBytes: Long? get() = hosted?.downloadBytes ?: quranpedia?.downloadBytes
 }
 
 /**

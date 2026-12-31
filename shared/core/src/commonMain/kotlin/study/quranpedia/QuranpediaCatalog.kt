@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.core.study.quranpedia
 
 import com.haithamassoli.aywabayan.core.study.DownloadableTafsir
+import com.haithamassoli.aywabayan.core.study.HostedTafsir
 import com.haithamassoli.aywabayan.core.study.quranpedia.QuranpediaBook.FootnoteMark
 import com.haithamassoli.aywabayan.core.study.quranpedia.QuranpediaBook.Layout
 
@@ -26,6 +27,8 @@ internal val quranpediaTafsirs: List<DownloadableTafsir> =
             QuranpediaBook(322, 189_425_801, Layout.Headings, pages = BookPage(1, 27)..BookPage(10, 579)),
             35_229_696,
             6236,
+            // The dump repeats a passage for every ayah that shares it.
+            HostedTafsir("bahr-muhit-1.jsonl.gz", 7_452_959),
         ),
         book(
             "baydawi",
@@ -187,7 +190,8 @@ private fun book(
     source: QuranpediaBook,
     sizeBytes: Long,
     ayahCount: Int,
-) = DownloadableTafsir(slug, name, author, WEB_IDS + source.id, sizeBytes, ayahCount, source)
+    hosted: HostedTafsir? = null,
+) = DownloadableTafsir(slug, name, author, WEB_IDS + source.id, sizeBytes, ayahCount, source, hosted)
 
 /** Wahy's ids and the web's bundled books are far below. */
 private const val WEB_IDS = 10_000

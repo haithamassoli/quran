@@ -100,6 +100,20 @@ class QuranpediaTafsirSourceTest {
         }
 
     @Test
+    fun aBookWeKeepACopyOfIsNeverTakenAsADump() =
+        runTest {
+            val hosted =
+                HostedTafsirSource(bundled, others) { book, _, _ ->
+                    throw TafsirOperationException(TafsirOperationException.Reason.Network, book.file)
+                }
+            val source =
+                QuranpediaTafsirSource(bundled, hosted, core) { _, _, _ -> error("189 MB of the reader's data") }
+            // Not even when the copy cannot be had: the list promised a small download.
+            val failure = assertFailsWith<TafsirOperationException> { source.copyTo("bahr-muhit", target.path) {} }
+            assertEquals("bahr-muhit-1.jsonl.gz", failure.message)
+        }
+
+    @Test
     fun aDumpLeftByAKilledAppIsRemovedAtTheNextStart() =
         runTest {
             val left = File(folder, "baydawi.db.tmp$DUMP_SUFFIX").apply { writeText("part") }

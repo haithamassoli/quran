@@ -47,7 +47,9 @@ class HostedTafsirSourceTest {
     fun aFileBecomesADatabaseThatOpensOffline() =
         runTest {
             val progress = mutableListOf<Float>()
-            source(book()).copyTo("muharrar", target.path, progress::add)
+            // The first line may name the source of the book, which is not part of the surah.
+            val credited = book().replaceFirst("{", """{"source":{"version":"2026-12-25"},""")
+            source(credited).copyTo("muharrar", target.path, progress::add)
             BundledSQLiteDriver().open(target.path).use { db ->
                 assertNull(db.downloadedTafsirProblem("muharrar", thorough = true))
                 assertEquals("شرح 2", db.loadDownloadedTafsirText(AyahKey(2, 286)))
