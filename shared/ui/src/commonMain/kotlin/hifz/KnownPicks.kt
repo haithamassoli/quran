@@ -6,7 +6,6 @@ import com.haithamassoli.aywabayan.core.hifz.HifzRecord
 import com.haithamassoli.aywabayan.core.hifz.HifzStrength
 import com.haithamassoli.aywabayan.core.hifz.MushafUnits
 import com.haithamassoli.aywabayan.core.hifz.mushaf
-import com.haithamassoli.aywabayan.core.hifz.state
 
 /** Something the reader says they know. [from] and [to] stay `null` for a whole unit. */
 internal data class Pick(

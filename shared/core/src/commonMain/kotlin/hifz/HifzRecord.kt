@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.core.hifz
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /**
  * Everything the app knows of what a reader memorized: one record, fed by every recitation and test, from which today's
@@ -64,7 +65,14 @@ data class HifzUnit(
     val before: HifzUnit? = null,
     /** Which of its ayahs were memorized in the app, and when; read it through [lessons]. */
     val learned: List<HifzLearned> = emptyList(),
-)
+) {
+    /**
+     * Where the unit stands now. Worked out once and not at every read: sorting the units of a portion reads it many
+     * times over. No part of what is stored or compared, as it follows from [base] and [results].
+     */
+    @Transient
+    val state: HifzState = results.fold(base, HifzState::after)
+}
 
 /** Ayahs [from] to [to] of a unit, memorized in a lesson on [day]. */
 @Serializable
