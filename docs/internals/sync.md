@@ -47,6 +47,12 @@ the refused rows as they are now. So minutes of reading are never counted twice 
 a device is an install (`Sessions.install`, kept out of the system's backup): a phone set up from another's backup
 finds a state that is not its own, and meets the account anew.
 
+**A request of the sync ends when the line is silent, not after a fixed time.** An answer has up to about a megabyte and
+is never gone on with where it was cut: with a fixed time a slow line would begin the same one again for ever. The web
+and the phones each have the limits (`reachSlowly`, `takesItsTime`), and every other request keeps a fixed one. So a sync
+can take many minutes, and nothing a reader waits for may wait for its end: signing out and deleting the account
+give its request up, and erasing before all is sent is refused after a while.
+
 **The answer names the data it is of** (`epoch`). After an account's data was deleted, revisions begin anew, and a
 device that names the old epoch is told to `restart`: it forgets its state and meets the account again.
 
@@ -65,6 +71,12 @@ Data and state must change together or not at all, so there are three spaces, ea
 
 `localStorage` has no transaction. There a step is one synchronous block, which nothing else in the tab can come
 between, and only one tab syncs at a time (`navigator.locks`).
+
+**On the web a tab does not read a space again that is as it was** (`agreed.ts`). Reading it is work for the main
+thread, at each return to the tab, and most syncs find nothing. So a tab keeps the texts step 1 found nothing in; while
+they are the same to the letter, step 1 is skipped, and step 3 too when the answer is empty. Each visit begins with
+reading all of it. What a space reads has to come through the `get` it is given: a change in a store that was read past
+it would not be sent before the next visit.
 
 ## What two changes to one row leave
 

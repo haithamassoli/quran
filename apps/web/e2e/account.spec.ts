@@ -56,6 +56,23 @@ async function notes(page: Page) {
   await button(page, "الملاحظات").click();
 }
 
+test("a reader can leave while the first sync goes on", async ({ context, request }) => {
+  test.skip(
+    (await request.get("/account/delete")).status() === 404,
+    "This build names no server for accounts (NEXT_PUBLIC_CONVEX_URL and NEXT_PUBLIC_CONVEX_SITE_URL).",
+  );
+  const page = await browser(context, fakeServer());
+  // A slow line: the answer is still on its way when the test ends.
+  await page.route("**/api/mutation", () => {});
+  await button(page, "الإعدادات").click();
+  await button(page, "الحساب والمزامنة").click();
+  await button(page, "المتابعة باستخدام Google").click();
+  await expect(page.getByText("نجمع بياناتك")).toBeVisible();
+  await button(page, "تسجيل الخروج").click();
+  await button(page, "الخروج مع إبقاء البيانات هنا").click();
+  await expect(button(page, "المتابعة باستخدام Google")).toBeVisible();
+});
+
 test("a reader finds the note of one browser in another, and can leave with nothing left behind", async ({
   context,
   browser: chromium,

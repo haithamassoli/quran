@@ -22,7 +22,7 @@ names no server has no trace of it and makes no request for it.
   sheet cannot open, go through the browser. Android may have ended the app meanwhile; the sign-in still completes.
 - The web goes to the provider's page. Only the tab that began the sign-in can finish it.
 - The first sync joins what is on the device with what is in the account and deletes from neither. The reader can go
-  on reading; the end is announced once.
+  on reading, or sign out before it has ended; the end is announced once.
 - «طرق الدخول» adds the other provider to the account. One that already leads to another account with data is refused,
   and both accounts stay as they are.
 

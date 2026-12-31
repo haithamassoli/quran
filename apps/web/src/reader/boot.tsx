@@ -32,6 +32,12 @@
  * host has not answered [LINES_AFTER_MS] after the page's data came, or failed: then the opening page draws from
  * whichever arrives first (pages.tsx `prepare`). `lines/N` tells the reader which it was.
  *
+ * On 3G the host is often only a moment late, queued behind the scripts. When it answers before any of those images has
+ * come, and before the reader's code waits for them, they are given up again, as if it had answered in time. If the font
+ * then fails all the same, the reader asks for them itself. Safari lets them finish, and the reader finds them there.
+ * The ornament is left to the stylesheet then: the images had kept it behind the reader's code, and beside that code it
+ * held the page back for half a second.
+ *
  * A visit in the text or the tafsir mode (reader.tsx `opensIn`) is shown text instead: the page's data, the font of its
  * words, which the stylesheet asks for only once there are words to draw, and the chosen tafsirs of the pack
  * (study/choices.ts, study/books.ts). The page's own drawing is left out there, 113 KB of font that nothing would show,
@@ -55,21 +61,22 @@ function saved(n){try{return localStorage.getItem(n)}catch(e){return null}}
 function keep(p,r){b[p]=r;r.catch(function(){});return r}
 function json(q){q=q.then(function(r){return r.ok&&r.clone().json()});q.catch(function(){});return q}
 function get(p){return keep(p,fetch("/api/mushaf/"+p))}
-function img(u,p){var i=new Image();i.crossOrigin="anonymous";if(p)i.fetchPriority=p;i.src="/api/mushaf/"+u}
+function img(u,p){var i=new Image();i.crossOrigin="anonymous";if(p)i.fetchPriority=p;i.src="/api/mushaf/"+u;return i}
 function night(){var t=saved("theme");return t==="dark"||(!t||t==="system")&&matchMedia("(prefers-color-scheme: dark)").matches}
 function text(n){var l=document.createElement("link");Object.assign(l,{rel:"preload",as:"font",type:"font/ttf",crossOrigin:"anonymous",href:"/api/mushaf/fonts/Hafs_18.ttf"});document.head.append(l);
 if(v==="tafsir"&&!/[?&]tafsir=/.test(s))(JSON.parse(saved("aywabayan.tafsir"))||{books:[1]}).books.forEach(function(i){if(i>0&&i<=6)get("tafsir/"+i+"/"+n)})}
 function page(n){if(!(n>=1&&n<=604)||"page/"+n in b)return;
-var f="https://verses.quran.foundation/fonts/quran/hafs/v4/colrv1/ttf/p"+n+".ttf",p=json(get("page/"+n)),i="tajweed/"+Math.ceil(n/${PART_PAGES});
+var f="https://verses.quran.foundation/fonts/quran/hafs/v4/colrv1/ttf/p"+n+".ttf",e={},quit,p=json(get("page/"+n)),i="tajweed/"+Math.ceil(n/${PART_PAGES});
 if(t){try{text(n)}catch(e){}if(!matchMedia("${spreadQuery}").matches)return}
 Promise.all([p,keep(i,fetch("/api/"+i)).then(function(r){return r.clone().text()})]).then(function(a){
 var g=a[1].split("\\n").filter(function(w){return w.indexOf(n+" ")===0})[0].split(" ")[3].split(",");
-a[0].lines.forEach(function(l){if(!l.empty&&!l.image&&g[l.line-1]==="0")img("lines/"+n+"/"+l.line+".png","high")})}).catch(function(){});
-function frame(){p.then(function(d){if(!d||!d.headers.length)return;var o=saved("reader-ornaments");img((o==="classic"?"ornaments/chapter_header":"frames/"+(${JSON.stringify(paintedStyles)}.includes(o)?o:"${defaultOrnaments}")+"/surah")+(night()?"_night":"")+".webp")}).catch(function(){})}
+a[0].lines.forEach(function(l){if(!l.empty&&!l.image&&g[l.line-1]==="0")e[l.line]=img("lines/"+n+"/"+l.line+".png","high")})}).catch(function(){});
+function frame(){if(quit)return;p.then(function(d){if(!d||!d.headers.length)return;var o=saved("reader-ornaments");img((o==="classic"?"ornaments/chapter_header":"frames/"+(${JSON.stringify(paintedStyles)}.includes(o)?o:"${defaultOrnaments}")+"/surah")+(night()?"_night":"")+".webp")}).catch(function(){})}
 function font(){var a=keep("font/"+n,fetch(f,{mode:"cors",signal:AbortSignal.timeout?AbortSignal.timeout(20000):undefined}));
 a.then(function(r){return r.clone().arrayBuffer()}).then(frame,frame);
 keep("lines/"+n,new Promise(function(y,x){function late(){setTimeout(x,${LINES_AFTER_MS})}p.then(late,late);a.then(function(r){r.ok?y(r):x()},x)})).catch(function(){
-return p.then(function(d){if(d)d.lines.forEach(function(l){if(!l.empty&&!l.image)img("lines/"+n+"/"+l.line+".png")})})}).catch(function(){})}
+return p.then(function(d){var w=[];if(d)d.lines.forEach(function(l){if(!l.empty&&!l.image&&!e[l.line])w.push(img("lines/"+n+"/"+l.line+".png"))});
+return a.then(function(r){if(!r.ok||!b["lines/"+n]||w.some(function(i){return i.complete}))return;quit=1;b["lines/"+n]=a;w.forEach(function(i){i.removeAttribute("src")})})})}).catch(function(){})}
 if(!k)return font();
 Promise.all([k.match("/api/mushaf/page/"+n,{cacheName:"aywabayan-reader-v1"}),k.match(f,{cacheName:"aywabayan-tajweed-v1"})]).then(function(r){if(r[0]||r[1])frame();else font()},font).catch(function(){})}
 var c=get("catalog"),h=location.hash,l=/^#page-(\\d{1,3})$/.exec(h),a=/^#ayah-(\\d{4,6})$/.exec(h),q=l?0:a?Math.floor(a[1]/1000)+":"+a[1]%1000:m[3]&&m[2]+":"+m[3],w=!a&&document.querySelector('meta[name="${pageHint}"][content^="'+location.pathname+'="]');

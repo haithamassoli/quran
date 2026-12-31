@@ -1939,6 +1939,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
             page={sheet.source}
             start={sheet.ayah.key}
             word={sheet.word?.key}
+            byPage={sheet.ayah.page}
             beside={beside(sheet)}
             onClose={close}
           />

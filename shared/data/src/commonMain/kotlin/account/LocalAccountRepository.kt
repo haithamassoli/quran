@@ -11,7 +11,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
 /**
@@ -28,6 +30,8 @@ internal class LocalAccountRepository(
     /** Erases what the app keeps of the reader that no store of the sync has. */
     private val eraseRest: suspend () -> Unit,
     private val now: () -> Long = { Clock.System.now().toEpochMilliseconds() },
+    /** How long a reader who signs out waits for the rest to be sent. */
+    private val sentWithin: Duration = 2.minutes,
 ) : AccountRepository {
     private val sessions = Sessions(api, vault, device, now)
     internal val syncs = AccountSync(api, sessions, stores, now)
@@ -79,9 +83,13 @@ internal class LocalAccountRepository(
 
     override suspend fun signOut(erase: Boolean): AccountResult =
         trying {
-            if (erase) syncs.run()
+            if (erase) {
+                // On a slow line it may take far longer than a dialog can wait, and goes on after it.
+                val sending = scope.launch { syncs.run() }
+                withTimeoutOrNull(sentWithin) { sending.join() } ?: return@trying AccountResult.UNSENT
+            }
             // Half of it would leave a reader's data to the next one.
-            withContext(NonCancellable) { syncs.lock.withLock { sessions.current?.let { signOut(it, erase) } } }
+            withContext(NonCancellable) { syncs.leaving.insteadOfSync { sessions.current?.let { signOut(it, erase) } } }
                 ?: AccountResult.DONE
         }
 
@@ -104,7 +112,7 @@ internal class LocalAccountRepository(
     override suspend fun delete(): AccountResult =
         trying {
             withContext(NonCancellable) {
-                syncs.lock.withLock {
+                syncs.leaving.insteadOfSync {
                     sessions.current?.let { leaving ->
                         api.leave(leaving, account = true)
                         stores.forEach { it.forget() }

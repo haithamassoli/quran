@@ -60,14 +60,15 @@ private fun HifzRecord.newOrder(): List<MushafUnit> {
 
 /** The stretches of these units that are not among the [known] ayahs. */
 private fun List<MushafUnit>.gaps(known: Map<Int, IntRange>): Sequence<Pair<MushafUnit, IntRange>> =
-    asSequence().mapNotNull { unit ->
-        val part = known[unit.id]
-        when {
-            part == null -> unit to unit.ayahs
-            part.first > unit.firstAyah -> Pair(unit, unit.firstAyah until part.first)
-            part.last < unit.lastAyah -> Pair(unit, part.last + 1..unit.lastAyah)
-            else -> null
-        }
+    asSequence().mapNotNull { unit -> unit.gap(known[unit.id])?.let { unit to it } }
+
+/** The first ayahs of the unit that are not in the [known] part of it; `null` when it is whole. */
+private fun MushafUnit.gap(known: IntRange?): IntRange? =
+    when {
+        known == null -> ayahs
+        known.first > firstAyah -> firstAyah until known.first
+        known.last < lastAyah -> known.last + 1..lastAyah
+        else -> null
     }
 
 /**
@@ -80,25 +81,49 @@ internal fun HifzRecord.lastLesson(
     of: Set<Int>,
     lines: Int = plan.newLines,
     until: Int = farthest(today),
-): Int? {
-    val days = if (lines <= 0 || plan.paused) IntRange.EMPTY else maxOf(today, plan.newFrom ?: today)..until
-    val known = units.associateTo(mutableMapOf()) { it.id to it.from..it.to }
-    // Units leave it from the front once they are whole, or the last of thousands of days would walk past them all.
-    var order = newOrder()
-    return days.firstOrNull { day ->
-        val learned =
-            when {
-                day == today -> learnedToday(today)
-                weekdayOf(day) in plan.weekdays -> 0
-                else -> null
-            } ?: return@firstOrNull false
-        for (item in lesson(order.gaps(known), lines - learned, lines)) {
-            val part = known[item.unit]
-            known[item.unit] = minOf(part?.first ?: item.from, item.from)..maxOf(part?.last ?: item.to, item.to)
+): Int? = LessonsToCome(this, today, of).last(lines, until)
+
+/** [lastLesson] for any amount a day: what does not depend on the amount is worked out once, as [raised] tries many. */
+private class LessonsToCome(
+    record: HifzRecord,
+    private val today: Int,
+    private val of: Set<Int>,
+) {
+    private val plan = record.plan
+    private val before = record.units.associate { it.id to it.from..it.to }
+    private val order = record.newOrder().filter { it.gap(before[it.id]) != null }
+    private val learnedToday = record.learnedToday(today)
+
+    fun last(
+        lines: Int,
+        until: Int,
+    ): Int? {
+        if (lines <= 0 || plan.paused) return null
+        val known = before.toMutableMap()
+        // There can be thousands of days, so none of them walks the whole order: it goes on from the first unit that is
+        // not whole, and what is left of the units asked about is counted.
+        var at = 0
+        var left = order.count { it.id in of }
+        return (maxOf(today, plan.newFrom ?: today)..until).firstOrNull { day ->
+            val learned = learnedOn(day) ?: return@firstOrNull false
+            for (item in lesson(order.subList(at, order.size).gaps(known), lines - learned, lines)) {
+                val part = known[item.unit]
+                val now = minOf(part?.first ?: item.from, item.from)..maxOf(part?.last ?: item.to, item.to)
+                known[item.unit] = now
+                if (item.unit in of && MushafUnits.all[item.unit].gap(now) == null) left--
+            }
+            while (at < order.size && order[at].gap(known[order[at].id]) == null) at++
+            left == 0
         }
-        order = order.dropWhile { known[it.id] == it.ayahs }
-        order.gaps(known).none { (unit) -> unit.id in of }
     }
+
+    /** The lines of the lesson of [day] that are memorized already; `null` when it has none. */
+    private fun learnedOn(day: Int): Int? =
+        when {
+            day == today -> learnedToday
+            weekdayOf(day) in plan.weekdays -> 0
+            else -> null
+        }
 }
 
 /** How far the days are looked through: years, and as many after the day the reader chose, for one that is late. */
@@ -127,8 +152,9 @@ internal fun HifzRecord.raised(
     least: Int = plan.newLines + 1,
 ): HifzPlan? {
     if (by < today) return null
+    val lessons = LessonsToCome(this, today, of)
     return (maxOf(least, SMALLEST_LESSON)..MOST_NEW_LINES)
-        .firstOrNull { lines -> lastLesson(today, of, lines, until = by) != null }
+        .firstOrNull { lines -> lessons.last(lines, until = by) != null }
         ?.let { plan.copy(newLines = it) }
 }
 

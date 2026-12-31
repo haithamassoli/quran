@@ -34,6 +34,39 @@ interface Options {
   record?: boolean;
 }
 
+/**
+ * Long enough to look at the review and recite again. Not longer: an engine that waits holds some 60 MB, which an old
+ * iPhone needs elsewhere once its reader has gone back to the page.
+ */
+const KEEP_MS = 60_000;
+/**
+ * The engine of the last take, for the next one: loading it blocks the page for half a second, and for seconds on an
+ * old phone. A take has it to itself, and gives it back unless something failed: so two takes never share one, and
+ * what may be broken is loaded anew.
+ */
+let kept: Tilawa | undefined;
+let timer: ReturnType<typeof setTimeout> | undefined;
+
+function reuse() {
+  const engine = kept;
+  kept = undefined;
+  clearTimeout(timer);
+  return engine;
+}
+function letGo() {
+  void reuse()
+    ?.dispose()
+    .catch(() => {});
+}
+/** A page that is hidden, or left for another, lets go of it at once: the phone may need the memory. */
+function keep(engine: Tilawa) {
+  letGo();
+  kept = engine;
+  if (document.hidden) return letGo();
+  document.addEventListener("visibilitychange", letGo, { once: true });
+  timer = setTimeout(letGo, KEEP_MS);
+}
+
 export function startTake(
   sdk: Sdk,
   { passage, checks = [], record: records = false }: Options,
@@ -55,12 +88,15 @@ export function startTake(
     if (!microphone) prepared?.release();
     // A take that is stopping has shut its microphone already; only its review is still to come, and does not.
     else if (!stopping) void microphone.stop().catch(() => {});
-    void engine?.dispose().catch(() => {});
+    if (engine) keep(engine);
   }
 
   function fail(reason: Failure) {
     if (signal.aborted) return;
+    const broken = engine;
+    engine = undefined;
     cancel();
+    void broken?.dispose().catch(() => {});
     callbacks.failed(reason);
   }
 
@@ -76,19 +112,22 @@ export function startTake(
       }
       failure = "loadError";
       const progress = { model: 0, reference: 0, warmup: 0 };
-      engine = await sdk.createTilawa({
-        assetBase: tilawaAssetBase(),
-        tier: "lite",
-        telemetry: false,
-        recordEvidence: false,
-        signal,
-        onProgress: ({ stage, fraction }) => {
-          if (signal.aborted) return;
-          progress[stage] = fraction;
-          // The 25 MB model and 8 MB reference download concurrently.
-          callbacks.progress(Math.round(75 * progress.model + 25 * progress.reference));
-        },
-      });
+      // The load belongs to this take, which ends it when it is cancelled: only an engine that is ready is kept.
+      engine =
+        reuse() ??
+        (await sdk.createTilawa({
+          assetBase: tilawaAssetBase(),
+          tier: "lite",
+          telemetry: false,
+          recordEvidence: false,
+          signal,
+          onProgress: ({ stage, fraction }) => {
+            if (signal.aborted) return;
+            progress[stage] = fraction;
+            // The 25 MB model and 8 MB reference download concurrently.
+            callbacks.progress(Math.round(75 * progress.model + 25 * progress.reference));
+          },
+        }));
       if (signal.aborted) return void engine.dispose().catch(() => {});
       const policy: SessionPolicy = {
         confirm: { after: "next-word" },

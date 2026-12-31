@@ -55,6 +55,7 @@ import {
 import { pageKey, pageTimeKey } from "@/reader/place";
 import { defaults, type Preferences, practiceKey, readPractice } from "@/reader/practice/settings";
 import { wirdKey } from "@/reader/wird/present";
+import { type Agreed, saysNothing, stillAgreed, traced } from "./agreed";
 import { currentAccount } from "./session";
 
 type SpaceName = "library" | "passages" | "record";
@@ -105,6 +106,12 @@ function ownerOf(stored: string | null | undefined): { account?: string; state?:
   }
 }
 
+/**
+ * Whether an answer with nothing in it leaves [state] as it is, once it was prepared: it has no push, and the meeting
+ * with the account is over, which only [Space.apply] can end.
+ */
+const nothingIn = (state: SyncBook) => state.met && !state.pending;
+
 /** Whose data is here: the account it was last synced with, also after signing out of it. */
 export function owner(): string | undefined {
   const [library, record] = [stateKey("library"), stateKey("record")].map(
@@ -145,6 +152,8 @@ function localSpace<R extends Reading>(
 ): Space {
   const key = stateKey(name);
   const get: Get = (key) => localStorage.getItem(key);
+  /** What a [prepare] of this tab found nothing in, by the texts it read before it wrote any. */
+  let agreed: Agreed | undefined;
   function commit(values: Values) {
     for (const written of writeAll(values)) if (written !== key) announce(written);
   }
@@ -156,14 +165,21 @@ function localSpace<R extends Reading>(
     },
     prepare: (user, listens) =>
       guarded(user, () => {
-        const now = read(get);
-        const before = stateOf(name, user, now.whole ? get(key) : null);
+        const same = stillAgreed(agreed, user, get);
+        if (same !== undefined) return { request: same, pending: false };
+        const seen = traced(get);
+        const now = read(seen.get);
+        const before = stateOf(name, user, now.whole ? seen.get(key) : null);
         const next = listens ? before : before.preparing(now.held, crypto.randomUUID());
+        const request = next.request();
         commit({ ...now.fixes, [key]: stateFor(user, next) });
-        return { request: next.request(), pending: next.pending };
+        agreed = !listens && nothingIn(next) ? { user, request, texts: seen.texts } : undefined;
+        return { request, pending: next.pending };
       }),
     apply: (user, asked, answer) =>
       guarded(user, () => {
+        if (stillAgreed(agreed, user, get) === asked.request && saysNothing(asked.request, answer))
+          return { more: false, waits: false };
         const now = read(get);
         const state = stateOf(name, user, get(key));
         // Answered for a state that is no longer here, or beside data that is not: ask again with what there is.
@@ -377,6 +393,12 @@ type Transact = typeof syncAnnotations;
 
 export function passagesSpace(transact: Transact, wrote: () => void): Space {
   const held = (rows: Annotation[]) => heldPassages(JSON.stringify(annotationsOut(rows)));
+  let agreed: Agreed | undefined;
+  /** The rows as one text, which is only made once the state is found to be the same. */
+  const textsOf =
+    (rows: Annotation[], state: string | undefined): Get =>
+    (key) =>
+      key === "state" ? (state ?? null) : JSON.stringify(rows);
   return {
     name: "passages",
     async waits(user) {
@@ -391,9 +413,20 @@ export function passagesSpace(transact: Transact, wrote: () => void): Space {
       guarded(user, async () => {
         let asked: Asked = { request: "", pending: false };
         await transact((rows, stored) => {
+          const same = stillAgreed(agreed, user, textsOf(rows, stored));
+          if (same !== undefined) {
+            asked = { request: same, pending: false };
+            return undefined;
+          }
           const before = stateOf("passages", user, stored);
           const next = listens ? before : before.preparing(held(rows), crypto.randomUUID());
           asked = { request: next.request(), pending: next.pending };
+          agreed = undefined;
+          if (!listens && nothingIn(next)) {
+            const seen = traced(textsOf(rows, stored));
+            for (const key of ["state", "rows"]) seen.get(key);
+            agreed = { user, request: asked.request, texts: seen.texts };
+          }
           return { state: stateFor(user, next) };
         });
         return asked;
@@ -403,6 +436,11 @@ export function passagesSpace(transact: Transact, wrote: () => void): Space {
         let applied: Applied = { more: true, waits: true };
         let changed = false;
         await transact((rows, stored) => {
+          const same = stillAgreed(agreed, user, textsOf(rows, stored));
+          if (same === asked.request && saysNothing(asked.request, answer)) {
+            applied = { more: false, waits: false };
+            return undefined;
+          }
           const state = stateOf("passages", user, stored);
           if (state.request() !== asked.request) return undefined;
           const result = state.received(held(rows), answer);

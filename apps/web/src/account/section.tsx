@@ -72,7 +72,12 @@ export function AccountSection({ onClose }: { onClose: () => void }) {
   useEffect(() => startAccount(), []);
   // «اكتملت المزامنة الأولى» is said once: the section shows how things stand when it opens again.
   useEffect(() => () => setStatus({ merged: false }), []);
-  if (entering) return <Working />;
+  if (entering)
+    return (
+      <div className="account">
+        <Working />
+      </div>
+    );
   if (!account) return <SignedOut />;
   if (account.token && whose !== undefined && whose !== account.user.id)
     return (
@@ -210,20 +215,17 @@ function Person({ name, email }: { name: string; email: string }) {
 }
 
 /** The first meeting of this browser and the account. How long it takes is not known, so the bar shows no part. */
-function Working({ children }: { children?: ReactNode }) {
+function Working() {
   const t = useTranslations("Account");
   return (
-    <div className="account">
-      {children}
-      <div className="account-card">
-        <Badge icon={RefreshCw} />
-        <div>
-          <h4 className="account-headline">{t("working")}</h4>
-          <p className="account-text">{t("workingBody")}</p>
-        </div>
-        <div role="progressbar" aria-label={t("sync")} className="account-progress" />
-        <p className="account-note">{t("background")}</p>
+    <div className="account-card">
+      <Badge icon={RefreshCw} />
+      <div>
+        <h4 className="account-headline">{t("working")}</h4>
+        <p className="account-text">{t("workingBody")}</p>
       </div>
+      <div role="progressbar" aria-label={t("sync")} className="account-progress" />
+      <p className="account-note">{t("background")}</p>
     </div>
   );
 }
@@ -234,16 +236,21 @@ function SignedIn({ account, onClose }: { account: Account; onClose: () => void 
   const at = useSyncExternalStore(subscribe, lastSync, nothing);
   const connected = useSyncExternalStore(online, () => navigator.onLine);
   const [dialog, show] = useState<"leave" | "delete">();
-  const person = <Person {...account.user} />;
   const { token } = account;
-  if (token && at === undefined && connected && (syncing || !trouble))
-    return <Working>{person}</Working>;
+  const meeting = token && at === undefined && connected && (syncing || !trouble);
   return (
     <div className="account">
-      {person}
-      <Standing token={token} at={at} connected={connected} onClose={onClose} />
-      {/* Offline nobody knows which are linked; back online it is asked again. */}
-      {token && connected && <Ways token={token} />}
+      <Person {...account.user} />
+      {meeting ? (
+        // On a slow line for many minutes: the ways out below stay.
+        <Working />
+      ) : (
+        <>
+          <Standing token={token} at={at} connected={connected} onClose={onClose} />
+          {/* Offline nobody knows which are linked; back online it is asked again. */}
+          {token && connected && <Ways token={token} />}
+        </>
+      )}
       <h3>{t("account")}</h3>
       <div className="settings-group">
         <Action

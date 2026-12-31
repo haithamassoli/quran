@@ -8,6 +8,7 @@ paths:
   - "apps/web/src/reader/similar/*"
   - "apps/web/src/reader/practice/similar.tsx"
   - "apps/web/src/app/api/similar/**"
+  - "apps/web/src/app/api/mushaf/similar/**"
 ---
 
 # Similar passages
@@ -58,8 +59,10 @@ table by scholars that ships with the app; the wording alone suggests more.
 
 ## On the web
 
-The table is loaded when something needs it, and the offline copy includes it. When it cannot be loaded, the sheet
-says so, offers another try and still shows the suggestions of the wording.
+While reading, the cards come with the server's answer for their page, which the sheet of an ayah asks for ahead, but
+not for a reader who saves data. Everything else, «للمراجعة» among it, needs the whole table and every ayah. The offline
+copy has these two and not the answers for the pages: the cards fall back on them. When the table cannot be loaded, the
+sheet says so, offers another try and still shows the suggestions of the wording.
 
 ## Check
 

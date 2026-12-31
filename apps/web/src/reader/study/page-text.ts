@@ -21,13 +21,16 @@ export function pageText(number: number) {
   return page;
 }
 
+/** Where the reader's data has page [number]. */
+export const textPath = (number: number) => `page/${number}`;
+
 /** Reads the text of page [number], once for everyone who asks while it is on its way. */
 export function loadText(number: number) {
   const known = pageText(number);
   if (known) return Promise.resolve(known);
   let request = pending.get(number);
   if (!request) {
-    request = readData<ReaderPage>(`page/${number}`)
+    request = readData<ReaderPage>(textPath(number))
       .then((page) => {
         kept.set(number, page);
         const oldest = kept.keys().next().value;
@@ -39,3 +42,6 @@ export function loadText(number: number) {
   }
   return request;
 }
+
+/** Whether the text of a page is on its way. */
+export const textsComing = () => pending.size > 0;

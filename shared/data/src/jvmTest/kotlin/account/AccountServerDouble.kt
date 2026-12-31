@@ -10,6 +10,8 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
+import io.ktor.client.plugins.HttpTimeoutCapability
+import io.ktor.client.plugins.HttpTimeoutConfig
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
@@ -46,6 +48,9 @@ internal class AccountServerDouble {
 
     /** What happens while the server has the request of a sync. */
     var exchanging: suspend () -> Unit = {}
+
+    /** How long the app waits for the last answer of each address. */
+    val limits = mutableMapOf<String, HttpTimeoutConfig?>()
 
     /** The accounts' data: by reader and space, then by key. */
     private val rows = mutableMapOf<Pair<String, SyncSpace>, MutableMap<String, SyncRemote>>()
@@ -85,6 +90,7 @@ internal class AccountServerDouble {
         val text = request.body.toByteArray().decodeToString()
         val sent = if (text.isEmpty()) JsonObject(emptyMap()) else Json.parseToJsonElement(text).jsonObject
         val path = request.url.encodedPath
+        limits[path] = request.getCapabilityOrNull(HttpTimeoutCapability)
         return when {
             path.endsWith("/sign-in/social") -> signIn(sent)
             path.endsWith("/phone/session") -> session(sent.text("code"))
