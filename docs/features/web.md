@@ -33,7 +33,8 @@ There are two layers, and only a production build has either. The same service w
 - A download that loses its connection says so, and goes on by itself when it is back. After some minutes without one it
   stops, and a tap goes on where it was. A cancelled first one leaves nothing behind; a cancelled update leaves the
   older copy working.
-- Of several tabs one downloads and the others show how far it is.
+- Two tabs may download at the same time: each skips what the other has kept, and a cancel in one leaves the files to the
+  other.
 - Removing it asks first, and leaves the worker in place.
 - When the reader needs something new to work offline, add it to the list in
   [offline.tsx](../../apps/web/src/reader/offline.tsx) and raise the version of the shell there. Without that, older

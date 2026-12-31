@@ -14,7 +14,7 @@ const quietAtMost = 30;
 const passing = (status: number) => status === 429 || status >= 500;
 
 /** Waits for [seconds], or less when the browser says that the connection is back. */
-export function pause(seconds: number, signal: AbortSignal) {
+function pause(seconds: number, signal: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
     signal.throwIfAborted();
     const over = new AbortController();
@@ -39,9 +39,14 @@ export function pause(seconds: number, signal: AbortSignal) {
  *
  * All the requests share one wait, and one count of the tries: the connection is one. It rejects when they are used
  * up, or as soon as [signal] aborts. A refusal that will not pass, a 404 say, is an answer like any other. [onLost]
- * hears when the wait starts to be worth telling the reader about, and when it is over.
+ * hears when the wait starts to be worth telling the reader about, and when it is over. [onRefused] hears of each
+ * refusal that may pass.
  */
-export function lastingFetch(signal: AbortSignal, onLost: (lost: boolean) => void) {
+export function lastingFetch(
+  signal: AbortSignal,
+  onLost: (lost: boolean) => void,
+  onRefused: () => void,
+) {
   let rounds = 0;
   let round: Promise<void> | undefined;
   /** What ends each request under way. They are held here until it is over, and all told when the connection stalls. */
@@ -115,7 +120,9 @@ export function lastingFetch(signal: AbortSignal, onLost: (lost: boolean) => voi
       }
       rounds = 0;
       onLost(false);
-      if (!passing(response.status) || asked >= askedAtMost) return response;
+      if (!passing(response.status)) return response;
+      onRefused();
+      if (asked >= askedAtMost) return response;
       await pause(waits[asked - 1] ?? 0, signal);
       asked++;
     }

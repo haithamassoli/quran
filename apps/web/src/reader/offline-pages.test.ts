@@ -72,6 +72,8 @@ beforeEach(() => {
   underWay = 0;
   most = 0;
   vi.stubGlobal("window", new EventTarget());
+  // As in Safari before 17.4.
+  Object.defineProperty(AbortSignal, "any", { value: undefined, configurable: true });
   vi.stubGlobal("document", { documentElement: { outerHTML: "" } });
   vi.stubGlobal(
     "Request",
@@ -127,7 +129,9 @@ beforeEach(() => {
     },
   });
 });
+const { any } = AbortSignal;
 afterEach(() => {
+  Object.defineProperty(AbortSignal, "any", { value: any, configurable: true });
   vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
@@ -153,7 +157,7 @@ it("keeps every page, a few at a time, and counts only forwards", async () => {
   await seconds(10);
   expect(end).toHaveBeenCalledWith("installed");
   expect(keptPages()).toBe(604);
-  expect(most).toBe(6);
+  expect(most).toBe(4);
   // Each page under its own address, whichever came first.
   expect(await stored.get(cacheName)?.get(pageKey(257))?.text()).toBe("/api/mushaf/print/257's");
   expect(percents()).toEqual(percents().toSorted((a, b) => a - b));
@@ -172,7 +176,7 @@ it("goes on by itself after a cut, and asks again only for what was lost", async
   await seconds(20);
   expect(end).toHaveBeenCalledWith("installed");
   expect(keptPages()).toBe(604);
-  expect(asked.filter(pageOf).length).toBeLessThan(604 + 6 * 4);
+  expect(asked.filter(pageOf).length).toBeLessThan(604 + 4 * 4);
   expect(percents()).toEqual(percents().toSorted((a, b) => a - b));
 });
 
@@ -260,7 +264,7 @@ it("stops when the device is full, and keeps what it has", async () => {
 it("leaves nothing on its way and nothing behind when it is cancelled", async () => {
   const { end, cancel } = await tab();
   await seconds(0.5);
-  expect(underWay).toBe(6);
+  expect(underWay).toBe(4);
   cancel();
   await seconds(0.1);
   expect(end).toHaveBeenCalledWith("cancelled");
@@ -295,13 +299,16 @@ it("goes on with what the released version kept, one page after another", async 
   expect(percents()[1]).toBe(49);
 });
 
-it("downloads in one tab, and the other finds it done", async () => {
+it("completes in both of two tabs that download at the same time", async () => {
   const first = await tab();
+  await seconds(0.2);
   const second = await tab();
   await seconds(20);
   expect(first.end).toHaveBeenCalledWith("installed");
   expect(second.end).toHaveBeenCalledWith("installed");
-  expect(asked.filter(pageOf)).toHaveLength(604);
+  expect(keptPages()).toBe(604);
+  // Neither asks for what the other has kept before it.
+  expect(asked.filter(pageOf).length).toBeLessThan(2 * 604);
 });
 
 it("leaves the download of another tab alone when this one is cancelled", async () => {
@@ -314,13 +321,6 @@ it("leaves the download of another tab alone when this one is cancelled", async 
   expect(second.end).toHaveBeenCalledWith("cancelled");
   expect(first.end).toHaveBeenCalledWith("installed");
   expect(keptPages()).toBe(604);
-});
-
-it("goes on beside a tab that sleeps", async () => {
-  void navigator.locks.request("aywabayan-reader", {}, () => new Promise(() => {}));
-  const { end } = await tab();
-  await seconds(60);
-  expect(end).toHaveBeenCalledWith("installed");
 });
 
 it("does not call it complete when the pages were removed meanwhile", async () => {
@@ -389,6 +389,13 @@ it("gives up the last step when the worker cannot be installed", async () => {
   expect(stored.get(cacheName)?.has("/")).toBe(false);
 });
 
+it("gives up the last step when the browser never answers", async () => {
+  register = () => new Promise(() => {});
+  const { end } = await tab();
+  await seconds(150);
+  expect(end).toHaveBeenCalledWith("failed");
+});
+
 it("says at once that the device is full, though another page waits for the connection", async () => {
   full = pageKey(100);
   answer = (url) => (pageOf(url) === 99 ? cut() : undefined);
@@ -401,27 +408,30 @@ it("says at once that the device is full, though another page waits for the conn
   expect(asked).toHaveLength(before);
 });
 
-it("deletes nothing from beside a tab that sleeps, nor what another tab has finished", async () => {
+it("deletes nothing that another tab has finished", async () => {
   let gone = false;
   answer = () => (gone ? cut() : undefined);
-  const first = await tab();
+  const { end, cancel } = await tab();
   await seconds(0.5);
   gone = true;
   await seconds(5);
-  // Another tab finished it while this one waits for the connection.
   stored.get(cacheName)?.set("/", new Response("", { headers: { "X-Aywabayan-Shell": "16" } }));
-  first.cancel();
+  cancel();
   await seconds(1);
-  expect(first.end).toHaveBeenCalledWith("cancelled");
+  expect(end).toHaveBeenCalledWith("cancelled");
   expect(stored.get(cacheName)?.has("/")).toBe(true);
   expect(states.at(-1)).toBe("installed");
+});
 
-  stored.get(cacheName)?.delete("/");
-  void navigator.locks.request("aywabayan-reader", {}, () => new Promise(() => {}));
-  const second = await tab();
-  await seconds(60);
-  second.cancel();
-  await seconds(1);
-  expect(second.end).toHaveBeenCalledWith("cancelled");
-  expect(keptPages()).toBeGreaterThan(0);
+it("goes on one at a time with a server that refuses now and then", async () => {
+  answer = (url) =>
+    pageOf(url) % 10 === 0 && pageOf(url) && askedFor(pageOf(url)) < 2
+      ? new Response(null, { status: 503 })
+      : undefined;
+  const { end } = await tab();
+  await seconds(5);
+  most = 0;
+  await seconds(120);
+  expect(most).toBe(1);
+  expect(end).toHaveBeenCalledWith("installed");
 });

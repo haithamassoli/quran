@@ -16,7 +16,11 @@ beforeEach(() => {
   next = "all";
   stop = new AbortController();
   lost = [];
-  ask = lastingFetch(stop.signal, (now) => lost.push(now));
+  ask = lastingFetch(
+    stop.signal,
+    (now) => lost.push(now),
+    () => {},
+  );
   vi.stubGlobal("window", new EventTarget());
   vi.stubGlobal("navigator", { onLine: true });
   vi.stubGlobal("fetch", async (_url: string, { signal }: { signal: AbortSignal }) => {

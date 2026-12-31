@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { formatNumber } from "@/lib/format";
 import { currentServiceWorker } from "@/lib/service-worker";
 import { offlineCache as cacheName, clearIndex } from "./data";
-import { lastingFetch, pause } from "./lasting";
+import { lastingFetch } from "./lasting";
 import { frameFiles, paintedStyles } from "./ornaments";
 import { cacheName as keptCache } from "./qcf";
 import type { SettingId } from "./settings-catalog";
@@ -36,10 +36,10 @@ const finishAtMost = 5;
 /**
  * How many pages are asked for at a time. The server takes most of a second to put one together from its fifteen line
  * images, far longer than the page then needs to arrive: one after another, the download was mostly waiting. More at a
- * time would help on a fast connection alone, and each is fifteen requests to the host of the images, which refuses
- * whoever asks for hundreds a second.
+ * time brings ever less, and each is fifteen requests to the host of the images, which refuses whoever asks for hundreds
+ * a second. After each refusal it is one less.
  */
-const pagesAtOnce = 6;
+const pagesAtOnce = 4;
 
 /** What the reader asks the server for beside its pages and its code. */
 const data = [
@@ -70,10 +70,15 @@ let asked = false;
 /** Saved recitations waiting for this installation, which the last of them to be cancelled stops. */
 let waiting = 0;
 function install() {
-  installation ??= startInstallation().finally(() => {
-    installation = undefined;
-    asked = false;
-  });
+  installation ??= startInstallation()
+    .catch((): State => "failed")
+    .then((end) => {
+      // Before the row shows how it ended, where the next tap may start another.
+      installation = undefined;
+      controller = undefined;
+      asked = false;
+      update(end);
+    });
   return installation;
 }
 
@@ -130,84 +135,44 @@ function report(now: Partial<Running>) {
 }
 const percentOf = (pages: number) => Math.floor((pages * 100) / pageCount);
 
-/** What the device keeps by now: how many files, and how many pages of the mushaf among them. */
-async function countKept(cache: Cache) {
+/** How many pages of the mushaf the device keeps by now. */
+async function countPages(cache: Cache) {
   const kept = await cache.keys();
-  const pages = kept.filter(({ url }) => /\/api\/mushaf\/page\/\d+$/.test(url)).length;
-  return { files: kept.length, pages };
+  return kept.filter(({ url }) => /\/api\/mushaf\/page\/\d+$/.test(url)).length;
 }
 
-async function startInstallation() {
+/** Held by every tab that writes the files, all at the same time: whoever gets it alone may delete them. */
+const lockName = "aywabayan-reader";
+
+/** Installs the reader, and answers how that ended. */
+async function startInstallation(): Promise<State> {
   const current = new AbortController();
   controller = current;
   update({ percent: 0, lost: false });
-  try {
-    await inTurn((first) => amongTabs(current, first), current.signal);
-  } catch {
-    // Only the wait for another tab ends here (installReader keeps its own errors), whose download this one leaves alone.
-    update(current.signal.aborted ? "idle" : "failed");
-  } finally {
-    controller = undefined;
-  }
-}
-
-const lockName = "aywabayan-reader";
-/** Held by every tab that writes the files, the one that goes on beside a sleeping one too. */
-const filesLock = "aywabayan-reader-files";
-/** Seconds between two looks at what another tab has kept, and how many of them without news before this one goes on. */
-const lookEvery = 3;
-const looksAtMost = 10;
-
-/**
- * Runs [work], which never rejects, once no other tab of the site does the same: two would ask the server for
- * everything twice, and cancelling one would delete what the other has kept. Until then the row shows how far that tab
- * is, and [work] finds what it kept.
- *
- * A phone puts the tabs that are not seen to sleep, and one of them may hold the lock. When nothing new is kept for a
- * while this tab goes on beside it.
- */
-async function inTurn(work: (first: boolean) => Promise<void>, signal: AbortSignal) {
   const { locks } = navigator;
-  // Older browsers have none.
-  if (!locks) return work(true);
-  let files = -1;
-  for (let looks = 0; looks < looksAtMost; looks++) {
-    const done = await locks.request(lockName, { ifAvailable: true }, async (lock) => {
-      if (lock) await work(true);
-      return Boolean(lock);
-    });
-    if (done) return;
-    const kept = await countKept(await caches.open(cacheName));
-    if (kept.files !== files) looks = 0;
-    files = kept.files;
-    report({ percent: percentOf(kept.pages) });
-    await pause(lookEvery, signal);
-  }
-  await work(false);
-}
-
-/**
- * Installs the reader, and deletes what a cancelled first download leaves. Not in a tab that went on beside the [first],
- * nor while another is at it or once another has finished it: the files are theirs as well.
- */
-async function amongTabs(current: AbortController, first: boolean) {
-  const { locks } = navigator;
-  const install = () => installReader(current);
-  const leftover = await (locks
-    ? locks.request(filesLock, { mode: "shared" }, install)
-    : install());
-  if (!leftover) return;
-  const clear = async (alone: boolean) => {
+  const work = () => installReader(current);
+  const end = await (locks ? locks.request(lockName, { mode: "shared" }, work) : work());
+  if (end !== "cancelled") return end;
+  // A cancelled first download leaves nothing behind, unless another tab is at it, or has just finished it: the files
+  // are its as well. A cancelled upgrade keeps the older shell, which is still in its place (the new one is written
+  // last) and opens the reader offline with its pages and its worker; only «إزالة» deletes them. The pages and chunks
+  // already added are the ones the next «تنزيل» skips.
+  const clear = async (alone: boolean): Promise<State> => {
+    // A lookup that fails counts as a shell kept: nothing is deleted that it cannot see.
     const shell = await findShell().catch(() => null);
-    if (first && alone && shell === undefined) await remove();
-    else update(shell && isCurrent(shell) ? "installed" : "idle");
+    if (alone && shell === undefined) return remove();
+    return shell && isCurrent(shell) ? "installed" : "idle";
   };
-  if (!locks) return clear(true);
-  await locks.request(filesLock, { ifAvailable: true }, (lock) => clear(Boolean(lock)));
+  // Older browsers have no locks.
+  return locks
+    ? locks.request(lockName, { ifAvailable: true }, (lock) => clear(Boolean(lock)))
+    : clear(true);
 }
 
-/** Answers whether it was cancelled and what it kept is of no use. It never rejects. */
-async function installReader(current: AbortController) {
+/** Answers how it ended, and never rejects. */
+async function installReader(
+  current: AbortController,
+): Promise<"installed" | "failed" | "cancelled"> {
   const { signal } = current;
   let failed = false;
   /** Ends every request at once, for a reason that is not the reader's. */
@@ -216,20 +181,19 @@ async function installReader(current: AbortController) {
     failed = true;
     current.abort();
   };
-  const ask = lastingFetch(signal, (lost) => report({ lost }));
-  // A shell of any version opens the reader offline: an upgrade over it must leave it working until it succeeds.
-  let previous = false;
+  let atOnce = pagesAtOnce;
+  const ask = lastingFetch(
+    signal,
+    (lost) => report({ lost }),
+    () => {
+      atOnce = Math.max(1, atOnce - 1);
+    },
+  );
   try {
-    // A lookup that fails counts as a shell kept: a cancel then deletes nothing it cannot see.
-    const older = await findShell().catch(() => null);
-    previous = older !== undefined;
-    // Another tab has just finished it.
-    if (older && isCurrent(older)) {
-      update("installed");
-      return false;
-    }
+    // Another tab has finished it.
+    if (isCurrent(await findShell().catch(() => undefined))) return "installed";
     const cache = await caches.open(cacheName);
-    report({ percent: percentOf((await countKept(cache)).pages) });
+    report({ percent: percentOf(await countPages(cache)) });
     const shell = await whole("/", ask);
     await Promise.all([
       // Only into the browser's own cache for now: one that is missing fails here, before the pages.
@@ -239,7 +203,7 @@ async function installReader(current: AbortController) {
         .text()
         .then((page) => keepCode(page, cache, ask)),
     ]);
-    await keepPages(cache, ask, signal, fail);
+    await keepPages(cache, ask, () => atOnce, signal, fail);
     const finish = async () => {
       signal.throwIfAborted();
       // Every visitor has a worker already, but a tab left open may still have an older one, which does not serve all
@@ -270,7 +234,7 @@ async function installReader(current: AbortController) {
     // The shell says that all is there. It is looked up anew: a tab that removed the mushaf meanwhile has left [cache]
     // to nobody.
     const found = await caches.open(cacheName);
-    if ((await countKept(found)).pages < pageCount) throw new Error("Missing pages");
+    if ((await countPages(found)) < pageCount) throw new Error("Missing pages");
     signal.throwIfAborted();
     const headers = new Headers(shell.headers);
     headers.set(shellMark, shellVersion);
@@ -278,28 +242,31 @@ async function installReader(current: AbortController) {
       "/",
       new Response(shell.body, { status: shell.status, statusText: shell.statusText, headers }),
     );
-    update("installed");
+    return "installed";
   } catch {
     // What is still on its way after a failure is not to be kept any more.
     fail();
-    // A cancelled first download leaves nothing behind. A cancelled upgrade keeps the older shell, its pages and its
-    // worker, which the new shell has not replaced yet (it is written last); only «إزالة» deletes them. The pages and
-    // chunks already added are the ones the next «تنزيل» skips.
-    if (failed) update("failed");
-    else if (previous) update("idle");
-    else return true;
+    return failed ? "failed" : "cancelled";
   }
-  return false;
 }
 
 type Ask = ReturnType<typeof lastingFetch>;
 
-/** Keeps the pages that [cache] lacks, [pagesAtOnce] at a time. The first that cannot be had or kept ends it. */
-async function keepPages(cache: Cache, ask: Ask, signal: AbortSignal, fail: () => void) {
+/**
+ * Keeps the pages that [cache] lacks, [atOnce] at a time, which may become fewer on the way but not none. The first that
+ * cannot be had or kept ends it.
+ */
+async function keepPages(
+  cache: Cache,
+  ask: Ask,
+  atOnce: () => number,
+  signal: AbortSignal,
+  fail: () => void,
+) {
   let next = 1;
   let done = 0;
-  const work = async () => {
-    while (next <= pageCount) {
+  const work = async (_: unknown, lane: number) => {
+    while (lane < atOnce() && next <= pageCount) {
       signal.throwIfAborted();
       const n = next++;
       const key = `${path}page/${n}`;
@@ -363,15 +330,15 @@ async function keepCode(shell: string, cache: Cache, ask: Ask) {
   await follow(document.documentElement.outerHTML, false);
 }
 
-async function remove() {
+async function remove(): Promise<State> {
   try {
     await caches.delete(cacheName);
     clearIndex();
     // The worker stays: it serves the offline page to every visitor, and without this cache it no longer opens the
     // reader offline.
-    update("idle");
+    return "idle";
   } catch {
-    update("failed");
+    return "failed";
   }
 }
 
@@ -429,7 +396,7 @@ export function Offline() {
           className="pill text-destructive"
           onClick={() => {
             setConfirm(false);
-            void remove();
+            void remove().then(update);
           }}
         >
           {t("remove")}
