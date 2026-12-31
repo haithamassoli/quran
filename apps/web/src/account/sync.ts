@@ -8,6 +8,7 @@ import {
   AccountError,
   dropSyncToken,
   endSession,
+  heldSyncToken,
   reachSlowly,
   syncToken,
   type Trouble,
@@ -63,19 +64,41 @@ const refusals: Partial<Record<string, Trouble>> = {
   outdated: "outdated",
 };
 
+const endpoint = `${server?.cloud}/api/mutation`;
+const bodyOf = (parts: string[]) =>
+  `{"path":"sync:exchange","format":"json","args":{"format":${syncVersion()},"spaces":[${parts.join(",")}]}}`;
+const requestOf = (body: string, token: string) => ({
+  method: "POST",
+  headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+  body,
+  // The page may be left meanwhile. A browser takes no more than 64 KB along.
+  keepalive: body.length < 20_000,
+});
+
+/**
+ * What a closing page still sends of [user]'s [spaces]. Nobody reads the answer: the push stays in the state, as one
+ * whose answer was lost, so the next sync sends the same again and the server takes it once. Without that it would be
+ * another push, and what was read since would count twice.
+ *
+ * Whatever does not go at once (a token to be asked for, a long body, a refusal) goes with the next sync, as ever.
+ */
+export function sendLast(spaces: Space[], user: string, session: string): boolean {
+  const token = heldSyncToken(session);
+  if (!token) return false;
+  const pushes = spaces.flatMap((space) => space.prepareLast?.(user) ?? []);
+  const request = requestOf(bodyOf(pushes.map(({ request }) => request)), token);
+  if (!pushes.length || !request.keepalive) return false;
+  for (const { store } of pushes) store();
+  fetch(endpoint, { ...request, credentials: "omit" }).catch(() => {});
+  return true;
+}
+
 /** [Send] over Convex's HTTP API, for the session [session]. */
 export function sender(session: string): Send {
   async function post(parts: string[]) {
-    const body = `{"path":"sync:exchange","format":"json","args":{"format":${syncVersion()},"spaces":[${parts.join(",")}]}}`;
+    const body = bodyOf(parts);
     const token = await syncToken(session);
-    const request = {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body,
-      // The run may have begun as the page was left. A browser takes no more than 64 KB along.
-      keepalive: body.length < 20_000,
-    };
-    const response = await reachSlowly(`${server?.cloud}/api/mutation`, request, session);
+    const response = await reachSlowly(endpoint, requestOf(body, token), session);
     if (response.status === 401) throw new AccountError("signed-out");
     if (!response.ok) throw new AccountError("failed");
     const { status, value, errorData } = JSON.parse(response.text);

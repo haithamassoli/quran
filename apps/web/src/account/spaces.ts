@@ -68,6 +68,11 @@ export interface Space {
    * comes back.
    */
   prepare(user: string, listens?: boolean): Promise<Asked>;
+  /**
+   * [prepare] for a page that is closing, in one synchronous block, where the store has one. It gives the push and how to
+   * store it, which has to come before sending; nothing for a space that is better left to the next visit.
+   */
+  prepareLast?(user: string): { request: string; store: () => void } | undefined;
   /** Whether something here is not in the account of [user] yet. Only before the data is erased (actions.ts). */
   waits(user: string): Promise<boolean>;
   /** Writes what the server's [answer] to [asked] changes. */
@@ -176,6 +181,18 @@ function localSpace<R extends Reading>(
         agreed = !listens && nothingIn(next) ? { user, request, texts: seen.texts } : undefined;
         return { request, pending: next.pending };
       }),
+    prepareLast(user) {
+      if (stillAgreed(agreed, user, get) !== undefined) return undefined;
+      const now = read(get);
+      const before = stateOf(name, user, get(key));
+      // Only the state is written here. A store to be put right first, a first meeting and a push that waits for its
+      // answer already are for a sync that can go on.
+      const right = Object.entries(now.fixes).every(([key, text]) => get(key) === text);
+      if (!now.whole || !right || !before.met || before.pending) return undefined;
+      const next = before.preparing(now.held, crypto.randomUUID(), true);
+      if (!next.pending) return undefined;
+      return { request: next.request(), store: () => commit({ [key]: stateFor(user, next) }) };
+    },
     apply: (user, asked, answer) =>
       guarded(user, () => {
         if (stillAgreed(agreed, user, get) === asked.request && saysNothing(asked.request, answer))

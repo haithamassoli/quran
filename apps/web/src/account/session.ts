@@ -227,11 +227,15 @@ export const deleteAccount = (token: string) => auth("delete-user", {}, token);
 let pass: { session: string; token: string; until: number } | undefined;
 
 export async function syncToken(session: string) {
-  if (pass?.session === session && Date.now() < pass.until) return pass.token;
+  const held = heldSyncToken(session);
+  if (held) return held;
   const { token } = await auth<{ token: string }>("convex/token", undefined, session);
   pass = { session, token, until: Date.now() + (lifetime(token) - 60) * 1000 };
   return token;
 }
+/** The one that is here already, for a page that cannot wait for another. */
+export const heldSyncToken = (session: string) =>
+  pass?.session === session && Date.now() < pass.until ? pass.token : undefined;
 export function dropSyncToken() {
   pass = undefined;
 }
