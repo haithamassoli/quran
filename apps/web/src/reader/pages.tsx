@@ -187,6 +187,9 @@ export function prefetchPage(number: number) {
 /** Settles when every page asked for so far is complete or has failed. */
 export const pagesSettled = () => Promise.allSettled(cache.values());
 
+/** Whether a page is on its way. */
+export const pagesComing = () => cache.size > ready.size;
+
 /** Page [number] if it is complete already, without waiting. */
 export function loadedPage(number: number) {
   const page = ready.get(number);

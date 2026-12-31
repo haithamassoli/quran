@@ -5,6 +5,7 @@ import { formatNumber } from "@/lib/format";
 import { ChoiceGroup } from "../choice-group";
 import { readData } from "../data";
 import type { Ayah, ReaderPage, Word } from "../types";
+import { useReadAhead } from "./ahead";
 import type { Tafsir } from "./choices";
 import { Commentary } from "./commentary";
 import { Library, Retry, showChip } from "./library";
@@ -192,6 +193,12 @@ export function Panel(props: PanelProps) {
     return () => controller.abort();
   }, [key, ready]);
   const tabs = ready && response.data ? buildTabs(props, response.data, t) : undefined;
+  // The step to the next word is a request of its own, which most often finds that word on this page (index.tsx).
+  const next =
+    segment === "word" &&
+    tabs &&
+    page.words[page.words.findIndex(({ key }) => key === word.key) + 1];
+  useReadAhead(next ? [`study/word/${next.key}`] : []);
   const labels = [...(tabs?.keys() ?? [])];
   const selected = shownTab(labels, choices.tabs[segment], edge);
   useEffect(() => {
