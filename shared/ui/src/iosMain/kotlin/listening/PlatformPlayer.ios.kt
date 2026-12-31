@@ -79,7 +79,14 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-internal actual fun createPlatformPlayer(remote: RemoteControls): PlatformPlayer = IosPlayer(remote)
+internal actual fun createPlatformPlayer(remote: RemoteControls): PlatformPlayer =
+    createPlatformPlayer(remote, SystemConnection())
+
+/** Tests tell with [connection] that it is gone, which a simulator cannot be made to say. */
+internal fun createPlatformPlayer(
+    remote: RemoteControls,
+    connection: Connection,
+): PlatformPlayer = IosPlayer(remote, connection)
 
 /**
  * One audio session across ayahs; only the item changes at each boundary. AVPlayer plays a file on the device, a
@@ -96,6 +103,7 @@ internal actual fun createPlatformPlayer(remote: RemoteControls): PlatformPlayer
 @OptIn(ExperimentalForeignApi::class)
 private class IosPlayer(
     private val remote: RemoteControls,
+    private val connection: Connection,
 ) : PlatformPlayer {
     private val session = AVAudioSession.sharedInstance()
     private var stretch: Stretch? = null
@@ -104,7 +112,10 @@ private class IosPlayer(
     /** The surah after the one being heard, once the end is near. */
     private var next: NextFile? = null
 
-    /** The last file asked of a host opened at once: there is no silence worth the data of opening the next one early. */
+    /**
+     * The last file asked of a host came fast: the silence is short anyway, and AVPlayer takes a megabyte of the next one
+     * before it can be stopped.
+     */
     private var isLinkFast = false
 
     /**
@@ -190,11 +201,11 @@ private class IosPlayer(
         // Keeps the background task prepare() began: it ends once the new stretch is heard.
         stretch?.close()
         stretch = null
-        val opened = next?.takeIf { it.isOpen && it.clip.source == clip.source }
+        // Without a connection the reader is told at once, not after what is here was heard.
+        val opened = next?.takeIf { it.isOpen && it.clip.source == clip.source && !connection.isGone }
         closeNext()
         val arriving = clip.arriving?.let(::ArrivingAsset)
         val asset = arriving?.asset ?: opened?.asset ?: assetAt(clip.source) ?: return onError(null)
-        isLinkFast = opened?.isFast ?: isLinkFast
         val item = AVPlayerItem(asset = asset)
         item.audioTimePitchAlgorithm = AVAudioTimePitchAlgorithmSpectral
         stretch = Stretch(AVPlayer(playerItem = item), item, clip, arriving, Callbacks(onStarted, onEnded, onError))
@@ -208,8 +219,10 @@ private class IosPlayer(
 
     /** Opens what [remote] says is heard in [left], and lets go of what it was before the reader chose otherwise. */
     private fun openNext(left: Duration) {
-        if (!opensAhead || isLinkFast) return
-        val clip = if (left <= OPENING_AHEAD) remote.comingUp(left) else null
+        if (!opensAhead || left > OPENING_AHEAD) return closeNext()
+        connection.watch()
+        // In Low Data Mode nothing is spent: the reader may stop before the next surah.
+        val clip = if (connection.mayBeSpent && !isLinkFast) remote.comingUp(left) else null
         if (clip == next?.clip) return
         closeNext()
         if (clip != null) next = assetAt(clip.source)?.let { NextFile(clip, it) }
@@ -271,6 +284,7 @@ private class IosPlayer(
     override fun stop() {
         interrupted = false
         closeNext()
+        connection.close()
         if (controls == null) return
         releaseClip()
         controls?.close()
@@ -366,8 +380,11 @@ private class IosPlayer(
             private set
         var continued = false
 
-        /** Its beginning was here before it was asked for, see [NextFile]. */
+        /** Only what [NextFile] read of it is here so far. */
         var isOpenedAhead = false
+
+        /** What had been fetched as the voice began, see [restArrives]. */
+        private var fetchedBefore = 0L
 
         /** All of the file is here, or on a host that AVPlayer asks itself. */
         private val isWhole get() = clip.arriving?.whole != false
@@ -452,7 +469,13 @@ private class IosPlayer(
          * with the connection long back. Asked for anew, it is heard or fails as one that was not opened ahead.
          */
         private fun startsOver(): Boolean {
-            val halted = isOpenedAhead && (item.status == AVPlayerItemStatusFailed || ticks > AFRESH_TICKS)
+            val patience =
+                when {
+                    connection.isGone -> 0
+                    stage == Stage.PLAYING -> HALTED_TICKS
+                    else -> AFRESH_TICKS
+                }
+            val halted = isOpenedAhead && (item.status == AVPlayerItemStatusFailed || ticks > patience)
             if (halted) {
                 isOpenedAhead = false
                 remote.startOver()
@@ -479,8 +502,6 @@ private class IosPlayer(
             ticks++
             if (waitsInVain()) return fail()
             if (item.status != AVPlayerItemStatusReadyToPlay) return
-            // How soon a file opens tells how fast the connection is.
-            if (!isOpenedAhead && !moved && !clip.source.startsWith("/")) isLinkFast = ticks <= NextFile.FAST_TICKS
             stage = Stage.SEEKING
             if (clip.start <= 0 && !moved) {
                 begin()
@@ -505,6 +526,7 @@ private class IosPlayer(
                 // the reader may have moved the slider since.
                 if (audio.rate != speed) audio.rate = speed
                 ticks = 0
+                fetchedBefore = item.fetchedBytes()
                 loading.end()
                 publish()
                 callbacks.onStarted()
@@ -538,9 +560,7 @@ private class IosPlayer(
             val position = CMTimeGetSeconds(audio.currentTime()) * MILLIS
             val end = clip.end?.toDouble() ?: Double.POSITIVE_INFINITY
             val fileEnd = fileEnd()
-            if (!waiting && audio.rate > 0 && isHere(position, fileEnd)) {
-                openNext(((fileEnd - position) / audio.rate).milliseconds)
-            }
+            lookAhead(position, fileEnd)
             when {
                 // AVPlayer now and then halts a stream it has whole a tenth of a second before its end, to wait for
                 // more of it: nothing is left to arrive, and the end is never notified. A connection that is only slow
@@ -556,6 +576,22 @@ private class IosPlayer(
                 !waiting -> rest((minOf(end, fileEnd) - position) / MILLIS)
             }
         }
+
+        /** The next file may be opened once this one has all it needs of the connection. */
+        private fun lookAhead(
+            position: Double,
+            fileEnd: Double,
+        ) {
+            val isAllHere = isHere(position, fileEnd)
+            if (isAllHere || restArrives()) isOpenedAhead = false
+            if (isAllHere && audio.timeControlStatus == AVPlayerTimeControlStatusPlaying) {
+                if (!clip.source.startsWith("/")) isLinkFast = item.cameFast()
+                openNext(((fileEnd - position) / audio.rate).milliseconds)
+            }
+        }
+
+        /** From then on the file is one like any other: when it stalls, more of it is on its way. */
+        private fun restArrives() = isOpenedAhead && item.fetchedBytes() > fetchedBefore + ARRIVED_BYTES
 
         /** All from [position] to [fileEnd] arrived: the next file would take the bandwidth of what is still to come. */
         private fun isHere(
@@ -634,6 +670,15 @@ private class IosPlayer(
 
         /** 6 s, more than the first answers take on the slowest connections tried. */
         const val AFRESH_TICKS = 200
+
+        /**
+         * 2 s, once all that was here was heard. On the slowest connection tried the rest came up to a second late; asked
+         * for anew it would take six.
+         */
+        const val HALTED_TICKS = 66
+
+        /** More than a request that is refused counts for. */
+        const val ARRIVED_BYTES = 4_000L
 
         /** 30 s: a surah streamed on a slow connection, then the seek into it, or a stream that stalls. */
         const val LOADING_TIMEOUT_TICKS = 1000

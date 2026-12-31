@@ -15,6 +15,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -28,7 +29,8 @@ import kotlin.time.TimeSource
 internal class NextFileTest {
     private val heard = mutableListOf<String>()
     private val controls = Controls()
-    private val player = createPlatformPlayer(controls)
+    private val connection = SaidConnection()
+    private val player = createPlatformPlayer(controls, connection)
     private val host = RecitationHost(mapOf("now" to silence(NOW_SECONDS), "next" to silence(NEXT_SECONDS)))
     private val next = clip("next")
 
@@ -228,6 +230,69 @@ internal class NextFileTest {
         assertEquals(listOf("started", "ended", "started"), heard)
     }
 
+    @Test
+    fun lowDataModeSpendsNothingAhead() {
+        if (!canPlay()) return
+        connection.mayBeSpent = false
+        controls.next = next
+        play(clip("now"))
+        until { "ended" in heard }
+        assertEquals(emptyList(), host.asked("next"))
+    }
+
+    /** As without anything opened: the reader is told at once, and hears no beginning that breaks off. */
+    @Test
+    fun aConnectionThatIsGoneAtTheChangeFailsAtOnce() {
+        if (!canPlay()) return
+        openNext()
+        settled()
+        connection.isGone = true
+        host.refused = "next"
+        until { heard.size == 3 }
+        assertEquals(listOf("started", "ended", "failed null"), heard)
+    }
+
+    @Test
+    fun aConnectionGoneAfterTheChangeIsNotWaitedForInSilence() {
+        if (!canPlay()) return
+        var again: TimeSource.Monotonic.ValueTimeMark? = null
+        controls.again = { again = TimeSource.Monotonic.markNow() }
+        openNext()
+        val here = settled()
+        host.refused = "next"
+        until { heard.size == 3 }
+        val start = TimeSource.Monotonic.markNow()
+        connection.isGone = true
+        until(40.seconds) { again != null }
+        val silent = assertNotNull(again) - start - (here / BYTES_A_SECOND).seconds
+        assertTrue(silent < 1.5.seconds, "$silent")
+    }
+
+    /** From then on it is a surah like any other, whose stalls are waited for. */
+    @Test
+    fun aStallAfterTheRestBeganToArriveStartsNothingOver() {
+        if (!canPlay()) return
+        var isStartedOver = false
+        controls.again = { isStartedOver = true }
+        openNext()
+        val here = settled()
+        host.holdBackAt = here + 60_000
+        until { heard.size == 3 }
+        // All that is here is heard, and the voice then waits for longer than one that was only opened ahead.
+        turn((here + 60_000) / BYTES_A_SECOND + 4.0)
+        assertFalse(isStartedOver)
+        assertEquals(listOf("started", "ended", "started"), heard)
+    }
+
+    private class SaidConnection : Connection {
+        override var isGone = false
+        override var mayBeSpent = true
+
+        override fun watch() = Unit
+
+        override fun close() = Unit
+    }
+
     private class Controls : RemoteControls {
         var next: RecitationClip? = null
         override val hasNext = false
@@ -254,6 +319,9 @@ internal class NextFileTest {
         const val ATTEMPTS = 3
         const val NOW_SECONDS = 10
         const val NEXT_SECONDS = 240
+
+        /** Of the sound. */
+        const val BYTES_A_SECOND = 15_846.0
 
         /** Bytes a second, 1.6 Mbps. */
         const val SLOW = 200_000

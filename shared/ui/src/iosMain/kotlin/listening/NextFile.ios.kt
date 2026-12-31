@@ -16,13 +16,6 @@ import platform.CoreMedia.CMTimeMake
 import platform.Foundation.NSRunLoop
 import platform.Foundation.NSRunLoopCommonModes
 import platform.Foundation.NSTimer
-import platform.Network.nw_path_is_constrained
-import platform.Network.nw_path_monitor_cancel
-import platform.Network.nw_path_monitor_create
-import platform.Network.nw_path_monitor_set_queue
-import platform.Network.nw_path_monitor_set_update_handler
-import platform.Network.nw_path_monitor_start
-import platform.darwin.dispatch_get_main_queue
 
 /**
  * The file that is heard next, opened at [clip] shortly before the one being heard ends: over a slow connection that
@@ -44,40 +37,24 @@ internal class NextFile(
     var isOpen = false
         private set
 
-    /** It opened so soon that there was nothing to gain. */
-    var isFast = false
-        private set
-    private var opener: AVPlayer? = null
+    private var opener: AVPlayer? = AVPlayer(playerItem = AVPlayerItem(asset = asset))
     private var isQuick = false
     private var isSeeking = false
     private var ticks = 0
     private val ticker = NSTimer.timerWithTimeInterval(TICK_SECONDS, repeats = true) { _ -> tick() }
-    private val connection = nw_path_monitor_create()
     private var isOver = false
 
     init {
-        nw_path_monitor_set_queue(connection, dispatch_get_main_queue())
-        nw_path_monitor_set_update_handler(connection) { path ->
-            // Low Data Mode: the reader may stop before the next surah.
-            if (nw_path_is_constrained(path)) close() else open()
-        }
-        nw_path_monitor_start(connection)
+        NSRunLoop.mainRunLoop.addTimer(ticker, NSRunLoopCommonModes)
     }
 
     /** Fetches no more. What is here stays in [asset]. */
     fun close() {
         if (isOver) return
         isOver = true
-        nw_path_monitor_cancel(connection)
         ticker.invalidate()
         opener?.replaceCurrentItemWithPlayerItem(null)
         opener = null
-    }
-
-    private fun open() {
-        if (isOver || opener != null) return
-        opener = AVPlayer(playerItem = AVPlayerItem(asset = asset))
-        NSRunLoop.mainRunLoop.addTimer(ticker, NSRunLoopCommonModes)
     }
 
     private fun tick() {
@@ -86,14 +63,13 @@ internal class NextFile(
         when {
             item.status == AVPlayerItemStatusFailed -> close()
             item.status != AVPlayerItemStatusReadyToPlay -> Unit
-            isOpen -> if (isQuick || item.bytes() >= ENOUGH_BYTES) close()
+            isOpen -> if (isQuick || item.fetchedBytes() >= ENOUGH_BYTES) close()
             !isSeeking -> seek()
         }
     }
 
     private fun seek() {
         isSeeking = true
-        isFast = ticks <= FAST_TICKS
         isQuick = ticks <= QUICK_TICKS
         if (clip.start <= 0) {
             isOpen = true
@@ -110,23 +86,35 @@ internal class NextFile(
         }
     }
 
-    private fun AVPlayerItem.bytes(): Long =
-        accessLog()?.events.orEmpty().sumOf { (it as AVPlayerItemAccessLogEvent).numberOfBytesTransferred }
-
-    companion object {
+    private companion object {
         const val TICK_SECONDS = 0.03
-        private const val MILLIS = 1000
-
-        /** A quarter of a second. A file that opens within it is heard after 0.4 s anyway. */
-        const val FAST_TICKS = 8
+        const val MILLIS = 1000
 
         /**
          * A connection that opens a file within this brings hundreds of kilobytes before they are counted, and the rest
          * soon enough once it is asked for.
          */
-        private const val QUICK_TICKS = 12
+        const val QUICK_TICKS = 12
 
         /** Four seconds at 128 kbps, in which the rest is asked for: a round trip can take one, a new connection three. */
-        private const val ENOUGH_BYTES = 64_000L
+        const val ENOUGH_BYTES = 64_000L
     }
 }
+
+private val AVPlayerItem.requests get() = accessLog()?.events.orEmpty().map { it as AVPlayerItemAccessLogEvent }
+
+/** What came from the host, for this item and for those its asset was used for before. */
+internal fun AVPlayerItem.fetchedBytes(): Long = requests.sumOf { it.numberOfBytesTransferred }
+
+/**
+ * Whether it came from its host in half a second and the time that 20 Mbps take for its size. The bitrate alone does not
+ * tell: the wait for the first bytes makes a short surah over 50 Mbps look like a long one over 10.
+ */
+internal fun AVPlayerItem.cameFast(): Boolean {
+    val bits = fetchedBytes() * 8.0
+    val seconds = bits / (requests.maxOfOrNull { it.observedBitrate } ?: 0.0)
+    return bits > 0 && seconds <= FAST_SECONDS + bits / FAST_BITS
+}
+
+private const val FAST_SECONDS = 0.5
+private const val FAST_BITS = 20e6

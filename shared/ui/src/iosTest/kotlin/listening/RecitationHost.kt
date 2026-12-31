@@ -53,7 +53,7 @@ internal class RecitationHost(
     private val files: Map<String, ByteArray>,
 ) {
     /** Milliseconds, as of a slow connection. */
-    @Volatile var delay = 250
+    @Volatile var delay = 600
 
     /** Bytes a second of the file [paced], or of every file. */
     @Volatile var pace = 1_000_000
