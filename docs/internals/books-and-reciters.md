@@ -74,6 +74,8 @@ books, put a new reciter in the order of the names, and never remove, rename or 
   from there. It is never counted or weighed as a download, and never joined to another version of the file: a new
   host has to answer `Range` and `If-Range`, or a cut download starts over. It goes when the reader stops the download
   or deletes the recitation, when the disk is full, and after a week.
+- **iOS stops the app about half a minute after the reader leaves it**, and a download with it. It goes on from there
+  when they are back. A simulator stops nothing: check this on an iPhone.
 - **Sizes** are measured from the files, because the reader sees them before a download.
 - **A file per ayah is heard while it arrives from iOS 27 on**, if that takes longer than a moment, and kept once it is
   whole: a part of one is never on the disk. If nothing is heard of it by then, the player gets the file, as on Android
