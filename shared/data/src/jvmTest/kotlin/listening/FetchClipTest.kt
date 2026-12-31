@@ -26,6 +26,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
@@ -147,7 +148,9 @@ class FetchClipTest {
                 send(end = 1_000)
                 Thread.sleep(20_000)
             }
-            assertFailsWith<IOException> { ClipTransfer(http, url, {}, patience = Duration.ZERO).fetch() }
+            assertFailsWith<IOException> {
+                ClipTransfer(http, url, {}, patience = Duration.ZERO, headStart = Duration.ZERO).fetch()
+            }
             http.close()
         }
 
@@ -178,7 +181,7 @@ class FetchClipTest {
                     assertFalse(it.whole)
                     arriving += it
                 }
-                ClipTransfer(http, url, hear, patience, clock).fetch()
+                ClipTransfer(http, url, hear, patience, headStart = Duration.ZERO, clock).fetch()
             }
         http.close()
         return result
@@ -203,10 +206,22 @@ class FetchClipTest {
         inFolder {
             val http = streamingClient(stallMillis = 2_000, retries = 0)
 
-            suspend fun wait(onArriving: (suspend (ArrivingAudio) -> Unit)?): Pair<Duration, Result<ByteArray>> {
+            suspend fun wait(
+                onArriving: (suspend (ArrivingAudio) -> Unit)?,
+                headStart: Duration = Duration.ZERO,
+            ): Pair<Duration, Result<ByteArray>> {
                 ranges.clear()
                 val start = testTimeSource.markNow()
-                val result = runCatching { ClipTransfer(http, url, onArriving, clock = testTimeSource).fetch() }
+                val result =
+                    runCatching {
+                        ClipTransfer(
+                            http,
+                            url,
+                            onArriving,
+                            headStart = headStart,
+                            clock = testTimeSource,
+                        ).fetch()
+                    }
                 return start.elapsedNow() to result
             }
 
@@ -221,7 +236,10 @@ class FetchClipTest {
             answer = { if (startOfRange() == 0) sendStart() }
             val (silence, _) = wait(null)
             assertTrue(silence in 10.seconds..15.seconds, "$silence")
-            val (heard, _) = wait {}
+            // Cut before it was offered, it is not heard either.
+            val (early, _) = wait({}, headStart = 1.hours)
+            assertTrue(early in 10.seconds..15.seconds, "$early")
+            val (heard, _) = wait({})
             assertTrue(heard in 30.seconds..35.seconds, "$heard")
 
             // Away for six seconds.
@@ -302,6 +320,23 @@ class FetchClipTest {
             val result = arrive(patience = Duration.ZERO)
             assertTrue(result.isFailure)
             assertEquals(ArrivingAudio.Arrival(PART, failed = true), arriving.single().arrival.value)
+        }
+
+    @Test
+    fun aClipThatIsHereAtOnceIsOnlyReturned() =
+        inFolder {
+            val http = streamingClient(stallMillis = 2_000, retries = 0)
+            var offers = 0
+            assertContentEquals(audio, ClipTransfer(http, url, { offers++ }, clock = testTimeSource).fetch())
+            // Nor is one that took longer, but came in one piece.
+            val short = audio.copyOf(100)
+            answer = {
+                sendResponseHeaders(200, short.size.toLong())
+                responseBody.write(short)
+            }
+            assertContentEquals(short, ClipTransfer(http, url, { offers++ }, headStart = Duration.ZERO).fetch())
+            assertEquals(0, offers)
+            http.close()
         }
 
     @Test

@@ -17,26 +17,29 @@ import kotlinx.coroutines.ensureActive
 import okio.IOException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 /**
- * Fetches the file of one ayah, which [onArriving] is given as soon as it is known to be a recording, to be heard while
- * the rest comes. A file that is here at once, or whose length the host does not say, is only returned.
+ * Fetches the file of one ayah. One that takes longer than [headStart] is given to [onArriving], to be heard while the
+ * rest comes. A file that is here sooner, or whose length the host does not say, is only returned.
  *
  * A listener without a connection hears so after [ATTEMPTS] attempts. Once some of the ayah is here there is something to
  * go on from: it is given up when nothing more came for [patience], and never before another attempt, as a connection
- * that fell silent is only noticed after a while. Without [onArriving] it waits less: nothing is heard meanwhile.
+ * that fell silent is only noticed after a while. It waits less, [SILENT_PATIENCE], when nothing is heard meanwhile.
  */
 internal class ClipTransfer(
     private val http: HttpClient,
     private val url: String,
     private val onArriving: (suspend (ArrivingAudio) -> Unit)?,
-    private val patience: Duration = if (onArriving == null) SILENT_PATIENCE else PATIENCE,
+    private val patience: Duration = PATIENCE,
+    private val headStart: Duration = HEAD_START,
     private val clock: TimeSource = TimeSource.Monotonic,
 ) {
     private var audio: ArrivingAudio? = null
-    private var offered = false
+    private var isHeard = false
+    private val begun = clock.markNow()
 
     /** What the host calls the version of the file that [audio] holds the start of, to ask for the rest of no other. */
     private var version: String? = null
@@ -58,8 +61,9 @@ internal class ClipTransfer(
                 ) {
                     currentCoroutineContext().ensureActive()
                     failures = if (arrived() > before) 1 else failures + 1
+                    val limit = if (isHeard) patience else SILENT_PATIENCE
                     val hopeless =
-                        if (arrived() == 0) failures >= ATTEMPTS else failures > 1 && progress.elapsedNow() > patience
+                        if (arrived() == 0) failures >= ATTEMPTS else failures > 1 && progress.elapsedNow() > limit
                     if (hopeless || e is CancellationException || e is RefusedAudioException) throw e
                 }
                 delay(PAUSE * failures.coerceAtMost(LONGEST_PAUSE))
@@ -145,18 +149,19 @@ internal class ClipTransfer(
                 // Not sooner: an answer that begins again may be another file, and be cut before that shows.
                 version = sent
             }
-            if (!offered && arrived() >= HEAD) offer(file)
+            if (!isHeard && !file.whole && arrived() >= HEAD) offer(file)
         }
         if (!file.whole) cut("Incomplete audio response")
-        // One too short to be offered was not looked at.
+        // One that was not offered was not looked at.
         if (!isMp3(file.content())) refuse("Not a recording")
         return file.content()
     }
 
     private suspend fun offer(file: ArrivingAudio) {
+        if (onArriving == null || begun.elapsedNow() < headStart) return
         if (!isMp3(file.read(0, HEAD))) refuse("Not a recording")
-        offered = true
-        if (!file.whole) onArriving?.invoke(file)
+        isHeard = true
+        onArriving(file)
     }
 
     /** Whether a partial answer is the rest of what is here. Not every host heeds `If-Range`. */
@@ -189,6 +194,9 @@ internal class ClipTransfer(
         /** As long as the iPhone's player waits for a stream that stopped. */
         val PATIENCE = 30.seconds
         val SILENT_PATIENCE = 10.seconds
+
+        /** What is here by then needs no other way of playing: the wait is short. */
+        val HEAD_START = 500.milliseconds
         const val SERVER_ERROR = 500
         const val BUFFER = 16 * 1024
         const val HEAD = 4
