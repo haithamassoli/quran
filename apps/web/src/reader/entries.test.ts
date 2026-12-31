@@ -151,6 +151,11 @@ it("does not go back to a page turned past, nor over an address written elsewher
   window.history.replaceState(null, "", "/");
   window.dispatchEvent(new Event("pagehide"));
   expect(open()).toEqual(["/"]);
+  vi.advanceTimersByTime(20_000);
+  run(120);
+  window.history.replaceState(null, "", "/");
+  visit(600, 120);
+  expect(open()).toEqual(["/", "/page/600"]);
 });
 
 it("leaves the address behind when the browser refuses it, and nothing else", () => {

@@ -43,6 +43,8 @@ function drop() {
   clearTimeout(timer);
   held = undefined;
 }
+/** The place that waits, unless the address was changed meanwhile: whoever did (backup/tabs.ts) meant it. */
+const waiting = () => (held?.from === location.href ? held : undefined);
 
 /** Writes [path] over the address of the open entry, in place of one that still waits. */
 export function replacePlace(path: string, page: number, key?: number) {
@@ -72,7 +74,7 @@ export function pushPlace(
   key: number | undefined,
   left: { page: number; key?: number },
 ) {
-  const behind = held?.path ?? location.href;
+  const behind = waiting()?.path ?? location.href;
   drop();
   take();
   window.history.replaceState(ownEntry(left.page, left.key), "", behind);
@@ -80,8 +82,8 @@ export function pushPlace(
 }
 
 function writeHeld() {
-  // Whoever changed the address meanwhile (backup/tabs.ts) meant it.
-  if (held && held.from === location.href) replacePlace(held.path, held.page, held.key);
+  const last = waiting();
+  if (last) replacePlace(last.path, last.page, last.key);
   else drop();
 }
 
