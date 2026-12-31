@@ -35,18 +35,23 @@ import com.haithamassoli.aywabayan.data.settings.InMemoryPreferencesDataStore
 import com.haithamassoli.aywabayan.data.settings.MarkColor
 import com.haithamassoli.aywabayan.data.settings.WordMark
 import com.haithamassoli.aywabayan.data.wird.DataStoreWirdRepository
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -56,8 +61,11 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 /** The sync of whole devices: the real database, the settings' format and the requests, against the server's rules. */
 class AccountTest {
@@ -433,6 +441,70 @@ class AccountTest {
             assertEquals(before + 1, server.exchanges)
         }
 
+    /** On a slow line an answer may take many minutes. */
+    @Test
+    fun leavingDoesNotWaitForTheAnswerToASync() =
+        runBlocking {
+            for (leave in listOf<suspend () -> AccountResult>(
+                { phone.account.signOut(false) },
+                phone.account::delete,
+            )) {
+                phone.signIn()
+                phone.fill()
+                val asked = CompletableDeferred<Unit>()
+                val answered = CompletableDeferred<Unit>()
+                server.exchanging = {
+                    asked.complete(Unit)
+                    answered.await()
+                }
+                val syncs = List(2) { launch { phone.account.syncs.run() } }
+                asked.await()
+                val leaving = async { leave() }
+                assertEquals(AccountResult.DONE, leaving.within(20.seconds, answered))
+                syncs.joinAll()
+                assertEquals(AccountState.SignedOut, phone.account.state.value)
+                assertEquals(listOf("آية الكرسي"), phone.notes())
+                server.exchanging = {}
+            }
+            phone.signIn()
+            assertEquals(SyncStatus.SYNCED, phone.status)
+            assertTrue(server.held(READER, SyncSpace.LIBRARY).keys.any { it.startsWith("note/") })
+        }
+
+    @Test
+    fun signingOutErasesNothingWhileTheRestIsStillBeingSent() =
+        runBlocking {
+            val slow = Device(server, sentWithin = 50.milliseconds).also(devices::add)
+            slow.signIn()
+            slow.fill()
+            val goesOn = CompletableDeferred<Unit>()
+            server.exchanging = { goesOn.await() }
+            val before = server.exchanges
+            val leaving = async { slow.account.signOut(erase = true) }
+            assertEquals(AccountResult.UNSENT, leaving.within(20.seconds, goesOn))
+            assertEquals(1, slow.notes().size)
+
+            slow.settle()
+            assertEquals(SyncStatus.SYNCED, slow.status)
+            assertEquals(before + 1, server.exchanges, "The sync under way was begun again")
+        }
+
+    /** Cut off at a time of its own, a long answer on a slow line is begun again for ever. */
+    @Test
+    fun aSyncHasTheTimeASlowLineTakesAndNotForEver() =
+        runBlocking {
+            phone.signIn()
+            val answering = assertNotNull(server.limits["/api/mutation"])
+            assertTrue(
+                assertNotNull(answering.requestTimeoutMillis) in
+                    5.minutes.inWholeMilliseconds..30.minutes.inWholeMilliseconds,
+            )
+            phone.saved.save(BAQARAH, "ن".repeat(100_000))
+            phone.account.syncs.run()
+            val sending = assertNotNull(server.limits["/api/mutation"])
+            assertTrue(assertNotNull(sending.socketTimeoutMillis) > assertNotNull(answering.socketTimeoutMillis))
+        }
+
     @Test
     fun aLateAnswerDoesNotHideTheProviderAddedMeanwhile() =
         runBlocking {
@@ -477,6 +549,7 @@ class AccountTest {
         private val server: AccountServerDouble,
         settings: Preferences = emptyPreferences(),
         failReads: Boolean = false,
+        private val sentWithin: Duration = 1.minutes,
     ) {
         /** What nothing in the account caught: it would end the app. */
         var crash: Throwable? = null
@@ -525,6 +598,7 @@ class AccountTest {
                     timeAsked.update { it + 1 }
                     clock.toEpochMilliseconds()
                 },
+                sentWithin = sentWithin,
             )
 
         /** The process is ended, and the app opened again: returns when it has nothing more to do for that. */
@@ -630,6 +704,12 @@ class AccountTest {
             database.close()
         }
     }
+
+    /** What came of it before the server [answers], which it does in the end: a test that fails must not hang. */
+    private suspend fun <T> Deferred<T>.within(
+        time: Duration,
+        answers: CompletableDeferred<Unit>,
+    ): T? = withTimeoutOrNull(time) { await() }.also { answers.complete(Unit) }
 
     private companion object {
         const val READER = "reader"

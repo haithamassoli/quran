@@ -9,7 +9,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -28,6 +32,8 @@ internal class AccountSync(
 
     /** One at a time: signing in or out, and each sync. */
     val lock = Mutex()
+
+    val leaving = Leaving(lock)
 
     val signedIn get() = state.value as? AccountState.SignedIn
 
@@ -110,7 +116,7 @@ internal class AccountSync(
         // Each round takes a batch off what is left on one side; a bound all the same, against two that never agree.
         while (asking.isNotEmpty() && rounds++ < MAX_ROUNDS) {
             val requests = asking.map { it.request(account, sessions.install(), sends = it !in refused) }
-            val answers = answersTo(requests).associateBy { it.space }
+            val answers = leaving.unlessWaiting { answersTo(requests) }.associateBy { it.space }
             asking =
                 asking.filter { store ->
                     val answer = answers[store.space] ?: throw AccountFailure(Reason.SERVER)
@@ -175,6 +181,31 @@ internal class AccountSync(
         val APPLE_CODE_WAITS = listOf(0.seconds, 5.seconds, 30.seconds, 2.minutes)
         const val MAX_ROUNDS = 500
     }
+}
+
+/** What a reader leaves the account with does not wait for a sync, which on a slow line can go on for many minutes. */
+internal class Leaving(
+    private val lock: Mutex,
+) {
+    private val waiting = MutableStateFlow(0)
+
+    /**
+     * Runs [block] once no sync does. One that waits for the server gives up, as if the connection were lost: what it was
+     * sending is sent again by the next.
+     */
+    suspend fun <T> insteadOfSync(block: suspend () -> T): T {
+        waiting.update { it + 1 }
+        try {
+            return lock.withLock { block() }
+        } finally {
+            waiting.update { it - 1 }
+        }
+    }
+
+    /** The answer to [request], unless somebody waits in [insteadOfSync] or begins to. */
+    suspend fun <T : Any> unlessWaiting(request: suspend () -> T): T =
+        merge(flow<T?> { emit(request()) }, waiting.filter { it > 0 }.map { null }).first()
+            ?: throw AccountFailure(Reason.OFFLINE)
 }
 
 /**

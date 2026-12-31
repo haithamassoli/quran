@@ -47,6 +47,12 @@ the refused rows as they are now. So minutes of reading are never counted twice 
 a device is an install (`Sessions.install`, kept out of the system's backup): a phone set up from another's backup
 finds a state that is not its own, and meets the account anew.
 
+**A request of the sync ends when the line is silent, not after a fixed time.** An answer has up to about a megabyte and
+is never gone on with where it was cut: with a fixed time a slow line would begin the same one again for ever. The web
+and the phones each have the limits (`reachSlowly`, `takesItsTime`), and every other request keeps a fixed one. So a sync
+can take many minutes, and nothing a reader waits for may wait for its end: signing out and deleting the account
+give its request up, and erasing before all is sent is refused after a while.
+
 **The answer names the data it is of** (`epoch`). After an account's data was deleted, revisions begin anew, and a
 device that names the old epoch is told to `restart`: it forgets its state and meets the account again.
 

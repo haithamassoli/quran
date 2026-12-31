@@ -65,18 +65,71 @@ export const subscribeAccount = subscribeTo(accountKey);
 
 /** Long enough for a server that wakes up, and no longer than a reader waits. */
 const patience = 30_000;
+/** For a sync, whose answers have up to about a megabyte: a line that never quite falls silent ends all the same. */
+const mostPatience = 10 * 60_000;
+/** About 128 KB of Arabic. */
+const charactersInPatience = 64 * 1024;
 
-/** Fetches; one that gets no answer is [AccountError] `offline`. */
-export async function reach(url: string, init: RequestInit) {
+interface Answer {
+  ok: boolean;
+  status: number;
+  text: string;
+}
+
+/**
+ * Fetches the whole answer, and calls [heard] with every part of it. One that does not come, or is cut off on the way, is
+ * [AccountError] `offline`.
+ */
+async function reach(
+  url: string,
+  init: RequestInit,
+  signal = AbortSignal.timeout(patience),
+  heard = () => {},
+): Promise<Answer> {
   try {
-    return await fetch(url, {
-      ...init,
-      credentials: "omit",
-      cache: "no-store",
-      signal: AbortSignal.timeout(patience),
-    });
+    const response = await fetch(url, { ...init, credentials: "omit", cache: "no-store", signal });
+    const parts = response.body?.pipeThrough(
+      new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
+        transform(part, on) {
+          heard();
+          on.enqueue(part);
+        },
+      }),
+    );
+    return { ok: response.ok, status: response.status, text: await new Response(parts).text() };
   } catch {
     throw new AccountError("offline");
+  }
+}
+
+/**
+ * [reach] for a sync. An answer that is cut off is asked for again from its beginning, so this ends when the line is
+ * silent and not after a time of its own; and at once when [session] is no longer the one here.
+ *
+ * Nothing is heard while the body is on its way, and a browser does not say how far it is: a long one gets more time.
+ */
+export async function reachSlowly(
+  url: string,
+  init: RequestInit & { body: string },
+  session: string,
+): Promise<Answer> {
+  const line = new AbortController();
+  const end = () => line.abort();
+  const sending = Math.floor(init.body.length / charactersInPatience) * patience;
+  let silence = setTimeout(end, sending + patience);
+  const longest = setTimeout(end, mostPatience);
+  const stop = subscribeAccount(() => {
+    if (currentAccount()?.token !== session) end();
+  });
+  try {
+    return await reach(url, init, line.signal, () => {
+      clearTimeout(silence);
+      silence = setTimeout(end, patience);
+    });
+  } finally {
+    clearTimeout(silence);
+    clearTimeout(longest);
+    stop();
   }
 }
 
@@ -98,7 +151,7 @@ async function auth<T>(path: string, body?: object, token?: string): Promise<T> 
     throw new AccountError("signed-out");
   }
   if (!response.ok) throw new AccountError(response.status === 409 ? "taken" : "failed");
-  return response.json();
+  return JSON.parse(response.text);
 }
 
 /** The server no longer knows [token]. Whose data this is stays known. */

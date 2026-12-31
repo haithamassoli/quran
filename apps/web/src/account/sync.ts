@@ -4,7 +4,14 @@
  */
 import { syncVersion } from "@/lib/quran";
 import { server } from "./present";
-import { AccountError, dropSyncToken, endSession, reach, syncToken, type Trouble } from "./session";
+import {
+  AccountError,
+  dropSyncToken,
+  endSession,
+  reachSlowly,
+  syncToken,
+  type Trouble,
+} from "./session";
 import type { Asked, Space } from "./spaces";
 
 /** Sends the parts of a request and gives back the answers to them, each as JSON. */
@@ -61,16 +68,17 @@ export function sender(session: string): Send {
   async function post(parts: string[]) {
     const body = `{"path":"sync:exchange","format":"json","args":{"format":${syncVersion()},"spaces":[${parts.join(",")}]}}`;
     const token = await syncToken(session);
-    const response = await reach(`${server?.cloud}/api/mutation`, {
+    const request = {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body,
       // The run may have begun as the page was left. A browser takes no more than 64 KB along.
       keepalive: body.length < 20_000,
-    });
+    };
+    const response = await reachSlowly(`${server?.cloud}/api/mutation`, request, session);
     if (response.status === 401) throw new AccountError("signed-out");
     if (!response.ok) throw new AccountError("failed");
-    const { status, value, errorData } = await response.json();
+    const { status, value, errorData } = JSON.parse(response.text);
     if (status !== "success") throw new AccountError(refusals[errorData] ?? "failed");
     const answers: unknown[] = JSON.parse(value);
     return answers.map((answer) => JSON.stringify(answer));
