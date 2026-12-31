@@ -74,8 +74,9 @@ import platform.darwin.NSObjectProtocol
 internal actual fun createPlatformPlayer(remote: RemoteControls): PlatformPlayer = IosPlayer(remote)
 
 /**
- * One audio session across ayahs; only the item changes at each boundary. AVPlayer plays a file on the device and a
- * surah streamed from the network alike. Each item is a [Stretch], which follows it with a timer.
+ * One audio session across ayahs; only the item changes at each boundary. AVPlayer plays a file on the device, a
+ * surah streamed from the network and an ayah that is still arriving ([ArrivingAsset]) alike. Each item is a
+ * [Stretch], which follows it with a timer.
  *
  * An interruption (a call, Siri, an alarm, another app's video) pauses the recitation as a music player does, and
  * when it ends with the system's word that playback may resume, the recitation goes on by itself, unless the reader
@@ -124,6 +125,8 @@ private class IosPlayer(
         observeHeadphonesGone(pauseByReader)
     }
 
+    override val playsArriving get() = true
+
     override var speed = 1f
         set(value) {
             field = value
@@ -159,19 +162,19 @@ private class IosPlayer(
         // Keeps the background task prepare() began: it ends once the new stretch is heard.
         stretch?.close()
         stretch = null
-        val local = clip.source.startsWith("/")
-        val url = if (local) NSURL.fileURLWithPath(clip.source) else NSURL.URLWithString(clip.source)
-        if (url == null) return onError(null)
-        // Exact timing makes AVFoundation read a whole MP3 first: cheap on the device, a long wait over the network.
-        // Without it a stream seeks by its bitrate, which is exact here: the catalogs take only files of constant bitrate.
-        val asset =
-            AVURLAsset.URLAssetWithURL(
-                url,
-                mapOf<Any?, Any?>(AVURLAssetPreferPreciseDurationAndTimingKey to local),
-            )
+        val arriving = clip.arriving?.let(::ArrivingAsset)
+        val asset = arriving?.asset ?: assetAt(clip.source) ?: return onError(null)
         val item = AVPlayerItem(asset = asset)
         item.audioTimePitchAlgorithm = AVAudioTimePitchAlgorithmSpectral
-        stretch = Stretch(AVPlayer(playerItem = item), item, clip, Callbacks(onStarted, onEnded, onError))
+        stretch = Stretch(AVPlayer(playerItem = item), item, clip, arriving, Callbacks(onStarted, onEnded, onError))
+    }
+
+    private fun assetAt(source: String): AVURLAsset? {
+        val local = source.startsWith("/")
+        val url = (if (local) NSURL.fileURLWithPath(source) else NSURL.URLWithString(source)) ?: return null
+        // Exact timing makes AVFoundation read a whole MP3 first: cheap on the device, a long wait over the network.
+        // Without it a stream seeks by its bitrate, which is exact here: the catalogs take only files of constant bitrate.
+        return AVURLAsset.URLAssetWithURL(url, mapOf<Any?, Any?>(AVURLAssetPreferPreciseDurationAndTimingKey to local))
     }
 
     override fun continueTo(
@@ -307,11 +310,15 @@ private class IosPlayer(
         val audio: AVPlayer,
         private val item: AVPlayerItem,
         var clip: RecitationClip,
+        private val arriving: ArrivingAsset?,
         var callbacks: Callbacks,
     ) {
         var stage = Stage.LOADING
             private set
         var continued = false
+
+        /** All of the file is here, or on a host that AVPlayer asks itself. */
+        private val isWhole get() = clip.arriving?.whole != false
 
         /** The item is no longer at its beginning. */
         private var moved = false
@@ -324,7 +331,11 @@ private class IosPlayer(
             observers +=
                 center.addObserverForName(AVPlayerItemDidPlayToEndTimeNotification, item, NSOperationQueue.mainQueue) {
                     // One that was on its way as the voice went back belongs to the time before.
-                    if (stretch === this@Stretch && stage != Stage.LOADING && stage != Stage.SEEKING) reachEnd()
+                    if (stretch === this@Stretch && stage != Stage.LOADING && stage != Stage.SEEKING) {
+                        // Told of an error, AVPlayer said the same of a sound that broke off. [ArrivingAsset] tells it of
+                        // none, and should it still say so, the rest of the ayah is not passed over.
+                        if (isWhole) reachEnd() else fail()
+                    }
                 }
             observers +=
                 center.addObserverForName(
@@ -352,16 +363,29 @@ private class IosPlayer(
             observers.forEach { center.removeObserver(it) }
             observers.clear()
             audio.pause()
+            arriving?.close()
         }
 
         private fun tick() {
             if (stretch !== this) return
             if (item.status == AVPlayerItemStatusFailed) return fail()
             when (stage) {
-                Stage.LOADING -> load()
-                Stage.SEEKING -> if (++ticks > LOADING_TIMEOUT_TICKS) fail()
-                Stage.STARTING -> starting()
-                Stage.PLAYING -> follow()
+                Stage.LOADING -> {
+                    load()
+                }
+
+                Stage.SEEKING -> {
+                    ticks++
+                    if (waitsInVain()) fail()
+                }
+
+                Stage.STARTING -> {
+                    starting()
+                }
+
+                Stage.PLAYING -> {
+                    follow()
+                }
             }
         }
 
@@ -381,7 +405,8 @@ private class IosPlayer(
 
         /** Seeks to the stretch once the item can. */
         private fun load() {
-            if (++ticks > LOADING_TIMEOUT_TICKS) return fail()
+            ticks++
+            if (waitsInVain()) return fail()
             if (item.status != AVPlayerItemStatusReadyToPlay) return
             stage = Stage.SEEKING
             if (clip.start <= 0 && !moved) {
@@ -410,9 +435,20 @@ private class IosPlayer(
                 loading.end()
                 publish()
                 callbacks.onStarted()
-            } else if (++ticks > LOADING_TIMEOUT_TICKS) {
-                fail()
+            } else {
+                ticks++
+                if (waitsInVain()) fail()
             }
+        }
+
+        /** Nothing was heard for too long, or for a moment when no more of the ayah will come. */
+        private fun waitsInVain(): Boolean {
+            val brokeOff =
+                clip.arriving
+                    ?.arrival
+                    ?.value
+                    ?.failed == true
+            return ticks > if (brokeOff) END_STALL_TICKS else LOADING_TIMEOUT_TICKS
         }
 
         private fun follow() {
@@ -426,10 +462,10 @@ private class IosPlayer(
             when {
                 // AVPlayer now and then halts a stream it has whole a tenth of a second before its end, to wait for
                 // more of it: nothing is left to arrive, and the end is never notified. A connection that is only slow
-                // has a moment to bring the rest.
-                ticks > END_STALL_TICKS && position >= fileEnd - END_STALL_MILLIS -> reachEnd()
+                // has a moment to bring the rest, and an ayah that is still arriving is not over.
+                ticks > END_STALL_TICKS && isWhole && position >= fileEnd - END_STALL_MILLIS -> reachEnd()
 
-                ticks > LOADING_TIMEOUT_TICKS -> fail()
+                waitsInVain() -> fail()
 
                 // Paused (by an interruption, say) right at the end: going on to the next ayah now would play it.
                 // [wake] on resume brings this tick back.

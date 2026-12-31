@@ -17,6 +17,7 @@ import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.listening.ListeningLibrary
 import com.haithamassoli.aywabayan.data.listening.ListeningPreferences
 import com.haithamassoli.aywabayan.data.listening.RecitationClip
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -590,7 +591,9 @@ internal class ListeningController(
         val token = move(key, start = true, voice)
         save()
         val reciter = current.reciter.id
-        load(token, artist = { artistName(reciter) }) { library.clip(reciter, key) }
+        load(token, artist = { artistName(reciter) }) { onArriving ->
+            library.clip(reciter, key) { if (player.playsArriving) onArriving(it) }
+        }
     }
 
     /** [place] of an excerpt, sounding when [start]. Nothing of it is saved: what is, stays what the reader left. */
@@ -607,10 +610,14 @@ internal class ListeningController(
         if (start) load(token, artist = { place.excerpt.name }) { place.clip() } else player.stop()
     }
 
+    /**
+     * Plays what [find] returns, or already what it says is arriving. That is only a head start: a player that cannot
+     * begin with it plays the file once it is here.
+     */
     private fun load(
         token: Int,
         artist: suspend () -> String,
-        find: suspend () -> RecitationClip,
+        find: suspend (suspend (RecitationClip) -> Unit) -> RecitationClip,
     ) {
         val key = current.key
         loading =
@@ -618,21 +625,60 @@ internal class ListeningController(
                 val name = artist()
                 if (token != generation) return@launch
                 player.prepare(title(key), name, key.surah)
-                val clip = attempt { find() }
+                var early: CompletableDeferred<Boolean>? = null
+                val clip =
+                    attempt {
+                        find { arriving ->
+                            if (token != generation) return@find
+                            val heard = CompletableDeferred<Boolean>().also { early = it }
+                            begin(token, arriving, heard) { player.prepare(title(key), name, key.surah) }
+                        }
+                    }
                 if (token != generation) return@launch
-                if (clip == null) {
-                    fail(PlaybackFailure.CONNECTION)
-                } else {
-                    player.speed = current.speed.toRate()
-                    heard = clip
-                    player.play(
-                        clip,
-                        onStarted = { if (generation == token) started() },
-                        onEnded = { if (generation == token) ended(token) },
-                        onError = { if (generation == token) fail(it ?: clip.failure()) },
-                    )
+                val isHeard = early?.await() ?: false
+                when {
+                    token != generation || isHeard -> {}
+
+                    clip == null -> {
+                        fail(PlaybackFailure.CONNECTION)
+                    }
+
+                    else -> {
+                        begin(token, clip)
+                    }
                 }
             }
+    }
+
+    /**
+     * Gives [clip] to the player. For one that is still arriving, [early] is told whether it is heard; [onRefused] is
+     * called when the player cannot begin with it, which is no failure yet.
+     */
+    private fun begin(
+        token: Int,
+        clip: RecitationClip,
+        early: CompletableDeferred<Boolean>? = null,
+        onRefused: () -> Unit = {},
+    ) {
+        player.speed = current.speed.toRate()
+        heard = clip
+        player.play(
+            clip,
+            onStarted = {
+                if (generation == token) {
+                    early?.complete(true)
+                    started()
+                }
+            },
+            onEnded = { if (generation == token) ended(token) },
+            onError = {
+                if (generation == token) {
+                    val refused = it == null && early?.isActive == true
+                    if (refused) onRefused() else fail(it ?: clip.failure())
+                    early?.complete(false)
+                }
+            },
+        )
     }
 
     /**
@@ -690,6 +736,10 @@ internal class ListeningController(
         upcoming = emptyList()
         prefetch =
             scope.launch {
+                // What is heard may still be arriving: the next ayah would take its bandwidth, and the same one again
+                // would be fetched twice.
+                loading?.join()
+                if (!resumable) return@launch
                 val found = mutableListOf<Pair<AyahKey, RecitationClip>>()
                 var key = from
                 var repeat = current.repeat
@@ -821,6 +871,7 @@ internal class ListeningController(
 
     private fun fail(failure: PlaybackFailure) {
         resumable = false
+        loading?.cancel()
         player.stop()
         current = current.copy(failure = failure, playing = false, loading = false)
     }
@@ -830,9 +881,11 @@ internal class ListeningController(
     }
 }
 
-/** What a clip that failed to load or play points to: only a stream needs the connection. */
-private fun RecitationClip.failure() =
-    if (source.startsWith("https://")) PlaybackFailure.CONNECTION else PlaybackFailure.PLAYBACK
+/** What a clip that failed to load or play points to: only what is not on the device needs the connection. */
+private fun RecitationClip.failure(): PlaybackFailure {
+    val away = source.startsWith("https://") || arriving?.whole == false
+    return if (away) PlaybackFailure.CONNECTION else PlaybackFailure.PLAYBACK
+}
 
 private fun ExcerptPlace.clip() = RecitationClip(excerpt.url, excerpt.marks[mark].start, excerpt.end(mark))
 

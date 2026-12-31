@@ -1,0 +1,197 @@
+package com.haithamassoli.aywabayan.data.listening
+
+import io.ktor.client.HttpClient
+import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.request.header
+import io.ktor.client.request.prepareGet
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsBytes
+import io.ktor.client.statement.bodyAsChannel
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentLength
+import io.ktor.utils.io.readAvailable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import okio.IOException
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
+
+/**
+ * Fetches the file of one ayah, which [onArriving] is given as soon as it is known to be a recording, to be heard while
+ * the rest comes. A file that is here at once, or whose length the host does not say, is only returned.
+ *
+ * A listener without a connection hears so after [ATTEMPTS] attempts. Once some of the ayah is here there is something to
+ * go on from, and to hear meanwhile: it is given up when nothing more came for [patience].
+ */
+internal class ClipTransfer(
+    private val http: HttpClient,
+    private val url: String,
+    private val patience: Duration = PATIENCE,
+    private val clock: TimeSource = TimeSource.Monotonic,
+    private val onArriving: suspend (ArrivingAudio) -> Unit,
+) {
+    private var audio: ArrivingAudio? = null
+    private var offered = false
+
+    /** What the host calls this version of the file, to ask for the rest of no other. */
+    private var version: String? = null
+
+    /** When the last new byte came. */
+    private var progress = clock.markNow()
+
+    /** The whole file, or an exception. */
+    suspend fun fetch(): ByteArray {
+        var failures = 0
+        try {
+            while (true) {
+                val before = arrived()
+                try {
+                    return http.prepareGet(url) { askForRest() }.execute(::receive)
+                } catch (
+                    // OkHttp and Darwin have different transport exceptions.
+                    @Suppress("TooGenericExceptionCaught") e: Exception,
+                ) {
+                    currentCoroutineContext().ensureActive()
+                    failures = if (arrived() > before) 1 else failures + 1
+                    val hopeless = if (arrived() == 0) failures >= ATTEMPTS else progress.elapsedNow() > patience
+                    if (hopeless || e is CancellationException || e is RefusedAudioException) throw e
+                }
+                delay(PAUSE * failures.coerceAtMost(LONGEST_PAUSE))
+            }
+        } finally {
+            // Also when the listener went on to another ayah: nobody waits for what will not come.
+            audio?.takeUnless { it.whole }?.fail()
+        }
+    }
+
+    private fun arrived() = audio?.arrival?.value?.bytes ?: 0
+
+    private fun HttpRequestBuilder.askForRest() {
+        // The file is compressed already; a second layer would make its length and ranges meaningless.
+        header(HttpHeaders.AcceptEncoding, "identity")
+        val known = version
+        if (known != null && arrived() > 0) {
+            header(HttpHeaders.Range, "bytes=${arrived()}-")
+            header(HttpHeaders.IfRange, known)
+        }
+    }
+
+    private suspend fun receive(response: HttpResponse): ByteArray {
+        val status = response.status
+        val length = response.contentLength()
+        return when {
+            status == HttpStatusCode.PartialContent && isRest(response) -> {
+                take(response, checkNotNull(audio), arrived())
+            }
+
+            status == HttpStatusCode.PartialContent || status == HttpStatusCode.RequestedRangeNotSatisfiable -> {
+                // Not the rest that was asked for: the next attempt asks for all of it.
+                version = null
+                cut("Unexpected part of an audio file")
+            }
+
+            // A server in trouble may be well again at the next attempt; a missing file stays missing.
+            status.value >= SERVER_ERROR -> {
+                cut("Audio unavailable: ${status.value}")
+            }
+
+            status != HttpStatusCode.OK -> {
+                refuse("Audio unavailable: ${status.value}")
+            }
+
+            audio == null && (length == null || length !in 1..LONGEST) -> {
+                all(response)
+            }
+
+            else -> {
+                val file = audio ?: ArrivingAudio(length!!.toInt()).also { audio = it }
+                version = versionOf(response)
+                take(response, file, 0)
+            }
+        }
+    }
+
+    /** What the host does not give the length of is awaited: nothing would tell the end of it from a cut. */
+    private suspend fun all(response: HttpResponse): ByteArray {
+        val bytes = response.bodyAsBytes()
+        if (!isMp3(bytes)) refuse("Not a recording")
+        return bytes
+    }
+
+    /** Adds what [response] holds from [start] on to [file]. */
+    private suspend fun take(
+        response: HttpResponse,
+        file: ArrivingAudio,
+        start: Int,
+    ): ByteArray {
+        val channel = response.bodyAsChannel()
+        val buffer = ByteArray(BUFFER)
+        var position = start
+        while (position < file.length) {
+            val count = channel.readAvailable(buffer, 0, buffer.size)
+            if (count < 0) break
+            val before = arrived()
+            // The host has put another file in its place: the two are never spliced.
+            if (!file.put(position, buffer, count)) refuse("The audio file changed")
+            position += count
+            if (arrived() > before) progress = clock.markNow()
+            if (!offered && arrived() >= HEAD) offer(file)
+        }
+        if (!file.whole) cut("Incomplete audio response")
+        // One too short to be offered was not looked at.
+        if (!isMp3(file.content())) refuse("Not a recording")
+        return file.content()
+    }
+
+    private suspend fun offer(file: ArrivingAudio) {
+        if (!isMp3(file.read(0, HEAD))) refuse("Not a recording")
+        offered = true
+        if (!file.whole) onArriving(file)
+    }
+
+    /** Whether a partial answer is the rest of what is here. Not every host heeds `If-Range`. */
+    private fun isRest(response: HttpResponse): Boolean {
+        val file = audio ?: return false
+        val sent = versionOf(response)
+        return response.headers[HttpHeaders.ContentRange] == "bytes ${arrived()}-${file.length - 1}/${file.length}" &&
+            // A host may leave out the version it was asked for.
+            (sent == null || sent == version)
+    }
+
+    /** A weak tag cannot promise the same bytes. Without a version the file is asked for from its start, and compared. */
+    private fun versionOf(response: HttpResponse): String? =
+        response.headers[HttpHeaders.ETag]?.takeUnless { it.startsWith("W/") }
+            ?: response.headers[HttpHeaders.LastModified]
+
+    /** Another attempt may bring the rest. */
+    private fun cut(message: String): Nothing = throw IOException(message)
+
+    /** Another attempt would only bring the same. */
+    private fun refuse(message: String): Nothing = throw RefusedAudioException(message)
+
+    private companion object {
+        const val ATTEMPTS = 3
+        val PAUSE = 1.seconds
+
+        /** In [PAUSE]s: a connection that comes back is soon noticed. */
+        const val LONGEST_PAUSE = 4
+
+        /** As long as the iPhone's player waits for a stream that stopped. */
+        val PATIENCE = 30.seconds
+        const val SERVER_ERROR = 500
+        const val BUFFER = 16 * 1024
+        const val HEAD = 4
+
+        /** No ayah comes near it, and it is held in memory. */
+        const val LONGEST = 32L * 1024 * 1024
+    }
+}
+
+/** An answer that another attempt would only bring again: a missing file, the login page of a hotel. */
+private class RefusedAudioException(
+    message: String,
+) : IOException(message)

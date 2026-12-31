@@ -17,7 +17,7 @@ import okio.Path
 internal class AyahRecitations(
     private val disk: Mutex,
     private val root: suspend () -> Path,
-    private val fetch: suspend (String) -> ByteArray,
+    private val fetch: suspend (String, suspend (ArrivingAudio) -> Unit) -> ByteArray,
 ) {
     private val files = FileSystem.SYSTEM
     private val recent = linkedSetOf<Path>()
@@ -54,11 +54,15 @@ internal class AyahRecitations(
         for (ayah in 1..ayahCount(surah)) files.delete(root() / reciter / filename(AyahKey(surah, ayah)))
     }
 
-    /** The ayah's file on the device, fetched first when needed; [pin] keeps it as part of a download. */
+    /**
+     * The ayah's file on the device, fetched first when needed; [pin] keeps it as part of a download. [onArriving] is
+     * given an ayah that is fetched as soon as it can be heard, with the file it will be in.
+     */
     suspend fun clip(
         reciter: String,
         key: AyahKey,
         pin: Boolean,
+        onArriving: suspend (String, ArrivingAudio) -> Unit = { _, _ -> },
     ): String {
         val target = root() / reciter / filename(key)
         val cached = root() / RECENT / "$reciter-${filename(key)}"
@@ -85,10 +89,10 @@ internal class AyahRecitations(
                 }
             }
         if (existing != null) return existing.toString()
-        val audio = fetch(recitationUrl(reciter, key.surah, key.ayah))
+        val path = if (pin) target else cached
+        val audio = fetch(recitationUrl(reciter, key.surah, key.ayah)) { onArriving(path.toString(), it) }
         currentCoroutineContext().ensureActive()
         return disk.withLock {
-            val path = if (pin) target else cached
             if (!files.exists(path)) files.writeAtomically(path, audio)
             if (!pin) remember(path)
             path.toString()
