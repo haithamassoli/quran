@@ -365,6 +365,16 @@ function measured(response: Response, progress: (fraction: number) => void) {
   return new Response(body, { headers: response.headers });
 }
 
+/**
+ * To call within the tap that starts a voice. WebKit counts a tap for less than five seconds, and the timings of a surah
+ * may take longer: a source given after that, with the time placed inside the file, never sounds, reports no error, and
+ * stays silent after another tap too. A `load()` within the tap allows the element for good, and without a source it
+ * loads nothing.
+ */
+export function allowSound(audio: HTMLAudioElement) {
+  if (!audio.src) audio.load();
+}
+
 /** Sets the time once the element knows the file's length; before that a seek may be ignored. */
 export async function seekTo(audio: HTMLAudioElement, seconds: number, signal: AbortSignal) {
   if (audio.readyState < HTMLMediaElement.HAVE_METADATA) {
