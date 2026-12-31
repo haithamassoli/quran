@@ -3,7 +3,6 @@ package com.haithamassoli.aywabayan.data.hifz
 import androidx.datastore.preferences.core.edit
 import com.haithamassoli.aywabayan.core.hifz.HifzStrength
 import com.haithamassoli.aywabayan.core.hifz.MushafUnits
-import com.haithamassoli.aywabayan.core.hifz.state
 import com.haithamassoli.aywabayan.data.settings.DataStoreSettingsRepository
 import com.haithamassoli.aywabayan.data.settings.InMemoryPreferencesDataStore
 import com.haithamassoli.aywabayan.data.settings.MEMORIZATION

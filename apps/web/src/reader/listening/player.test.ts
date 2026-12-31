@@ -56,6 +56,7 @@ const downloaded = new Set<number>();
 /** The ayahs asked for ahead. */
 const ahead: string[] = [];
 vi.mock("./audio", async () => ({
+  allowSound: (await vi.importActual<typeof import("./audio")>("./audio")).allowSound,
   audioClip: async (_reader: string, url: string) => {
     ahead.push(url.slice(-10, -4));
     return new Blob(["clip"]);
@@ -133,9 +134,15 @@ class FakeAudio {
   constructor() {
     FakeAudio.made.push(this);
   }
+  /** Whether a tap still counts, and whether one has allowed this element: WebKit keeps the second for good. */
+  static tapped = true;
+  allowed = false;
   async play() {
     this.played = true;
     this.paused = false;
+    this.allowed ||= FakeAudio.tapped;
+    // WebKit neither starts nor refuses one that no tap allowed when its time was placed inside the file.
+    if (!this.allowed && this.currentTime > 0) await new Promise(() => {});
   }
   pause() {
     this.paused = true;
@@ -143,7 +150,9 @@ class FakeAudio {
   removeAttribute(name: string) {
     if (name === "src") this.src = "";
   }
-  load() {}
+  load() {
+    this.allowed ||= FakeAudio.tapped;
+  }
   finish() {
     this.paused = true;
     this.onended?.();
@@ -186,6 +195,7 @@ beforeEach(async () => {
   timing = evenly;
   FakeAudio.made = [];
   FakeAudio.loads = true;
+  FakeAudio.tapped = true;
   FakeArriving.made = [];
   fetched = false;
   ahead.length = 0;
@@ -217,6 +227,25 @@ function repeating() {
   const back = found.ayahs.findIndex((ayah, i) => i > 0 && ayah <= (found.ayahs[i - 1] ?? 0));
   return { excerpt: found, back };
 }
+
+describe("a voice that starts later than its tap counts", () => {
+  it("is heard from an ayah inside the surah when the timings take long", async () => {
+    let arrive = () => {};
+    timing = (count) =>
+      new Promise((resolve) => {
+        arrive = () => resolve(evenly(count));
+      });
+    const player = new Player(whole, 1);
+    player.setReader("maher-muaiqly");
+    player.playFrom(36, 40);
+    await settle();
+    FakeAudio.tapped = false;
+    arrive();
+    await settle();
+    expect(audio().currentTime).toBe(39);
+    expect(player.snapshot().phase).toBe("playing");
+  });
+});
 
 describe("an ayah heard while it arrives", () => {
   const arriving = () => {

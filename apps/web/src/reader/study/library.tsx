@@ -11,6 +11,7 @@ import type { useLibrary } from "../navigation/library";
 import { useSwipe } from "../swipe";
 import type { Ayah, Catalog, Passage, ReaderPage } from "../types";
 import { useWordPress } from "../word-press";
+import { turnPaths, useReadAhead } from "./ahead";
 import { type BookText, loadBook } from "./books";
 import { extraBooks } from "./catalog";
 import type { Tafsir } from "./choices";
@@ -79,6 +80,12 @@ function BookContent({
       </p>
     );
   return children(books);
+}
+
+/** Has the page after [page] at hand for the turn to it. It stands beside the tafsirs of [page], which come first. */
+function NextPage({ page, ids }: { page: number; ids: string }) {
+  useReadAhead(turnPaths(page + 1, ids.split(",").map(Number)));
+  return null;
 }
 
 /**
@@ -424,7 +431,12 @@ export function TafsirPage({
       <TextPage mode="tafsir" {...props}>
         {(target, _panes, until) => (
           <BookContent key={`${page.page}:${ids}`} ids={ids} page={page}>
-            {(loaded) => render(loaded, target, until)}
+            {(loaded) => (
+              <>
+                {render(loaded, target, until)}
+                <NextPage page={page.page} ids={ids} />
+              </>
+            )}
           </BookContent>
         )}
       </TextPage>

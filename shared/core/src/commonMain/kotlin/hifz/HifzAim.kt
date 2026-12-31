@@ -116,7 +116,7 @@ fun HifzRecord.aim(
     count: Int = SHOWN_AHEAD,
 ): HifzAim {
     val then = after(planning(plan), today)
-    return HifzAim(hifzView(then, today).target, then.ahead(today, count))
+    return HifzAim(then.targetView(today), then.ahead(today, count))
 }
 
 /** The targets a reader sets with one choice. They only set what could be set by hand. */
@@ -153,22 +153,20 @@ data class HifzOffer(
 )
 
 /** The templates in their order, without those the reader has memorized. */
-fun HifzRecord.hifzOffers(today: Int): List<HifzOffer> =
-    HifzTemplate.entries.mapNotNull { template ->
-        val set = plan.target?.scope == template.scope
-        val aimed =
-            plan.aimedAt(
-                HifzTarget(template.scope),
-                plan.newLines.takeIf { started && it > 0 } ?: template.lines,
-            )
-        val view = hifzView(after(planning(aimed.copy(paused = false)), today), today).target
-        if (view == null || view.pagesLeft == 0) {
-            null
-        } else {
-            val replaces = !set && (plan.target != null || plan.goal != null)
-            HifzOffer(template, aimed.copy(paused = false), view.end, set, replaces)
-        }
-    }
+fun HifzRecord.hifzOffers(today: Int): List<HifzOffer> = HifzTemplate.entries.mapNotNull { hifzOffer(it, today) }
+
+/** [template] for this reader; `null` when they have memorized it. */
+fun HifzRecord.hifzOffer(
+    template: HifzTemplate,
+    today: Int,
+): HifzOffer? {
+    val lines = plan.newLines.takeIf { started && it > 0 } ?: template.lines
+    val aimed = plan.aimedAt(HifzTarget(template.scope), lines).copy(paused = false)
+    val view = after(planning(aimed), today).targetView(today)?.takeIf { it.pagesLeft > 0 } ?: return null
+    val set = plan.target?.scope == template.scope
+    val replaces = !set && (plan.target != null || plan.goal != null)
+    return HifzOffer(template, aimed, view.end, set, replaces)
+}
 
 /** The days a preview has: enough to see how they go on. */
 const val SHOWN_AHEAD = 3

@@ -57,17 +57,23 @@ function TargetRange({
   );
 }
 
+const aimOf = ({ book, today }: Hifz, plan: Plan) =>
+  JSON.parse(book.aim(JSON.stringify(plan), today)) as Aim;
+
 export function AimPreview({
   plan,
   words,
-  hifz: { book, today },
+  hifz,
+  aim: { days, target } = aimOf(hifz, plan),
 }: {
   plan: Plan;
   words: Words;
   hifz: Hifz;
+  /** What the plan comes to, from who has worked it out already. */
+  aim?: Aim;
 }) {
+  const { today } = hifz;
   const { t, n, places, targetName } = words;
-  const { days, target } = JSON.parse(book.aim(JSON.stringify(plan), today)) as Aim;
   // A review can be due on a day without a lesson. Its measure is pages, not lines.
   const portion = ({ day, new: lesson, lines, review }: Ahead) => ({
     day,
@@ -138,11 +144,9 @@ export function GoalForm({
   const next = memorizing
     ? planFor(book, today, aimed, lines, weekdays)
     : { ...withoutTarget, goal: { ...draft, kind } };
+  const aim = next && aimOf(hifz, next);
   // All of it is memorized: there is nothing to set out for, and saving would only lower the amount.
-  const known =
-    memorizing &&
-    next !== null &&
-    (JSON.parse(book.aim(JSON.stringify(next), today)) as Aim).target?.pagesLeft === 0;
+  const known = memorizing && aim?.target?.pagesLeft === 0;
   const nearest = next ? null : nearestDay(book, today, aimed, weekdays);
   function save(chosen: Plan) {
     if (send(JSON.parse(book.planning(JSON.stringify(chosen))))) done();
@@ -236,8 +240,8 @@ export function GoalForm({
         )}
       </div>
       <div className="min-w-0 space-y-3">
-        {next ? (
-          <AimPreview words={words} hifz={hifz} plan={next} />
+        {next && aim ? (
+          <AimPreview words={words} hifz={hifz} plan={next} aim={aim} />
         ) : (
           <p role="status" className="px-1 text-lg font-bold">
             {t("aimShort")}

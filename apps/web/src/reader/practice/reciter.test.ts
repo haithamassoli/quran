@@ -1,9 +1,23 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type Sdk, startTake } from "./reciter";
 import { record } from "./recorder";
 
 vi.mock("./recorder", () => ({ record: vi.fn() }));
-afterEach(() => vi.mocked(record).mockReset());
+let tab: EventTarget & { hidden: boolean };
+function setHidden(hidden: boolean) {
+  tab.hidden = hidden;
+  tab.dispatchEvent(new Event("visibilitychange"));
+}
+beforeEach(() => {
+  tab = Object.assign(new EventTarget(), { hidden: false });
+  vi.stubGlobal("document", tab);
+});
+afterEach(() => {
+  // The engine that a test left behind is not for the next one.
+  setHidden(true);
+  vi.useRealTimers();
+  vi.mocked(record).mockReset();
+});
 
 function deferred<T>() {
   let resolve: (value: T) => void = () => {};
@@ -80,7 +94,7 @@ describe("recitation lifecycle", () => {
     expect(callbacks.review).not.toHaveBeenCalled();
     expect(microphone.stop).toHaveBeenCalledOnce();
     expect(session.dispose).toHaveBeenCalledOnce();
-    expect(engine.dispose).toHaveBeenCalledOnce();
+    expect(engine.dispose).not.toHaveBeenCalled();
   });
   it("drains the final decisions before review with telemetry and evidence off", async () => {
     const { start, sdk, callbacks, session, engine, microphone } = fakeSdk();
@@ -110,7 +124,7 @@ describe("recitation lifecycle", () => {
     expect(callbacks.review).toHaveBeenCalledOnce();
     expect(microphone.stop).toHaveBeenCalledOnce();
     expect(session.dispose).toHaveBeenCalledOnce();
-    expect(engine.dispose).toHaveBeenCalledOnce();
+    expect(engine.dispose).not.toHaveBeenCalled();
   });
   /** A take that records, stopped while its recorder still writes the file and the microphone still drains. */
   async function stopping() {
@@ -158,5 +172,190 @@ describe("recitation lifecycle", () => {
     startTake(sdk as unknown as Sdk, {}, callbacks);
     await vi.waitFor(() => expect(callbacks.listening).toHaveBeenCalledOnce());
     expect(record).not.toHaveBeenCalled();
+  });
+});
+
+describe("the engine between the takes", () => {
+  /** Like [fakeSdk], with a session, a microphone and an engine of its own for each that is asked for. */
+  function manyTakes() {
+    const sessions: { emit: (event: unknown) => void; dispose: ReturnType<typeof vi.fn> }[] = [];
+    const microphones: { stop: ReturnType<typeof vi.fn>; fail: () => void }[] = [];
+    const engines: ReturnType<typeof newEngine>[] = [];
+    const prepared: { release: ReturnType<typeof vi.fn> }[] = [];
+    function newSession() {
+      const heard: ((event: unknown) => void)[] = [];
+      const session = {
+        subscribe: (receive: (event: unknown) => void) => void heard.push(receive),
+        emit: (event: unknown) => {
+          for (const receive of heard) receive(event);
+        },
+        dispose: vi.fn(),
+      };
+      sessions.push(session);
+      return session;
+    }
+    function newEngine() {
+      return {
+        startFreeRecitation: vi.fn(newSession),
+        startMemorization: vi.fn(newSession),
+        listen: vi.fn(async (_: unknown, { onError }: { onError: () => void }) => {
+          const microphone = { stop: vi.fn(async () => {}), fail: onError };
+          microphones.push(microphone);
+          return microphone;
+        }),
+        dispose: vi.fn(async () => {}),
+      };
+    }
+    const sdk = {
+      prepareMicrophone: vi.fn(() => {
+        const microphone = {
+          release: vi.fn(),
+          stream: Promise.resolve({ getAudioTracks: () => [] }),
+        };
+        prepared.push(microphone);
+        return microphone;
+      }),
+      createTilawa: vi.fn(async (_: { signal: AbortSignal }) => {
+        const engine = newEngine();
+        engines.push(engine);
+        return engine;
+      }),
+    };
+    function start(options: Parameters<typeof startTake>[1] = { passage }) {
+      const callbacks = {
+        listening: vi.fn(),
+        progress: vi.fn(),
+        failed: vi.fn(),
+        review: vi.fn(),
+        event: vi.fn(),
+      };
+      return { ...startTake(sdk as unknown as Sdk, options, callbacks), callbacks };
+    }
+    async function listening(options?: Parameters<typeof startTake>[1]) {
+      const take = start(options);
+      await vi.waitFor(() => expect(take.callbacks.listening).toHaveBeenCalledOnce());
+      return take;
+    }
+    return { sdk, sessions, microphones, engines, prepared, start, listening };
+  }
+
+  it("serves every kind of take, and each hears only its own session", async () => {
+    const { sdk, sessions, microphones, engines, listening } = manyTakes();
+    const first = await listening();
+    await first.stop();
+    const followed = await listening({});
+    followed.cancel();
+    const last = await listening({ passage, checks: ["ghunna"] });
+    expect(sdk.createTilawa).toHaveBeenCalledOnce();
+    expect(engines[0]?.startMemorization).toHaveBeenLastCalledWith(
+      passage,
+      expect.objectContaining({ pronunciation: { classes: ["ghunna"] } }),
+    );
+    for (const session of sessions) session.emit({ type: "position" });
+    expect(first.callbacks.event).not.toHaveBeenCalled();
+    expect(followed.callbacks.event).not.toHaveBeenCalled();
+    expect(last.callbacks.event).toHaveBeenCalledOnce();
+    // What an ended take still says is no failure of the one that listens.
+    microphones[0]?.fail();
+    microphones[1]?.fail();
+    expect(engines[0]?.dispose).not.toHaveBeenCalled();
+    expect(sessions.map(({ dispose }) => dispose.mock.calls.length)).toEqual([1, 1, 0]);
+    expect(microphones.map(({ stop }) => stop.mock.calls.length)).toEqual([1, 1, 0]);
+    last.cancel();
+  });
+  it("loads again after a load that failed", async () => {
+    const { sdk, start, listening } = manyTakes();
+    sdk.createTilawa.mockRejectedValueOnce(new Error("offline"));
+    const { callbacks } = start();
+    await vi.waitFor(() => expect(callbacks.failed).toHaveBeenCalledExactlyOnceWith("loadError"));
+    await listening();
+    expect(sdk.createTilawa).toHaveBeenCalledTimes(2);
+  });
+  it("ends the load of a cancelled take, which the next one does not wait for", async () => {
+    const { sdk, start, listening } = manyTakes();
+    sdk.createTilawa.mockImplementationOnce(
+      ({ signal }) =>
+        new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason))),
+    );
+    const left = start();
+    await vi.waitFor(() => expect(sdk.createTilawa).toHaveBeenCalledOnce());
+    left.cancel();
+    expect(sdk.createTilawa.mock.calls[0]?.[0].signal.aborted).toBe(true);
+    await listening();
+    expect(sdk.createTilawa).toHaveBeenCalledTimes(2);
+    expect(left.callbacks.failed).not.toHaveBeenCalled();
+  });
+  it("keeps the engine that is there when the microphone is refused", async () => {
+    const { sdk, engines, prepared, start, listening } = manyTakes();
+    (await listening()).cancel();
+    const refused = Promise.reject(new DOMException("Denied", "NotAllowedError"));
+    refused.catch(() => {});
+    sdk.prepareMicrophone.mockReturnValueOnce({ release: vi.fn(), stream: refused });
+    const { callbacks } = start();
+    await vi.waitFor(() => expect(callbacks.failed).toHaveBeenCalledWith("denied"));
+    expect(engines[0]?.dispose).not.toHaveBeenCalled();
+    await listening();
+    expect(sdk.createTilawa).toHaveBeenCalledOnce();
+    expect(prepared).toHaveLength(2);
+  });
+  it.each(["while it listens", "as the microphone opens", "as it stops"])(
+    "throws the engine away that failed %s",
+    async (moment) => {
+      const { sdk, engines, microphones, start, listening } = manyTakes();
+      (await listening()).cancel();
+      if (moment === "as the microphone opens")
+        engines[0]?.listen.mockRejectedValueOnce(new Error("no worklet"));
+      const take = start();
+      if (moment !== "as the microphone opens") {
+        await vi.waitFor(() => expect(take.callbacks.listening).toHaveBeenCalledOnce());
+        if (moment === "while it listens") microphones[1]?.fail();
+        else {
+          microphones[1]?.stop.mockRejectedValueOnce(new Error("inference"));
+          await take.stop();
+        }
+      }
+      await vi.waitFor(() => expect(take.callbacks.failed).toHaveBeenCalledOnce());
+      expect(engines[0]?.dispose).toHaveBeenCalledOnce();
+      await listening();
+      expect(sdk.createTilawa).toHaveBeenCalledTimes(2);
+    },
+  );
+  it("gives a take that begins during another one its own", async () => {
+    const { sdk, engines, listening } = manyTakes();
+    const one = await listening();
+    const other = await listening({});
+    expect(sdk.createTilawa).toHaveBeenCalledTimes(2);
+    one.cancel();
+    other.cancel();
+    // Only one of them stays.
+    expect(engines.map(({ dispose }) => dispose.mock.calls.length)).toEqual([1, 0]);
+  });
+  it("lets go of it once the page is hidden, also by the end of a take", async () => {
+    const { sdk, engines, listening } = manyTakes();
+    (await listening()).cancel();
+    setHidden(true);
+    expect(engines[0]?.dispose).toHaveBeenCalledOnce();
+    setHidden(false);
+    const take = await listening();
+    setHidden(true);
+    // A take that goes on has its engine; who shows it ends it.
+    expect(engines[1]?.dispose).not.toHaveBeenCalled();
+    take.cancel();
+    expect(engines[1]?.dispose).toHaveBeenCalledOnce();
+    setHidden(false);
+    await listening();
+    expect(sdk.createTilawa).toHaveBeenCalledTimes(3);
+  });
+  it("lets go of it after a while, but never during a take", async () => {
+    vi.useFakeTimers();
+    const { engines, listening } = manyTakes();
+    (await listening()).cancel();
+    const take = await listening();
+    expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(60 * 60_000);
+    expect(engines[0]?.dispose).not.toHaveBeenCalled();
+    take.cancel();
+    vi.advanceTimersByTime(60 * 60_000);
+    expect(engines[0]?.dispose).toHaveBeenCalledOnce();
   });
 });
