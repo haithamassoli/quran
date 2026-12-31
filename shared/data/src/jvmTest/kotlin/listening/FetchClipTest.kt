@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.data.listening
 
 import com.haithamassoli.aywabayan.data.inFolder
+import com.haithamassoli.aywabayan.data.network.UnansweredException
 import com.haithamassoli.aywabayan.data.network.streamingClient
 import com.haithamassoli.aywabayan.data.study.TafsirFileException
 import com.sun.net.httpserver.HttpExchange
@@ -143,6 +144,25 @@ class FetchClipTest {
                 Thread.sleep(20_000)
             }
             assertFailsWith<IOException> { fetchClip(url, http) }
+            http.close()
+        }
+
+    @Test
+    fun onlyAClipThatMayStillComeIsWorthAskingForAgain() =
+        inFolder {
+            val http = streamingClient(stallMillis = 1_000, retries = 0)
+            answer = { send(end = 1_000) }
+            assertFailsWith<UnansweredException> { fetchClip(url, http) }
+            answer = { sendResponseHeaders(503, -1) }
+            assertFailsWith<UnansweredException> { fetchClip(url, http) }
+            // A missing file, and the login page of a hotel.
+            answer = { sendResponseHeaders(404, -1) }
+            assertFalse(assertFailsWith<IOException> { fetchClip(url, http) } is UnansweredException)
+            answer = {
+                sendResponseHeaders(200, 6)
+                responseBody.write("<html>".encodeToByteArray())
+            }
+            assertFalse(assertFailsWith<IOException> { fetchClip(url, http) } is UnansweredException)
             http.close()
         }
 }

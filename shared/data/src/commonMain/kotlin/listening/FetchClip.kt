@@ -1,5 +1,7 @@
 package com.haithamassoli.aywabayan.data.listening
 
+import com.haithamassoli.aywabayan.data.network.UnansweredException
+import com.haithamassoli.aywabayan.data.network.answer
 import com.haithamassoli.aywabayan.data.network.streamingClient
 import com.haithamassoli.aywabayan.data.study.discardDownload
 import com.haithamassoli.aywabayan.data.study.downloadResuming
@@ -19,18 +21,20 @@ private val audioClient by lazy { streamingClient(STALL_MS) }
 
 private const val STALL_MS = 10_000L
 
-/** Never cache an HTML error page or interrupted transfer as an offline ayah. */
+/**
+ * Never cache an HTML error page or interrupted transfer as an offline ayah.
+ *
+ * @throws UnansweredException when asking again may help, though the client has tried three times.
+ */
 internal suspend fun fetchClip(
     url: String,
     http: HttpClient = audioClient,
 ): ByteArray {
-    val response = http.get(url)
+    val response = http.answer(url)
     val bytes = response.body<ByteArray>()
     val length = response.contentLength()
-    val truncated = length != null && length != bytes.size.toLong()
-    if (response.status != HttpStatusCode.OK || truncated || !isMp3(bytes)) {
-        throw IOException("Incomplete audio response")
-    }
+    if (length != null && length != bytes.size.toLong()) throw UnansweredException("Incomplete audio response")
+    if (response.status != HttpStatusCode.OK || !isMp3(bytes)) throw IOException("Not an audio response")
     return bytes
 }
 

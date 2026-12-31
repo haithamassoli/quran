@@ -217,7 +217,7 @@ internal class DiskListeningLibrary(
         key: AyahKey,
     ) = withContext(Dispatchers.IO) {
         when (val audio = Reciters.require(reciter).audio) {
-            is RecitationAudio.PerAyah -> RecitationClip(ayahs.clip(reciter, key, pin = false))
+            is RecitationAudio.PerAyah -> RecitationClip(ayahs.clip(reciter, key))
             is RecitationAudio.PerSurah -> surahs.clip(reciter, audio, key)
         }
     }

@@ -9,10 +9,16 @@ import com.haithamassoli.aywabayan.core.practice.SurahTiming
 import com.haithamassoli.aywabayan.core.practice.mushafAyahs
 import com.haithamassoli.aywabayan.core.practice.surahUrl
 import com.haithamassoli.aywabayan.data.inFolder
+import com.haithamassoli.aywabayan.data.network.SideBySide
+import com.haithamassoli.aywabayan.data.network.UnansweredException
 import com.haithamassoli.aywabayan.data.settings.createSettingsDataStore
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.testTimeSource
+import okio.Path.Companion.toOkioPath
 import java.io.File
 import java.io.IOException
 import kotlin.test.Test
@@ -70,6 +76,75 @@ class ListeningLibraryTest {
             restarted.remove("husary")
             assertEquals(emptyMap(), restarted.downloaded("husary"))
         }
+
+    @Test
+    fun aSurahOfAyahsCountsUpFromWhatIsHereWhateverOrderTheyArriveIn() =
+        inFolder { root ->
+            val ayahs = ayahsOf(root) { delay(1_000L * (1 + it.hashCode().mod(3))) }
+            assertFailsWith<IOException> {
+                ayahs.download("husary", 2) { if (it.ayahs == 100) throw IOException("stopped") }
+            }
+            val steps = mutableListOf<SurahProgress>()
+            ayahs.download("husary", 2) { steps += it }
+            assertEquals((100..286).map { SurahProgress(it, it / 286f) }, steps)
+            assertEquals(mapOf(2 to 286), ayahs.downloaded("husary"))
+        }
+
+    @Test
+    fun ayahsGoOnAfterACutButARefusedOneEndsTheDownload() =
+        inFolder { root ->
+            var asked = 0
+            val cut =
+                ayahsOf(root) {
+                    asked++
+                    delay(1_000)
+                    if (testScheduler.currentTime in 20_000..50_000) throw UnansweredException("cut")
+                }
+            cut.download("husary", 2) {}
+            assertEquals(mapOf(2 to 286), cut.downloaded("husary"))
+            assertTrue(asked < 286 + 12, "$asked requests")
+
+            asked = 0
+            val refused =
+                ayahsOf(root) {
+                    asked++
+                    if (it.endsWith("003005.mp3")) throw IOException("404")
+                    delay(1_000)
+                }
+            assertFailsWith<IOException> { refused.download("husary", 3) {} }
+            assertTrue(asked <= 7, "$asked requests")
+        }
+
+    @Test
+    fun anAyahToBeHeardGoesBeforeThoseOfADownload() =
+        inFolder { root ->
+            val asked = mutableListOf<String>()
+            val ayahs =
+                ayahsOf(root) {
+                    asked += it.takeLast(10)
+                    delay(if ("003200" in it) 60_000 else 1_000)
+                }
+            val download = launch { ayahs.download("husary", 2) {} }
+            delay(10_500)
+            ayahs.clip("husary", AyahKey(3, 200))
+            val heard = asked.indexOf("003200.mp3")
+            assertEquals(asked.size - 1, heard, "the download asked for more meanwhile")
+            download.join()
+            assertEquals(287, asked.size)
+        }
+
+    private fun TestScope.ayahsOf(
+        root: File,
+        meanwhile: suspend (String) -> Unit,
+    ) = AyahRecitations(
+        Mutex(),
+        { root.toOkioPath() },
+        fetch = { url ->
+            meanwhile(url)
+            url.encodeToByteArray()
+        },
+        SideBySide(clock = testTimeSource),
+    )
 
     @Test
     fun theReciterFoldersAreTheRecitersWithRecordingsOfTheirOwn() =
