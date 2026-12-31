@@ -64,12 +64,14 @@ internal suspend fun HttpClient.answer(url: String): HttpResponse {
             currentCoroutineContext().ensureActive()
             throw UnansweredException("No whole answer", e)
         }
-    val status = response.status
-    if (status == HttpStatusCode.TooManyRequests || status.value >= SERVER_ERROR) {
-        val wait = response.headers[HttpHeaders.RetryAfter]?.toLongOrNull() ?: 0
-        throw UnansweredException("Refused: ${status.value}", wait = wait.seconds, isRefusal = true)
-    }
+    response.failWhenRefused()
     return response
+}
+
+private fun HttpResponse.failWhenRefused() {
+    if (status != HttpStatusCode.TooManyRequests && status.value < SERVER_ERROR) return
+    val wait = headers[HttpHeaders.RetryAfter]?.toLongOrNull() ?: 0
+    throw UnansweredException("Refused: ${status.value}", wait = wait.seconds, isRefusal = true)
 }
 
 private const val SERVER_ERROR = 500
