@@ -42,6 +42,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.SurahPalette
 import com.haithamassoli.aywabayan.ui.designsystem.fontFromBytes
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.surahPalette
+import com.haithamassoli.aywabayan.ui.designsystem.textDispatcher
 import com.haithamassoli.aywabayan.ui.pack.PackFontCache
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.thmanyah_sans_bold
@@ -62,8 +63,9 @@ import kotlin.math.sin
 private const val SYSTEM_ARTWORK_PIXELS = 720
 
 /**
- * Raise it with every change to what [drawSurahArtwork] draws, a surah's palette and the title font of the pack
- * included: the home-screen widgets keep a surah's cover on disk, and draw it again only when this is another number.
+ * Raise it with every change to what [drawArtworkShapes] and [drawArtworkText] draw, a surah's palette and the title
+ * font of the pack included: the home-screen widgets keep a surah's cover on disk, and draw it again only when this is
+ * another number.
  */
 internal const val ARTWORK_DESIGN = 1
 
@@ -80,7 +82,7 @@ internal class ArtworkTitle(
 /**
  * The surah's cover, as an album has one: drawn on the listening screen, and as a square image for the system's
  * media controls (the notification, the lock screen, quick settings), where Android 13 and later also take the
- * player's colours from it. Both come from [drawSurahArtwork], so they cannot drift apart.
+ * player's colours from it. Both come from [drawArtworkShapes] and [drawArtworkText], so they cannot drift apart.
  *
  * It is drawn from the surah's number, its palette and the pack's fonts. Only the home-screen widgets store it, one
  * surah at a time ([ARTWORK_DESIGN]).
@@ -142,19 +144,7 @@ internal class SurahArtworks(
     ): ImageBitmap {
         images[surah]?.let { return it }
         val title = title(surah)
-        val image =
-            withContext(Dispatchers.Default) {
-                val density = Density(1f)
-                val measurer = TextMeasurer(fonts, density, LayoutDirection.Rtl)
-                val side = SYSTEM_ARTWORK_PIXELS
-                val canvas = Size(side.toFloat(), side.toFloat())
-                val text = measureArtwork(measurer, density, title, surah, canvas.width)
-                ImageBitmap(side, side).also { bitmap ->
-                    CanvasDrawScope().draw(density, LayoutDirection.Rtl, Canvas(bitmap), canvas) {
-                        drawSurahArtwork(surahPalette(surah), text)
-                    }
-                }
-            }
+        val image = artworkImage(surah, title, fonts)
         if (title.font != null) images[surah] = image
         if (images.size > KEPT_IMAGES) images.remove(images.keys.first())
         return image
@@ -183,7 +173,10 @@ internal fun SurahArtwork(
     Spacer(
         modifier.clearAndSetSemantics {}.drawWithCache {
             val text = title?.let { measureArtwork(measurer, this, it, surah, size.minDimension) }
-            onDrawBehind { drawSurahArtwork(palette, text) }
+            onDrawBehind {
+                drawArtworkShapes(palette)
+                if (text != null) drawArtworkText(palette, text)
+            }
         },
     )
 }
@@ -192,6 +185,29 @@ internal class ArtworkText(
     val title: TextLayoutResult,
     val number: TextLayoutResult,
 )
+
+/** The artwork of [surah] as a square of [SYSTEM_ARTWORK_PIXELS], drawn off the main thread but for its text. */
+internal suspend fun artworkImage(
+    surah: Int,
+    title: ArtworkTitle,
+    fonts: FontFamily.Resolver,
+): ImageBitmap =
+    withContext(Dispatchers.Default) {
+        val density = Density(1f)
+        val palette = surahPalette(surah)
+        val side = SYSTEM_ARTWORK_PIXELS
+        val size = Size(side.toFloat(), side.toFloat())
+        ImageBitmap(side, side).also { bitmap ->
+            val canvas = Canvas(bitmap)
+            // The shapes are the larger part of the work: they stay here even where the text may not.
+            CanvasDrawScope().draw(density, LayoutDirection.Rtl, canvas, size) { drawArtworkShapes(palette) }
+            withContext(textDispatcher) {
+                val measurer = TextMeasurer(fonts, density, LayoutDirection.Rtl)
+                val text = measureArtwork(measurer, density, title, surah, size.width)
+                CanvasDrawScope().draw(density, LayoutDirection.Rtl, canvas, size) { drawArtworkText(palette, text) }
+            }
+        }
+    }
 
 /** The title at the largest size that keeps it inside the medallion, and the surah's number under it. */
 private fun measureArtwork(
@@ -240,10 +256,7 @@ private fun measureArtwork(
  * what the system keeps when it crops the image to a wide card. The number stands as close under it as it can: the
  * widgets write over the foot of the artwork, and the small ones shade the number too.
  */
-internal fun DrawScope.drawSurahArtwork(
-    palette: SurahPalette,
-    text: ArtworkText?,
-) {
+private fun DrawScope.drawArtworkShapes(palette: SurahPalette) {
     val side = size.minDimension
     val middle = center
     drawRect(
@@ -252,7 +265,14 @@ internal fun DrawScope.drawSurahArtwork(
     drawPath(cookie(middle, side * 0.472f, side * 0.018f), palette.accent.copy(alpha = 0.1f))
     drawPath(cookie(middle, side * 0.41f, side * 0.017f, turned = true), palette.accent.copy(alpha = 0.15f))
     drawPath(cookie(middle, side * MEDALLION, side * 0.015f), lerp(palette.mid, palette.base, 0.6f))
-    if (text == null) return
+}
+
+/** The title and the number over [drawArtworkShapes]. */
+private fun DrawScope.drawArtworkText(
+    palette: SurahPalette,
+    text: ArtworkText,
+) {
+    val middle = center
     drawText(
         text.title,
         topLeft =
