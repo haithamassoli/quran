@@ -4,6 +4,14 @@ import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpRequestRetry
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.HttpTimeoutConfig
+import io.ktor.client.request.get
+import io.ktor.client.statement.HttpResponse
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.seconds
 
 /** Install retries before the timeout plugin so a timed-out download can be retried. */
 internal fun downloadClient(timeoutMillis: Long): HttpClient =
@@ -36,3 +44,32 @@ internal fun streamingClient(
             socketTimeoutMillis = stallMillis
         }
     }
+
+/**
+ * The answer of the server with its whole body.
+ *
+ * @throws UnansweredException without a connection, when it is cut halfway, and when the server is in trouble or asked
+ * too much. Any other refusal is an answer: asking again does not change it.
+ */
+internal suspend fun HttpClient.answer(url: String): HttpResponse {
+    val response =
+        try {
+            get(url)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (
+            // OkHttp and Darwin have different transport exceptions.
+            @Suppress("TooGenericExceptionCaught") e: Exception,
+        ) {
+            currentCoroutineContext().ensureActive()
+            throw UnansweredException("No whole answer", e)
+        }
+    val status = response.status
+    if (status == HttpStatusCode.TooManyRequests || status.value >= SERVER_ERROR) {
+        val wait = response.headers[HttpHeaders.RetryAfter]?.toLongOrNull() ?: 0
+        throw UnansweredException("Refused: ${status.value}", wait = wait.seconds, isRefusal = true)
+    }
+    return response
+}
+
+private const val SERVER_ERROR = 500
