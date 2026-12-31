@@ -198,6 +198,77 @@ internal class ListeningStoreTest : MainDispatcherTest() {
         }
 
     @Test
+    fun allOfAQueueHasOneBackgroundTimeThatEndsWithIt() =
+        runTest {
+            val disk = SurahLibrary()
+            var begun = 0
+            var running = 0
+            val store =
+                ListeningStore(disk, backgroundScope, state) { block ->
+                    begun++
+                    running++
+                    try {
+                        block()
+                    } finally {
+                        running--
+                    }
+                }
+
+            fun ask() = listOf(18, 36).forEach { store.download(reciter, it) }
+            ask()
+            runCurrent()
+            disk.finish(18)
+            runCurrent()
+            assertEquals(listOf(1, 1), listOf(begun, running), "the app could be stopped between two surahs")
+            disk.finish(36)
+            runCurrent()
+            assertEquals(0, running, "after the last surah")
+
+            store.remove(reciter)
+            runCurrent()
+            store.download(reciter, 1)
+            runCurrent()
+            assertEquals(1, running)
+            store.cancel(reciter)
+            runCurrent()
+            assertEquals(0, running, "after the reader stopped the download")
+
+            store.download(reciter, 1)
+            runCurrent()
+            disk.fail(1)
+            runCurrent()
+            assertEquals(0, running, "after the download failed")
+            assertEquals(3, begun)
+        }
+
+    @Test
+    fun aQueueTriedAgainAtTheReturnGoesOnWithoutAFailure() =
+        runTest {
+            val disk = SurahLibrary()
+            val back = CompletableDeferred<Unit>()
+            val store =
+                ListeningStore(disk, backgroundScope, state) { work ->
+                    work() || back.await().let { work() }
+                }
+            listOf(18, 36, 1).forEach { store.download(reciter, it) }
+            runCurrent()
+            disk.finish(18)
+            runCurrent()
+            disk.fail(36)
+            runCurrent()
+            assertEquals(listOf(36, 1), shown().queue)
+            assertFalse(shown().failed, "a failure shows although it is tried again")
+            // A surah the reader took out meanwhile stays out.
+            store.cancel(reciter, 1)
+            back.complete(Unit)
+            runCurrent()
+            disk.finish(36)
+            runCurrent()
+            assertEquals(listOf(18, 36, 36), disk.started)
+            assertEquals(DownloadState(mapOf(18 to 110, 36 to 83)), shown())
+        }
+
+    @Test
     fun aCountTakenBeforeASurahWasDeletedNeverBringsItBack() =
         runTest {
             val disk = SurahLibrary()
