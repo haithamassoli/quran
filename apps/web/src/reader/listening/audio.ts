@@ -343,10 +343,7 @@ async function downloadFile(
   if (!kept)
     await keepTiming(reader, surah, (await fetchTiming(reader, surah, count, signal)).text);
   const report = (fraction: number) => progress({ ayahs: 0, fraction });
-  if (
-    !(await cache.match(url)) &&
-    !(request === url && (await downloadInPieces(cache, url, signal, report)))
-  ) {
+  if (!(await cache.match(url)) && !(await downloadInPieces(cache, url, request, signal, report))) {
     // Up to 134 MB: over a slow connection it may take as long as it needs.
     const response = await recording(
       fetchUntilStall(request, signal, { referrerPolicy: "no-referrer" }),

@@ -2,8 +2,10 @@ import { fetchUntilStall } from "@/lib/stall";
 
 /*
  * Downloads one surah file, up to 134 MB, in pieces that stay on the device when the connection breaks off, so that
- * the next attempt, tap or visit asks the host only for the rest. Only for WebKit, so for Safari and every browser on
- * an iPhone, which keeps nothing of such a file (measured on macOS 27.3): Chrome's own cache goes on by itself.
+ * the next attempt, tap or visit asks the host only for the rest. It is for two cases:
+ * - WebKit, so Safari and every browser on an iPhone, which keeps nothing of such a file (measured on macOS 27.3);
+ * - this server's relay, in every browser. Next.js takes the `Content-Length` off the answer of a route, and Chrome's
+ *   cache goes on with nothing whose length it does not know. From other hosts it goes on by itself.
  *
  * A finished surah stays in its pieces, with a mark beside them, and the player gets them as one Blob. Joining them on
  * the device would need the room and the memory for all of it at once. A version of the app that does not know the mark
@@ -44,18 +46,19 @@ const alone = <T>(url: string, work: (lock: Lock | null) => Promise<T>) =>
     ? navigator.locks.request(`aywabayan-surah-file:${url}`, { ifAvailable: true }, work)
     : work(null);
 
-/** Fetches [url] into [cache], with [progress] from 0 to 1. False when it has to come in one answer. */
+/** Fetches [request] into [cache] under [url], with [progress] from 0 to 1. False when it has to come in one answer. */
 export async function downloadInPieces(
   cache: Cache,
   url: string,
+  request: string,
   signal: AbortSignal,
   progress: (fraction: number) => void,
 ) {
-  if (!navigator.vendor.startsWith("Apple")) return false;
+  if (!navigator.vendor.startsWith("Apple") && !request.startsWith("/")) return false;
   return alone(url, async (lock) => {
     if (!lock) return false;
     try {
-      return await inPieces(cache, url, signal, progress);
+      return await inPieces(cache, url, request, signal, progress);
     } catch (error) {
       const full = error instanceof Unwritten && isQuota(error.cause);
       // Stopped, or on a full device, it leaves nothing behind, as no list would show it.
@@ -69,6 +72,7 @@ export async function downloadInPieces(
 async function inPieces(
   cache: Cache,
   url: string,
+  request: string,
   signal: AbortSignal,
   progress: (fraction: number) => void,
 ) {
@@ -100,7 +104,7 @@ async function inPieces(
     const stop = () => attempt.abort(signal.reason);
     signal.addEventListener("abort", stop);
     try {
-      const response = await fetchUntilStall(url, attempt.signal, {
+      const response = await fetchUntilStall(request, attempt.signal, {
         referrerPolicy: "no-referrer",
         cache: "no-store",
         headers: { Range: `bytes=${end}-` },
@@ -186,11 +190,11 @@ async function keep(
 function versionOf({ status, headers }: Response, start: number): Version | undefined {
   const type = headers.get("content-type") ?? "";
   const modified = headers.get("last-modified");
-  const length = Number(headers.get("content-length"));
-  // A page can read this one only from some hosts.
+  // A page can read this one only from some hosts, and the relay has no length but this.
   const range = headers.get("content-range");
-  const total = start + length;
-  if (status !== 206 || !type.startsWith("audio/") || !modified || !length) return undefined;
+  const length = Number(headers.get("content-length"));
+  const total = range ? Number(range.split("/")[1]) : length && start + length;
+  if (status !== 206 || !type.startsWith("audio/") || !modified || !total) return undefined;
   if (range && range !== `bytes ${start}-${total - 1}/${total}`) return undefined;
   return { id: `${modified} ${headers.get("etag") ?? ""}`.trim(), total, type };
 }

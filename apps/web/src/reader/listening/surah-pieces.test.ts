@@ -14,6 +14,7 @@ import { downloadInPieces } from "./surah-pieces";
 const mb = 1024 * 1024;
 const reader = "maher-muaiqly";
 const file = surahAudioUrl(reader, 2) ?? "";
+const relay = "/api/recitation/audio/ahmed-khalil-shahin/2";
 const old = "Fri, 20 Jan 2023 04:41:50 GMT";
 
 /** Cache Storage, which reads a body whole before it keeps it, and holds [limit] bytes. */
@@ -64,7 +65,7 @@ function bytes(seed: number, size: number) {
 }
 const recording = bytes(1, 10 * mb);
 
-async function host(_url: string, { signal, ...init }: RequestInit) {
+async function host(url: string, { signal, ...init }: RequestInit) {
   signal?.throwIfAborted();
   const range = new Headers(init.headers).get("range");
   asked.push(range ?? "whole");
@@ -85,21 +86,25 @@ async function host(_url: string, { signal, ...init }: RequestInit) {
     },
   });
   const headers = new Headers({ "Content-Type": "audio/mpeg", "Last-Modified": version });
-  // `Content-Range` is there too, but a page cannot read it from most hosts.
-  headers.set("Content-Length", String(sent.length));
+  // A page cannot read `Content-Range` from most hosts, and this server's relay names no length.
+  if (url === relay && from !== undefined)
+    headers.set("Content-Range", `bytes ${from}-${content.length - 1}/${content.length}`);
+  else if (url !== relay) headers.set("Content-Length", String(sent.length));
   if (!version) headers.delete("Last-Modified");
   return new Response(body, { status: from === undefined ? 200 : 206, headers });
 }
 
 /** One tap on the download, while the time goes on by itself. */
 async function tap({
+  request = file,
   signal = new AbortController().signal,
   progress = () => {},
 }: {
+  request?: string;
   signal?: AbortSignal;
   progress?: (fraction: number) => void;
 } = {}) {
-  const work = downloadInPieces(device as unknown as Cache, file, signal, progress);
+  const work = downloadInPieces(device as unknown as Cache, file, request, signal, progress);
   let over = false;
   const end = () => {
     over = true;
@@ -379,5 +384,13 @@ describe("a surah file in pieces", () => {
     expect(await tap()).toBe(false);
     expect(asked).toEqual([]);
     expect(device.most).toBe(0);
+  });
+
+  it("is for every browser through the relay, which says the length only with a range", async () => {
+    browser("Google Inc.");
+    answers = [{ cut: 3 * mb }];
+    expect(await tap({ request: relay })).toBe(true);
+    expect(asked).toEqual(["bytes=0-", `bytes=${3 * mb}-`]);
+    expect(await holds(content)).toBe(true);
   });
 });
