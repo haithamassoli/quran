@@ -17,6 +17,12 @@ const offline = (): Response => {
   throw new TypeError("Failed to fetch");
 };
 
+// When the network answers, in milliseconds. A page takes almost 5 s on the slowest connection that was measured and
+// works; by 10 s nobody should still be waiting for one that is silent, on which the browser gives up only after 30 s.
+const slow = { after: 1000 };
+const slowest = { after: 5000 };
+const silent = { after: 10_000 };
+
 /** A visitor's browser, and the site as its worker (public/sw.js) finds it. */
 function visitor() {
   const stores = new Map<string, Map<string, Response>>();
@@ -128,21 +134,13 @@ function visitor() {
     loaded,
     install: async () => (await run("install", {}))(),
     /**
-     * What the reader sees at [path]. The network is slower than its head start if [slow], does not answer for a minute
-     * if [silent], and is faster than the device's own storage if [quick]. Without [preload] the browser leaves the
-     * request to the worker. The page then loads, unless the reader [leaves] before, and the visit is over
-     * when the worker has done all its work.
+     * What the reader sees at [path]. The network takes [after] milliseconds to answer, and is faster than the device's
+     * own storage if [quick]. Without [preload] the browser leaves the request to the worker. The page then loads,
+     * unless the reader [leaves] before, and the visit is over when the worker has done all its work.
      */
     visit: async (
       path: string,
-      {
-        slow = false,
-        silent = false,
-        quick = false,
-        leaves = false,
-        preload = true,
-        cache = "default",
-      } = {},
+      { after = 0, quick = false, leaves = false, preload = true, cache = "default" } = {},
     ) => {
       let arrive = () => {};
       const arrival = new Promise<void>((resolve) => {
@@ -166,10 +164,11 @@ function visitor() {
       shown?.catch(() => {});
       // Long enough for the copy to be read, were there one.
       const read = () => new Promise((resolve) => setTimeout(resolve, 20));
-      if (slow || silent) pass(1000);
+      if (after) pass(slow.after);
       if (!quick) await read();
-      if (silent) {
-        pass(60_000);
+      for (const { after: time } of [slowest, silent]) {
+        if (time > after) break;
+        pass(time);
         await read();
       }
       arrive();
@@ -183,7 +182,6 @@ function visitor() {
     },
   };
 }
-const slow = { slow: true };
 
 it("shows the copy of the last visit when the network is slow, at every place of the mushaf", async () => {
   const { visit, loaded, state } = visitor();
@@ -210,7 +208,7 @@ it("asks the network for what the copy cannot answer", async () => {
   // The reader reloads.
   await loaded();
   for (const cache of ["reload", "no-cache"])
-    expect(await visit("/page/53", { slow: true, cache }), cache).toBe("one at /page/53");
+    expect(await visit("/page/53", { ...slow, cache }), cache).toBe("one at /page/53");
 });
 
 it("shows an older deployment once at the most, and only one that has run here", async () => {
@@ -280,7 +278,7 @@ it("does not put a copy back after a visit", async () => {
   // While it writes.
   const { visit, loaded, state } = visitor();
   const visited = new Promise((resolve) => {
-    state.writing = () => resolve(visit("/page/53", { slow: true, leaves: true }));
+    state.writing = () => resolve(visit("/page/53", { ...slow, leaves: true }));
   });
   await Promise.all([loaded(), visited]);
   expect(await visit("/page/53", slow)).toBe("one at /page/53");
@@ -362,7 +360,6 @@ it("falls back offline as before, whatever the copy", async () => {
 /** A reader who has downloaded the mushaf, in the shell of then. */
 const downloads = ({ stores }: ReturnType<typeof visitor>) =>
   stores.set("aywabayan-reader-v1", new Map([["/", html("the downloaded reader")]]));
-const silent = { silent: true };
 
 it("opens the downloaded mushaf at its places when the connection does not answer", async () => {
   for (const preload of [true, false]) {
@@ -381,13 +378,13 @@ it("opens the downloaded mushaf at its places when the connection does not answe
 it("leaves the downloaded mushaf to a connection that is silent, not slow", async () => {
   const site = visitor();
   downloads(site);
-  expect(await site.visit("/page/53?mode=text", slow)).toBe("one at /page/53?mode=text");
+  expect(await site.visit("/page/53?mode=text", slowest)).toBe("one at /page/53?mode=text");
   // Who reloads wants what the server has.
   for (const cache of ["reload", "no-cache"])
     expect(await site.visit("/page/53", { ...silent, cache }), cache).toBe("one at /page/53");
   // What the server says of an address stands.
   site.state.server = () => html("not here", { status: 404 });
-  expect(await site.visit("/surah/2/287", slow)).toBe("not here");
+  expect(await site.visit("/surah/2/287", slowest)).toBe("not here");
 });
 
 it("waits for a silent connection without a whole download", async () => {
