@@ -262,9 +262,12 @@ class ListeningLibraryTest {
             library.remove(reciter, 2)
             assertFalse(recent.any { it.exists() })
 
-            val forgotten = leave(daysAgo = 8)
-            assertEquals(mapOf(1 to 7), library.downloaded(reciter))
-            assertFalse(forgotten.any { it.exists() })
+            // The second one was left before the clock was set back.
+            for (daysAgo in listOf(8L, -8L)) {
+                val forgotten = leave(daysAgo)
+                assertEquals(mapOf(1 to 7), library.downloaded(reciter))
+                assertFalse(forgotten.any { it.exists() })
+            }
 
             val last = leave(daysAgo = 0)
             library.remove(reciter)
