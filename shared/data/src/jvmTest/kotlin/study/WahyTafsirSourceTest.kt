@@ -227,7 +227,7 @@ class WahyTafsirSourceTest {
             source.copyTo("samani", target.path) {}
             assertEquals(2, refused)
             // Both that were refused wait at the same time.
-            assertTrue(testScheduler.currentTime < 114 * 100 + 20_000)
+            assertTrue(testScheduler.currentTime < 114 * 100 + 15_000)
             BundledSQLiteDriver().open(target.path).use { db ->
                 assertNull(db.downloadedTafsirProblem("samani", thorough = true))
             }
