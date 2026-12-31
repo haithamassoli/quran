@@ -813,7 +813,10 @@ export class Player {
       const id = clipOf(this.state);
       const clip = await awaitedClip(reader, recitationUrl(reader, surah, ayah), audio, signal);
       if (signal.aborted) {
-        if (clip instanceof ArrivingClip) clip.stop();
+        if (clip instanceof ArrivingClip) {
+          clip.stop();
+          URL.revokeObjectURL(clip.url);
+        }
         return;
       }
       this.clip =

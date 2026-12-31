@@ -243,6 +243,21 @@ describe("an ayah heard while it arrives", () => {
     expect(arriving().stopped).toBe(true);
   });
 
+  it("is let go of when another ayah was chosen before it was in the element", async () => {
+    fetched = true;
+    const released = vi.spyOn(URL, "revokeObjectURL");
+    const player = new Player(whole, 1);
+    player.playFrom(2, 282);
+    player.playFrom(2, 283);
+    await settle();
+    expect(FakeArriving.made.map(({ stopped }) => stopped)).toEqual([true, false]);
+    // The one being heard is released with the recitation.
+    expect(released).toHaveBeenCalledTimes(1);
+    player.end();
+    expect(released).toHaveBeenCalledTimes(2);
+    released.mockRestore();
+  });
+
   it("is played whole, from the same word, where the element cannot play it on the way", async () => {
     const player = await start();
     audio().currentTime = 40;
