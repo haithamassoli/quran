@@ -40,6 +40,18 @@ test("a visit that lost a script opens once the site answers", async ({ page }) 
   expect(seen.documents).toBe(2);
 });
 
+test("a server that is busy for a moment costs one reload and not all of them", async ({
+  page,
+}) => {
+  await reader(page);
+  const seen = watch(page);
+  const file = await fileOf(page, "/surah/1", "js");
+  await page.route(`**${file}`, (route) => route.fulfill({ status: 503 }), { times: 3 });
+  await page.goto("/surah/1", { waitUntil: "commit" });
+  await expect(page.locator("[data-page='1']")).toBeVisible();
+  expect(seen.documents).toBe(2);
+});
+
 for (const { storage, reloads } of [
   { storage: "counted", reloads: 3 },
   { storage: "blocked", reloads: 1 },
@@ -66,25 +78,98 @@ for (const { storage, reloads } of [
   });
 }
 
-test("a stylesheet that did not come is asked for again without a reload", async ({ page }) => {
+/**
+ * Holds the page's script until a stylesheet has failed, as Safari and Firefox do: they run it only when the stylesheets
+ * above it are settled. Chrome does on a busy machine at most.
+ */
+async function runLate(page: Page) {
+  await page.route("**/surah/1", async (route) => {
+    const response = await route.fetch();
+    const html = await response.text();
+    const held = html.replace(
+      /<script type="module"[^>]*>(?=[^<]*__readerRuns)/,
+      "<script type=held>",
+    );
+    expect(held).not.toBe(html);
+    await route.fulfill({ response, body: held });
+  });
+  await page.addInitScript(() => {
+    const run = (event: Event) => {
+      if (!(event.target instanceof HTMLLinkElement)) return;
+      removeEventListener("error", run, true);
+      const script = document.createElement("script");
+      script.text = document.querySelector("script[type=held]")?.textContent ?? "";
+      document.head.append(script);
+    };
+    addEventListener("error", run, true);
+  });
+}
+
+for (const late of [false, true]) {
+  const when = late ? "before the script ran" : "while the script listened";
+
+  test(`a stylesheet that failed ${when} is asked for again without a reload`, async ({ page }) => {
+    await reader(page);
+    if (late) await runLate(page);
+    const seen = watch(page);
+    const file = await fileOf(page, "/surah/1", "css");
+    // The site has it again after a dropped connection and an answer of a server in trouble.
+    let asked = 0;
+    await page.route(`**${file}`, (route) => {
+      asked++;
+      if (asked === 1) return route.abort("connectionreset");
+      return asked === 2 ? route.fulfill({ status: 503 }) : route.continue();
+    });
+    await page.goto("/surah/1");
+    await expect(page.locator("[data-page='1']")).toBeVisible();
+    // A stylesheet that is still broken does not let its rules be read.
+    await expect
+      .poll(() =>
+        page.evaluate(
+          (path) =>
+            [...document.styleSheets].some((sheet) => {
+              try {
+                return sheet.href?.endsWith(path) && sheet.cssRules.length > 0;
+              } catch {
+                return false;
+              }
+            }),
+          file,
+        ),
+      )
+      .toBe(true);
+    expect(seen.documents).toBe(1);
+  });
+}
+
+test("a visit that lost its files before the script ran opens as well", async ({ page }) => {
   await reader(page);
+  await runLate(page);
   const seen = watch(page);
-  const file = await fileOf(page, "/surah/1", "css");
-  await page.route(`**${file}`, (route) => route.abort("connectionreset"), { times: 1 });
-  await page.goto("/surah/1");
+  const [script, sheet] = [
+    await fileOf(page, "/surah/1", "js"),
+    await fileOf(page, "/surah/1", "css"),
+  ];
+  // The stylesheet fails last, so that nobody hears of the script.
+  let lost = () => {};
+  const scriptLost = new Promise<void>((resolve) => {
+    lost = resolve;
+  });
+  page.on("requestfailed", (request) => {
+    if (request.url().endsWith(script)) lost();
+  });
+  await page.route(`**${script}`, (route) => route.abort("connectionreset"), { times: 1 });
+  await page.route(
+    `**${sheet}`,
+    async (route) => {
+      await scriptLost;
+      await route.abort("connectionreset");
+    },
+    { times: 1 },
+  );
+  await page.goto("/surah/1", { waitUntil: "commit" });
   await expect(page.locator("[data-page='1']")).toBeVisible();
-  await expect
-    .poll(() =>
-      page.evaluate(
-        (path) =>
-          [...document.styleSheets].some(
-            ({ href, cssRules }) => href?.endsWith(path) && cssRules.length > 0,
-          ),
-        file,
-      ),
-    )
-    .toBe(true);
-  expect(seen.documents).toBe(1);
+  expect(seen.documents).toBe(2);
 });
 
 test("a page in use is not reloaded when code it asks for later does not come", async ({
@@ -94,15 +179,44 @@ test("a page in use is not reloaded when code it asks for later does not come", 
   const seen = watch(page);
   await page.goto("/surah/1");
   await expect(page.locator("[data-page='1']")).toBeVisible();
-  await page.evaluate(
-    () =>
-      new Promise((resolve) => {
-        const script = document.createElement("script");
-        script.src = "/_next/static/chunks/missing.js";
-        script.addEventListener("error", resolve);
-        document.head.append(script);
-      }),
-  );
+  await page.evaluate(async () => {
+    const script = document.createElement("script");
+    script.src = "/_next/static/chunks/missing.js";
+    const sheet = document.createElement("link");
+    sheet.rel = "stylesheet";
+    sheet.href = "/_next/static/chunks/missing.css";
+    for (const element of [script, sheet])
+      await new Promise((resolve) => {
+        element.addEventListener("error", resolve);
+        document.head.append(element);
+      });
+  });
   await goOn(page);
   expect(seen).toMatchObject({ documents: 1, asked: 0 });
+});
+
+test("a file that the reader opens without is not asked for on and on", async ({ page }) => {
+  await reader(page);
+  await page.clock.install();
+  const file = "/_next/static/chunks/spare.js";
+  await page.route("**/surah/1", async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace(
+      "</head>",
+      `<script async src="${file}"></script></head>`,
+    );
+    await route.fulfill({ response, body });
+  });
+  let asked = 0;
+  await page.route(`**${file}`, (route) => {
+    asked++;
+    return route.abort("connectionreset");
+  });
+  await page.goto("/surah/1");
+  await expect(page.locator("[data-page='1']")).toBeVisible();
+  const before = asked;
+  expect(before).toBeGreaterThan(0);
+  await page.clock.runFor(30_000);
+  await goOn(page);
+  expect(asked).toBe(before);
 });
