@@ -1,35 +1,42 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Annotation, SyncStep } from "@/reader/annotations/store";
-import { agreedKey, stateKey } from "@/reader/aside";
+import { stateKey } from "@/reader/aside";
 import { hifzKey } from "@/reader/hifz/present";
+import { sendHifz } from "@/reader/hifz/store";
 import { favoriteKeys } from "@/reader/listening/favorites";
 import { savedKey, slotsKey } from "@/reader/navigation/library";
 import { pageKey, pageTimeKey } from "@/reader/place";
 import { practiceKey } from "@/reader/practice/present";
 import { wirdKey } from "@/reader/wird/present";
+import { sendWird } from "@/reader/wird/store";
 import { saysNothing } from "./agreed";
 import { fakeServer } from "./fake-server";
 import { accountKey } from "./present";
 import type { Send } from "./sync";
 
-// A space that has not changed since it and the account last agreed is not read again (agreed.ts). What would hurt a
+// A space that is as this tab last found it, with nothing to send, is not read again (agreed.ts). What would hurt a
 // reader is the opposite: a change taken for none, which then never leaves this browser.
 
-/** The spaces that were read in full, each time one was. */
-const work = vi.hoisted(() => [] as string[]);
+const counted = vi.hoisted(() => ({
+  /** The spaces that were read, each time one was. */
+  reads: [] as string[],
+  core: undefined as typeof import("@/lib/quran") | undefined,
+}));
 vi.mock("@/lib/quran", async (original) => {
-  const core = await original<typeof import("@/lib/quran")>();
-  const counted =
+  // The one core for all the tabs: it keeps nothing, and takes long to load.
+  counted.core ??= await original<typeof import("@/lib/quran")>();
+  const { core, reads } = counted;
+  const noting =
     <A extends unknown[], R>(name: string, held: (...args: A) => R) =>
     (...args: A) => {
-      work.push(name);
+      reads.push(name);
       return held(...args);
     };
   return {
     ...core,
-    heldLibrary: counted("library", core.heldLibrary),
-    heldPassages: counted("passages", core.heldPassages),
-    heldRecord: counted("record", core.heldRecord),
+    heldLibrary: noting("library", core.heldLibrary),
+    heldPassages: noting("passages", core.heldPassages),
+    heldRecord: noting("record", core.heldRecord),
   };
 });
 
@@ -53,96 +60,114 @@ const passage = (id: string, note = "فائدة"): Annotation => ({
   updatedAt: 1,
 });
 
-let local: Map<string, string>;
-/** The keys asked for in localStorage. */
-let asked: Set<string>;
-let rows: Annotation[];
-let state: string | undefined;
-let account: ReturnType<typeof fakeServer>;
+type Rows = Map<string, Annotation>;
+/** A browser: its localStorage, and the database of its annotations. */
+class Browser {
+  local = new Map([[accountKey, signedIn("reader")]]);
+  rows: Rows = new Map();
+  state: string | undefined;
+  asked = new Set<string>();
 
-/** The database of the annotations: copies, in the order of their ids. */
-async function transact(step: SyncStep) {
-  const next = step(structuredClone(rows), state);
-  if (!next) return;
-  const gone = new Set([...(next.remove ?? []), ...(next.put ?? []).map(({ id }) => id)]);
-  rows = [...rows.filter(({ id }) => !gone.has(id)), ...(next.put ?? [])];
-  rows.sort((a, b) => (a.id < b.id ? -1 : 1));
-  state = next.state;
-}
+  use() {
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => {
+        this.asked.add(key);
+        return this.local.get(key) ?? null;
+      },
+      setItem: (key: string, value: string) => void this.local.set(key, value),
+      removeItem: (key: string) => this.local.delete(key),
+    });
+  }
 
-/** A page of the site opened anew, or a second tab: its modules remember nothing, and the storage is the browser's. */
-async function open(build = "one") {
-  vi.resetModules();
-  vi.stubEnv("WEB_BUILD", build);
-  const [{ spaces, passagesSpace }, { exchange }] = await Promise.all([
-    import("./spaces"),
-    import("./sync"),
-  ]);
-  const own = spaces.map((space) =>
-    space.name === "passages" ? passagesSpace(transact, () => {}) : space,
-  );
-  /** Syncs, and gives back what was read in full for it. */
-  return async (send: Send = account.answer, user = "reader") => {
-    work.length = 0;
-    await exchange(own, user, send);
-    return [...new Set(work)].sort();
+  /** As IndexedDB does it: copies, in the order of their ids. */
+  transact = async (step: SyncStep) => {
+    const rows = [...this.rows.values()].sort((a, b) => (a.id < b.id ? -1 : 1));
+    const next = step(structuredClone(rows), this.state);
+    if (!next) return;
+    for (const row of next.put ?? []) this.rows.set(row.id, row);
+    for (const id of next.remove ?? []) this.rows.delete(id);
+    this.state = next.state;
   };
-}
-const all = ["library", "passages", "record"] as const;
-const noteKeys = all.map(agreedKey);
 
-/** A text in the place of [key]'s that no space may take for the same: a digit more, or for JSON a space. */
-const other = (key: string) =>
-  key === pageKey ? "51" : key === pageTimeKey ? "2000" : `${local.get(key) ?? "[]"} `;
+  /** A page opened anew, or a second tab. With [forgets] it never knows a space again: the sync without agreed.ts. */
+  async open(forgets = false) {
+    vi.resetModules();
+    if (forgets)
+      vi.doMock("./agreed", async (original) => ({
+        ...(await original<typeof import("./agreed")>()),
+        stillAgreed: () => undefined,
+      }));
+    else vi.doUnmock("./agreed");
+    const [{ spaces, passagesSpace }, { exchange }] = await Promise.all([
+      import("./spaces"),
+      import("./sync"),
+    ]);
+    const own = spaces.map((space) =>
+      space.name === "passages" ? passagesSpace(this.transact, () => {}) : space,
+    );
+    return {
+      spaces: own,
+      /** Syncs, and gives back which spaces were read for it, and how often. */
+      sync: async (send: Send, user = "reader", onlyWaiting = false) => {
+        this.use();
+        counted.reads.length = 0;
+        const asked = await exchange(own, user, send, onlyWaiting);
+        return { asked, reads: [...counted.reads].sort() };
+      },
+    };
+  }
+}
+type Tab = Awaited<ReturnType<Browser["open"]>>;
+const all = ["library", "passages", "record"];
 
 beforeEach(() => {
-  local = new Map([
-    [accountKey, signedIn("reader")],
-    [savedKey, JSON.stringify([star(1001), { ...star(2255), note: "تدبّر" }])],
-    [pageKey, "50"],
-    [pageTimeKey, "1000"],
-  ]);
-  asked = new Set();
-  rows = [passage("a"), passage("b")];
-  state = undefined;
-  account = fakeServer();
   vi.stubGlobal("window", new EventTarget());
   vi.stubGlobal("navigator", {});
-  vi.stubGlobal("localStorage", {
-    getItem(key: string) {
-      asked.add(key);
-      return local.get(key) ?? null;
-    },
-    setItem: (key: string, value: string) => void local.set(key, value),
-    removeItem: (key: string) => local.delete(key),
-  });
 });
 afterEach(() => {
   vi.unstubAllGlobals();
-  vi.unstubAllEnvs();
+  vi.doUnmock("./agreed");
 });
 
-describe.each([
-  ["in the same tab", async (sync: Awaited<ReturnType<typeof open>>) => sync],
-  ["at the next visit", () => open()],
-])("%s", (_, later) => {
-  it("reads nothing again while nothing changed", async () => {
-    const sync = await open();
-    expect(await sync()).toEqual(all);
-    const before = new Map(local);
-    const again = await later(sync);
-    expect(await again()).toEqual([]);
-    expect(await again()).toEqual([]);
-    expect(local).toEqual(before);
+describe("a tab that has synced", () => {
+  let browser: Browser;
+  let account: ReturnType<typeof fakeServer>;
+  let tab: Tab;
+  const reads = async (send: Send = account.answer, user?: string) =>
+    (await tab.sync(send, user)).reads;
+  /** A text in the place of [key]'s that no space may take for the same: a digit more, or for JSON a space. */
+  const other = (key: string) =>
+    key === pageKey ? "51" : key === pageTimeKey ? "2000" : `${browser.local.get(key) ?? "[]"} `;
+
+  beforeEach(async () => {
+    browser = new Browser();
+    browser.local
+      .set(savedKey, JSON.stringify([star(1001), { ...star(2255), note: "تدبّر" }]))
+      .set(pageKey, "50")
+      .set(pageTimeKey, "1000");
+    for (const id of ["a", "b"]) browser.rows.set(id, passage(id));
+    account = fakeServer();
+    tab = await browser.open();
+    await reads();
+    await reads();
+  });
+
+  it("reads nothing again while nothing changed, and another visit all of it once", async () => {
+    const before = new Map(browser.local);
+    expect(await reads()).toEqual([]);
+    tab = await browser.open();
+    expect(await reads()).toEqual(all);
+    expect(await reads()).toEqual([]);
+    expect(browser.local).toEqual(before);
   });
 
   it("reads a space again when any store it reads has another text", async () => {
-    // What a browser without a note asks for is what the spaces are made of, and the state of each.
-    const sync = await open();
-    asked.clear();
-    await sync();
-    const others = [accountKey, "aywabayan.revision", ...noteKeys];
-    const stores = [...asked].filter((key) => !others.includes(key));
+    // What a new visit asks for is what the spaces are made of, and the state of each.
+    browser.asked.clear();
+    await (await browser.open()).sync(account.answer);
+    const stores = [...browser.asked].filter(
+      (key) => key !== accountKey && key !== "aywabayan.revision",
+    );
     expect(stores).toEqual(
       expect.arrayContaining([
         ...[slotsKey, savedKey, stateKey("library")],
@@ -151,212 +176,35 @@ describe.each([
       ]),
     );
     for (const key of stores) {
-      const settled = await later(sync);
-      await settled();
-      expect(await settled(), key).toEqual([]);
-      const again = await later(settled);
-      local.set(key, other(key));
-      expect(await again(), key).toHaveLength(1);
+      browser.local.set(key, other(key));
+      expect(await reads(), key).not.toEqual([]);
+      await reads();
+      expect(await reads(), key).toEqual([]);
     }
   });
 
-  it("sends what another tab, an import or the reader changed since", async () => {
-    const sync = await open();
-    await sync();
-    let again = await later(sync);
-    local.set(savedKey, JSON.stringify([star(1001), star(3001)]));
-    expect(await again()).toEqual(["library"]);
-    expect(account.live("library")).toContain("star/3:1");
-    expect(account.live("library")).not.toContain("note/2:255");
-
-    again = await later(again);
-    rows = [passage("a", "غيرها"), passage("c")];
-    expect(await again()).toEqual(["passages"]);
-    expect(account.live("passages")).toEqual(["passage/a", "passage/c"]);
-
-    again = await later(again);
-    local.set(pageKey, "300").set(pageTimeKey, "5000");
-    expect(await again()).toEqual(["record"]);
-    local.set(pageKey, "50").set(pageTimeKey, "1000");
-    local.delete(stateKey("record"));
-    await again();
-    expect(local.get(pageKey)).toBe("300");
+  it("reads all of it for another account", async () => {
+    browser.local.set(accountKey, signedIn("another"));
+    const others = fakeServer();
+    expect(new Set(await reads(others.answer, "another"))).toEqual(new Set(all));
+    expect(others.live("library")).toContain("star/1:1");
   });
 
-  it("sends what was written between the request and its answer", async () => {
-    const sync = await open();
-    await sync();
-    const again = await later(sync);
-    let first = true;
-    await again(async (parts) => {
-      const answers = await account.answer(parts);
-      if (first) {
-        local.set(savedKey, JSON.stringify([star(3001)]));
-        rows = [passage("c")];
-      }
-      first = false;
-      return answers;
-    });
-    expect(account.live("library")).toContain("star/3:1");
-    expect(account.live("passages")).toEqual(["passage/c"]);
-  });
-
-  it("takes in what another device changed, and only then rests again", async () => {
-    const sync = await open();
-    await sync();
-    const mine = { local, rows, state };
-    local = new Map([[accountKey, signedIn("reader")]]);
-    [rows, state] = [[], undefined];
-    const phone = await open();
-    await phone();
-    local.set(savedKey, JSON.stringify([star(4001)]));
-    // Before those here, by its id.
-    rows = [passage("0"), ...rows];
-    await phone();
-
-    ({ local, rows, state } = mine);
-    const again = await later(sync);
-    expect(await again()).toEqual(["library", "passages"]);
-    expect(local.get(savedKey)).toContain("4001");
-    expect(rows.map(({ id }) => id)).toEqual(["0", "a", "b"]);
-    expect(await again()).toEqual([]);
-  });
-
-  it("sets aside what it cannot read, and gets it back from the account", async () => {
-    const sync = await open();
-    await sync();
-    const again = await later(sync);
-    local.set(savedKey, "[broken");
-    // As the database gives them after a damaged row: without it, and without the state.
-    [rows, state] = [rows.slice(1), undefined];
-    await again();
-    expect(local.get(`${savedKey}.unreadable`)).toBe("[broken");
-    expect(JSON.parse(local.get(savedKey) ?? "")).toHaveLength(2);
-    expect(rows).toHaveLength(2);
-    expect(account.live("library")).toContain("note/2:255");
-  });
-
-  it("meets another account in full", async () => {
-    const sync = await open();
-    await sync();
-    const again = await later(sync);
-    local.set(accountKey, signedIn("another"));
-    account = fakeServer();
-    expect(await again(account.answer, "another")).toEqual(all);
-    expect(account.live("library")).toContain("star/1:1");
-  });
-
-  it("starts over when the account's data is gone", async () => {
-    const sync = await open();
-    await sync();
-    const again = await later(sync);
-    account.wipe();
-    expect(await again()).toEqual(all);
-    expect(account.live("library")).toContain("star/1:1");
-  });
-});
-
-it("reads in full after an update of the site, and where the build has no name", async () => {
-  await (await open("one"))();
-  expect(await (await open("two"))()).toEqual(all);
-  expect(await (await open("two"))()).toEqual([]);
-  expect(await (await open(""))()).toEqual(all);
-  // Nor is a note that lacks the digest one that has the digest this build cannot make.
-  const { request } = JSON.parse(local.get(agreedKey("library")) ?? "");
-  local.set(agreedKey("library"), JSON.stringify({ keys: [], request }));
-  expect(await (await open(""))()).toEqual(all);
-});
-
-it("reads in full when a note is not as it was written", async () => {
-  const sync = await open();
-  await sync();
-  const key = agreedKey("library");
-  const good = local.get(key) ?? "";
-  const { request, ...note } = JSON.parse(good);
-  const further = JSON.stringify({ ...JSON.parse(request), cursor: 1000 });
-  for (const text of [
-    "",
-    "null",
-    "{}",
-    "[broken",
-    JSON.stringify({ ...note, request: further }),
-    JSON.stringify({ ...note, request, keys: note.keys.slice(1) }),
-  ]) {
-    local.set(key, text);
-    expect(await (await open())(), text).toEqual(["library"]);
-  }
-  local.set(key, good);
-  expect(await (await open())()).toEqual([]);
-});
-
-it("syncs all the same without Web Crypto, and without room for a note", async () => {
-  const { subtle } = crypto;
-  const randomUUID = crypto.randomUUID.bind(crypto);
-  vi.stubGlobal("crypto", { randomUUID });
-  expect(await (await open())()).toEqual(all);
-  expect(await (await open())()).toEqual(all);
-  vi.stubGlobal("crypto", { randomUUID, subtle });
-  const { setItem, ...storage } = localStorage;
-  vi.stubGlobal("localStorage", {
-    ...storage,
-    setItem(key: string, value: string) {
-      if (noteKeys.includes(key)) throw new Error("Full");
-      setItem(key, value);
-    },
-  });
-  expect(await (await open())()).toEqual(all);
-  expect([...local.keys()].filter((key) => noteKeys.includes(key))).toEqual([]);
-});
-
-it("leaves no note behind a reader who left while it was made", async () => {
-  const sync = await open();
-  const { randomUUID, subtle } = crypto;
-  vi.stubGlobal("crypto", {
-    randomUUID: randomUUID.bind(crypto),
-    subtle: {
-      async digest(name: string, data: BufferSource) {
-        const digest = await subtle.digest(name, data);
-        for (const key of [...local.keys()]) local.delete(key);
-        return digest;
-      },
-    },
-  });
-  await expect(sync()).rejects.toThrow();
-  expect([...local.keys()]).toEqual([]);
-});
-
-describe("leaving", () => {
-  const kept = () => [...local.keys()].filter((key) => key.startsWith("aywabayan.sync"));
-
-  async function actions() {
-    vi.resetModules();
-    vi.doMock("@/reader/annotations/store", () => ({
-      annotationsKey: "aywabayan-annotations",
-      forgetAnnotations: async () => {},
-      syncAnnotations: transact,
-    }));
-    vi.doMock("@/reader/backup/undo", () => ({ undoKey: "", snapshot: async () => {} }));
-    vi.stubGlobal("history", { replaceState() {} });
-    vi.stubGlobal("location", { reload() {} });
-    return import("./actions");
-  }
-  afterEach(() => {
-    vi.doUnmock("@/reader/annotations/store");
-    vi.doUnmock("@/reader/backup/undo");
-  });
-
-  it("takes the notes along with the data, and with the account they were of", async () => {
-    for (const leave of [
-      async () => (await actions()).signOut("anyway"),
-      async () => (await actions()).adoptData(),
-    ]) {
-      local.set(accountKey, signedIn("reader"));
-      await (await open())();
-      expect(kept()).toEqual(expect.arrayContaining(noteKeys));
-      await leave();
-      expect(kept()).toEqual([]);
+  it("still has to send what it kept back while it only listened", async () => {
+    browser.local.set(savedKey, "[]").set(pageKey, "51");
+    browser.rows.delete("a");
+    for (const space of tab.spaces) {
+      await space.prepare("reader", true);
+      expect(await space.prepare("reader"), space.name).toMatchObject({ pending: true });
     }
   });
+});
+
+it("ends the first meeting with an account that has nothing either", async () => {
+  // Until it has ended, a day read on two devices counts once and not twice.
+  const browser = new Browser();
+  await (await browser.open()).sync(fakeServer().answer);
+  expect(JSON.parse(JSON.parse(browser.state ?? "").state)).toMatchObject({ met: true });
 });
 
 it("rests on no answer but one that has nothing", () => {
@@ -380,3 +228,143 @@ it("rests on no answer but one that has nothing", () => {
   const push = JSON.stringify({ ...JSON.parse(request), push: { id: "", device: "", rows: [] } });
   expect(saysNothing(push, JSON.stringify(nothing))).toBe(false);
 });
+
+/** The same numbers for the same [seed] (mulberry32). */
+function dice(seed: number) {
+  let a = seed;
+  return (sides: number) => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) % sides;
+  };
+}
+
+/** Two browsers of one reader, the first with two tabs, over the accounts of two readers. */
+class World {
+  browsers = [new Browser(), new Browser()] as const;
+  accounts = { reader: fakeServer(), another: fakeServer() };
+  tabs: Tab[] = [];
+  kept: Pick<Browser, "local" | "rows" | "state"> | undefined;
+  constructor(readonly forgets: boolean) {}
+
+  /** The tabs 0 and 1 are of the first browser, 2 of the second. */
+  async open(tab: number) {
+    this.tabs[tab] = await this.of(tab).open(this.forgets);
+  }
+  of = (tab: number) => this.browsers[tab < 2 ? 0 : 1];
+
+  /** All that is stored anywhere. The ids of pushes are random, and say nothing. */
+  contents() {
+    const text = JSON.stringify([
+      this.browsers.map(({ local, rows, state }) => [[...local].sort(), [...rows].sort(), state]),
+      Object.values(this.accounts).map(({ rows }) => rows()),
+    ]);
+    return text.replaceAll(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g, "id");
+  }
+}
+
+const broken = "[broken";
+/** Something a reader, another tab, an import or a browser does to what is stored. */
+function edit(world: World, tab: number, roll: (sides: number) => number) {
+  const browser = world.of(tab);
+  const { local, rows } = browser;
+  browser.use();
+  const [kind, n] = [roll(16), roll(6)];
+  const id = `p${n}`;
+  const list = (key: string): object[] => {
+    const text = local.get(key) ?? "[]";
+    return text === broken ? [] : JSON.parse(text);
+  };
+  const [saved, slots] = [list(savedKey), list(slotsKey)];
+  const key = 1001 + n;
+  const at = 1 + roll(1000);
+  if (kind === 0) local.set(savedKey, JSON.stringify([{ ...star(key), at }, ...saved.slice(n)]));
+  if (kind === 1)
+    local.set(
+      savedKey,
+      JSON.stringify([{ ...star(key), at, note: `نص ${at}` }, ...saved.slice(1)]),
+    );
+  if (kind === 2) local.set(savedKey, JSON.stringify(saved.slice(1)));
+  if (kind === 3 && slots[0])
+    local.set(
+      slotsKey,
+      JSON.stringify(slots.with(0, { ...slots[0], placed: { ...star(key), at } })),
+    );
+  if (kind === 4) local.set(pageKey, String(1 + roll(604))).set(pageTimeKey, String(at));
+  if (kind === 5) sendHifz({ type: "know", known: [{ unit: 1 + n, strength: "strong" }] });
+  if (kind === 6) sendWird({ type: "add", day: 20_000 + (n % 2), pages: 1 + n });
+  if (kind === 7)
+    local.set(favoriteKeys.reciters, JSON.stringify(["husary", "alafasy"].slice(n % 3)));
+  if (kind === 8 || kind === 9) rows.set(id, { ...passage(id, `نص ${at}`), updatedAt: at });
+  if (kind === 10) rows.delete(id);
+  // A whole browser kept as it was and put back later, or half of it: its two stores out of step.
+  if (kind === 11) world.kept = { ...structuredClone({ local, rows }), state: browser.state };
+  if (kind === 12 && world.kept) {
+    const { local, rows, state } = structuredClone(world.kept);
+    if (n !== 0) browser.local = local;
+    if (n !== 1) [browser.rows, browser.state] = [rows, state];
+  }
+  // Cleared, in part or all of it.
+  if (kind === 13) {
+    const keys = [...local.keys()].filter((key) => key !== accountKey).sort();
+    for (const key of n ? keys.slice(at % keys.length).slice(0, 1) : keys) local.delete(key);
+    if (n === 1) [browser.rows, browser.state] = [new Map(), undefined];
+  }
+  if (kind === 14) local.set([savedKey, hifzKey, wirdKey, slotsKey][n % 4] ?? "", broken);
+  if (kind === 15) local.set(accountKey, signedIn(n < 2 ? "another" : "reader"));
+}
+
+/** One step in [world], the same for the same [seed]; whether a sync asked, or what it threw, comes back. */
+async function step(world: World, seed: number) {
+  const roll = dice(seed);
+  const [kind, tab] = [roll(10), roll(3)];
+  if (kind < 4) return edit(world, tab, roll);
+  if (kind === 4 && roll(3) === 0) return world.open(tab);
+  if (kind === 5 && roll(6) === 0) return world.accounts.reader.wipe();
+  const browser = world.of(tab);
+  const user = JSON.parse(browser.local.get(accountKey) ?? "").user.id as "reader" | "another";
+  const account = world.accounts[user];
+  if (roll(12) === 0) account.full.add("library");
+  else account.full.clear();
+  const [meanwhile, lost, onlyWaiting] = [roll(3), roll(8), roll(3) === 0];
+  let round = 0;
+  try {
+    const send: Send = async (parts) => {
+      if (round++ > 0) return account.answer(parts);
+      if (lost === 0) throw new Error("offline");
+      if (meanwhile === 0) edit(world, tab, roll);
+      const answers = await account.answer(parts);
+      if (lost === 1) throw new Error("no answer");
+      if (meanwhile === 1) edit(world, tab, roll);
+      return answers;
+    };
+    return (await world.tabs[tab]?.sync(send, user, onlyWaiting))?.asked;
+  } catch (error) {
+    return String(error);
+  }
+}
+
+it.each(Array.from({ length: 12 }, (_, i) => i))(
+  "stores and sends what a sync that always reads does (%i)",
+  async (run) => {
+    // What is set aside is named by the time.
+    vi.spyOn(Date, "now").mockReturnValue(1);
+    const worlds = [new World(false), new World(true)] as const;
+    let spared = 0;
+    for (const world of worlds) for (const tab of [0, 1, 2]) await world.open(tab);
+    for (let i = 0; i < 80; i++) {
+      const outcomes = [];
+      const reads = [];
+      for (const world of worlds) {
+        counted.reads.length = 0;
+        outcomes.push(await step(world, run * 1000 + i));
+        reads.push(counted.reads.length);
+      }
+      spared += (reads[1] ?? 0) - (reads[0] ?? 0);
+      expect(outcomes[0], `step ${i}`).toEqual(outcomes[1]);
+      expect(worlds[0].contents(), `step ${i}`).toBe(worlds[1].contents());
+    }
+    expect(spared).toBeGreaterThan(0);
+  },
+);
