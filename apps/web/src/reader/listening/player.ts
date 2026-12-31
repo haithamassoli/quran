@@ -15,7 +15,15 @@ import { pageOf } from "../page-of";
 import { recall, remember } from "../settings";
 import type { Catalog } from "../types";
 import { ArrivingClip } from "./arriving";
-import { audioClip, awaitedClip, reciterKind, savedSurahFile, seekTo, surahTiming } from "./audio";
+import {
+  allowSound,
+  audioClip,
+  awaitedClip,
+  reciterKind,
+  savedSurahFile,
+  seekTo,
+  surahTiming,
+} from "./audio";
 import { findReciter, recitedSurahs, recitesRepeat, surahIn, voiceFor } from "./reciters";
 import { inRepeat, inRound, reachOf, sameAyahs } from "./repeat";
 
@@ -763,6 +771,7 @@ export class Player {
     const { reader, surah, excerpt } = this.state;
     this.audio ??= new Audio();
     const audio = this.audio;
+    allowSound(audio);
     this.controller = new AbortController();
     const { signal } = this.controller;
     this.update({ phase: "loading" });
