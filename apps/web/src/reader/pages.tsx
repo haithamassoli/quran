@@ -24,8 +24,9 @@ import type { ReaderPage } from "./types";
 // themselves take on a slow connection. The font goes on loading, for the next time the page is prepared.
 const FONT_WAIT_MS = 2500;
 
-// The page the reader opens on, the first one prepared: see [prepare].
-let opening = true;
+// For the page the reader opens on, the first one prepared: how long it waits for its font alone, and the priority of
+// the line images it asks for then. See [prepare].
+let opening: { alone: number; images?: "high" } | undefined = { alone: LINES_AFTER_MS };
 
 /**
  * Prepares page [number] with its font, or its line images when the font does not come in time.
@@ -37,7 +38,7 @@ let opening = true;
  */
 function prepare(number: number, priority: RequestPriority) {
   const first = opening;
-  opening = false;
+  opening = undefined;
   // The font's address needs only the page's number: it downloads alongside the page's data, not after it. An
   // installed mushaf is the exception: its pages carry their line images and take the font only when it is kept
   // already (prepare.ts), so a download would go to waste on every page.
@@ -47,7 +48,7 @@ function prepare(number: number, priority: RequestPriority) {
   early.catch(() => {});
   const data = readData<ReaderPage>(`page/${number}`, undefined, priority);
   const inTime = first
-    ? (takeEarly(`lines/${number}`) ?? data.then(() => within(early, LINES_AFTER_MS)))
+    ? (takeEarly(`lines/${number}`) ?? data.then(() => within(early, first.alone)))
     : Promise.resolve();
   inTime.catch(() => {});
   return data.then(async (page) => {
@@ -58,9 +59,9 @@ function prepare(number: number, priority: RequestPriority) {
       if (!race) return within(loading, FONT_WAIT_MS);
       const images = inTime.then(
         () => new Promise<never>(() => {}),
-        () => imagesFirst(page),
+        () => imagesFirst(page, first.images),
       );
-      return within(Promise.race([loading, images]), FONT_WAIT_MS);
+      return within(Promise.race([loading, images]), Math.max(FONT_WAIT_MS, 2 * first.alone));
     };
     return preparePage(page, { font, kept: plainFontKept, decode: decodeImage });
   });
@@ -79,14 +80,16 @@ function installedHint(number: number) {
 }
 
 /** Every line image of [page] decoded. */
-const decodeImages = (page: ReaderPage) =>
+const decodeImages = (page: ReaderPage, priority?: "high") =>
   Promise.all(
-    page.lines.filter((line) => !line.empty).map((line) => decodeImage(lineImage(page, line))),
+    page.lines
+      .filter((line) => !line.empty)
+      .map((line) => decodeImage(lineImage(page, line), priority)),
   );
 
 /** Rejects once every line image of [page] is decoded, so that they draw it; never settles if one fails. */
-function imagesFirst(page: ReaderPage) {
-  return decodeImages(page).then(
+function imagesFirst(page: ReaderPage, priority?: "high") {
+  return decodeImages(page, priority).then(
     () => Promise.reject(new Error("The line images came first")),
     () => new Promise<never>(() => {}),
   );
@@ -118,6 +121,20 @@ export function whenOpened() {
   return whole.then(() => {
     opened = true;
   });
+}
+
+/**
+ * Loads page [number] for a reader who opened on the listening screen, which shows only its text, and may go back to the
+ * mushaf at once. It is asked for before the screen is drawn, whose names and numbers are written in fonts several times
+ * larger, and it belongs to what the reader opened on: the pages around it wait for it ([whenOpened]).
+ *
+ * Nobody waits for it while the screen is open, and on 3G its line images, larger than its font, only kept it back: they
+ * are asked for later than those of another opening page. Then not at the low priority of images: Chrome keeps these to
+ * itself on a slow connection while a font host that does not answer has its other requests.
+ */
+export function prepareReturn(number: number) {
+  opening = { alone: 4000, images: "high" };
+  letters = Promise.allSettled([letters, loadPage(number)]);
 }
 
 /**
