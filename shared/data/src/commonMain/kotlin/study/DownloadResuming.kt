@@ -83,6 +83,18 @@ private fun versionNote(target: Path) = target.parent!! / "${target.name}.versio
 
 private enum class Outcome { Whole, Cut, Refused }
 
+/** What a file is recognised by: the [name] its host gives this version, and its [length] where the host says it. */
+private class Version(
+    val name: String,
+    val length: Long?,
+) {
+    override fun toString() = "$length $name"
+
+    companion object {
+        fun of(note: String) = Version(note.substringAfter(' '), note.substringBefore(' ').toLongOrNull())
+    }
+}
+
 private class Transfer(
     private val http: HttpClient,
     private val url: String,
@@ -91,14 +103,15 @@ private class Transfer(
     private val note: Path?,
     private val accepts: (ByteArray) -> Boolean,
 ) {
-    private var version: String? =
-        note?.let { FileSystem.SYSTEM.writing { if (exists(it)) read(it) { readUtf8() } else null } }
+    private var version: Version? =
+        note?.let { FileSystem.SYSTEM.writing { if (exists(it)) Version.of(read(it) { readUtf8() }) else null } }
     var written = if (version == null) 0L else sizeOnDisk()
         private set
 
-    /** The host sends no rest of this file, or no version to ask for it with. */
+    /** The host sends no rest of this file, or no version to ask for it with that lasts until the next attempt. */
     var startsOver = false
         private set
+    private var hasBegun = false
 
     suspend fun attempt(): Outcome =
         try {
@@ -117,7 +130,7 @@ private class Transfer(
 
     private suspend fun request(): Outcome {
         // What a failed write lost is not on the disk, whatever was counted.
-        written = if (version == null) 0 else sizeOnDisk()
+        if (version != null) written = sizeOnDisk()
         return http
             .prepareGet(url) {
                 // The file is compressed already; a second layer would make its length and ranges meaningless.
@@ -126,7 +139,7 @@ private class Transfer(
                 if (written > 0 && known != null) {
                     header(HttpHeaders.Range, "bytes=$written-")
                     // A file replaced since the first part is sent whole.
-                    header(HttpHeaders.IfRange, known)
+                    header(HttpHeaders.IfRange, known.name)
                 }
             }.execute(::receive)
     }
@@ -187,7 +200,8 @@ private class Transfer(
         total: Long?,
     ): Outcome {
         var count = first
-        FileSystem.SYSTEM.writing { appendingSink(target) }.buffer().use {
+        // A part deleted since it was asked about stays deleted: its rest alone would pass for more of the file.
+        FileSystem.SYSTEM.writing { appendingSink(target, mustExist = true) }.buffer().use {
             while (count >= 0) {
                 currentCoroutineContext().ensureActive()
                 FileSystem.SYSTEM.writing { it.write(buffer, 0, count) }
@@ -211,11 +225,14 @@ private class Transfer(
 
     /** Whether a partial answer is the rest of what is here. Not every host heeds `If-Range`. */
     private fun isRest(response: HttpResponse): Boolean {
-        val isTag = version?.startsWith('"') == true
+        val isTag = version?.name?.startsWith('"') == true
         val sent = response.headers[if (isTag) HttpHeaders.ETag else HttpHeaders.LastModified]
+        val length = version?.length
         return response.headers[HttpHeaders.ContentRange]?.startsWith("bytes $written-") == true &&
             // A host may leave out the version it was asked for.
-            (sent == null || sent == version)
+            (sent == null || sent == version?.name) &&
+            // A moved or a compressed file can have the same date.
+            (length == null || length == totalOf(response))
     }
 
     /** The length of the whole file, of which a host may send less than the rest at once. */
@@ -229,20 +246,23 @@ private class Transfer(
      */
     private fun startOver(response: HttpResponse) {
         val sent = versionOf(response)
-        startsOver = sent == null || (written > 0 && sent == version)
+        startsOver = sent == null || hasBegun
+        hasBegun = true
         FileSystem.SYSTEM.writing {
             note?.let(::delete)
             write(target) {}
-            if (note != null && sent != null) write(note) { writeUtf8(sent) }
+            if (note != null && sent != null) write(note) { writeUtf8(sent.toString()) }
         }
         written = 0
         version = sent
     }
 
     /** A weak tag cannot promise the same bytes, so without a strong one a cut transfer starts again. */
-    private fun versionOf(response: HttpResponse): String? =
-        response.headers[HttpHeaders.ETag]?.takeUnless { it.startsWith("W/") }
-            ?: response.headers[HttpHeaders.LastModified]
+    private fun versionOf(response: HttpResponse): Version? =
+        (
+            response.headers[HttpHeaders.ETag]?.takeUnless { it.startsWith("W/") }
+                ?: response.headers[HttpHeaders.LastModified]
+        )?.let { Version(it, response.contentLength()) }
 
     private fun sizeOnDisk() = FileSystem.SYSTEM.writing { metadataOrNull(target)?.size } ?: 0L
 }

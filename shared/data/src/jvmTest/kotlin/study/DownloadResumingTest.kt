@@ -15,6 +15,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -50,9 +51,10 @@ class DownloadResumingTest {
         start: Int,
         end: Int = file.size,
         version: String = "Mon, 01 Jun 2026 10:00:00 GMT",
+        size: Int = file.size,
     ) {
         responseHeaders.add("Last-Modified", version)
-        if (start > 0) responseHeaders.add("Content-Range", "bytes $start-${file.size - 1}/${file.size}")
+        if (start > 0) responseHeaders.add("Content-Range", "bytes $start-${size - 1}/$size")
         sendResponseHeaders(if (start > 0) 206 else 200, (file.size - start).toLong())
         responseBody.write(file, start, end - start)
         responseBody.flush()
@@ -183,6 +185,17 @@ class DownloadResumingTest {
         }
 
     @Test
+    fun aRestOfALongerFileOfTheSameVersionIsNotAppended() =
+        runTest {
+            leaveAPart()
+            // As when a host compresses the file on the way, or the app asks another host for the surah.
+            answer = { attempt -> if (attempt == 1) sendFrom(startOfRange(), size = file.size + 1) else sendFrom(0) }
+            assertTrue(keep())
+            assertEquals(listOf(true, false), ranges.map { it != null })
+            assertContentEquals(file, target.readBytes())
+        }
+
+    @Test
     fun aPartWithoutTheNoteOfItsVersionIsNotGoneOnWith() =
         runTest {
             leaveAPart()
@@ -222,6 +235,31 @@ class DownloadResumingTest {
             answer = { sendFrom(0) }
             assertTrue(keep())
             assertContentEquals(file, target.readBytes())
+        }
+
+    @Test
+    fun aHostThatNamesAnotherVersionEachTimeIsNotAskedForEver() =
+        runTest {
+            // More and less in turn: each longer piece looks like progress. The last one only ends a failing test.
+            answer = { attempt ->
+                val cut = if (attempt % 2 == 0) 2_000_000 else 1_000_000
+                sendFrom(0, end = if (attempt < 20) cut else file.size, version = "version $attempt")
+            }
+            assertFalse(keep())
+            assertEquals(2, ranges.size)
+            assertEquals(emptyList(), leftovers())
+        }
+
+    @Test
+    fun aPartDeletedWhileItsRestIsOnTheWayIsNotMadeUpOfTheRestAlone() =
+        runTest {
+            leaveAPart()
+            answer = { attempt ->
+                if (attempt == 1) target.delete()
+                sendFrom(startOfRange())
+            }
+            assertFailsWith<TafsirFileException> { keep() }
+            assertEquals(1, ranges.size)
         }
 
     @Test
