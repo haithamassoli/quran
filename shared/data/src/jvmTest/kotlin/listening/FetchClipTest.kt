@@ -216,7 +216,7 @@ class FetchClipTest {
                 responseBody.write(audio, 0, PART)
                 responseBody.flush()
                 // Long enough for the client to have some of it before the line is cut.
-                Thread.sleep(300)
+                Thread.sleep(1_000)
             }
             answer = { if (startOfRange() == 0) sendStart() }
             val (silence, _) = wait(null)
@@ -259,6 +259,40 @@ class FetchClipTest {
                         .arrival.value.failed,
                 )
             }
+        }
+
+    @Test
+    fun anotherRecordingThatIsCutTooIsNotJoinedToTheFirst() =
+        inFolder {
+            // The same start, and then other sound.
+            val other = ByteArray(audio.size) { if (it < PART / 2) audio[it] else (audio[it] + 1).toByte() }
+            answer = {
+                val isRest = requestHeaders.getFirst("If-Range") == "\"other\""
+                when {
+                    ranges.size == 1 -> {
+                        sendPart()
+                    }
+
+                    isRest -> {
+                        val start = startOfRange()
+                        responseHeaders.add("ETag", "\"other\"")
+                        responseHeaders.add("Content-Range", "bytes $start-${other.size - 1}/${other.size}")
+                        sendResponseHeaders(206, (other.size - start).toLong())
+                        responseBody.write(other, start, other.size - start)
+                    }
+
+                    else -> {
+                        responseHeaders.add("ETag", "\"other\"")
+                        sendResponseHeaders(200, other.size.toLong())
+                        responseBody.write(other, 0, if (ranges.size == 2) PART / 4 else other.size)
+                        responseBody.flush()
+                        // Long enough for the client to have some of it before the line is cut.
+                        Thread.sleep(100)
+                    }
+                }
+            }
+            assertTrue(arrive().isFailure)
+            assertEquals(3, ranges.size)
         }
 
     @Test

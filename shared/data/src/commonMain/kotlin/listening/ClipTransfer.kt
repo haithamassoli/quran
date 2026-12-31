@@ -38,7 +38,7 @@ internal class ClipTransfer(
     private var audio: ArrivingAudio? = null
     private var offered = false
 
-    /** What the host calls this version of the file, to ask for the rest of no other. */
+    /** What the host calls the version of the file that [audio] holds the start of, to ask for the rest of no other. */
     private var version: String? = null
 
     /** When the last new byte came. */
@@ -87,7 +87,7 @@ internal class ClipTransfer(
         val length = response.contentLength()
         return when {
             status == HttpStatusCode.PartialContent && isRest(response) -> {
-                take(response, checkNotNull(audio), arrived())
+                take(response, checkNotNull(audio), arrived(), version)
             }
 
             status == HttpStatusCode.PartialContent || status == HttpStatusCode.RequestedRangeNotSatisfiable -> {
@@ -111,8 +111,7 @@ internal class ClipTransfer(
 
             else -> {
                 val file = audio ?: ArrivingAudio(length!!.toInt()).also { audio = it }
-                version = versionOf(response)
-                take(response, file, 0)
+                take(response, file, 0, versionOf(response))
             }
         }
     }
@@ -124,11 +123,12 @@ internal class ClipTransfer(
         return bytes
     }
 
-    /** Adds what [response] holds from [start] on to [file]. */
+    /** Adds what [response], which is of the version [sent], holds from [start] on to [file]. */
     private suspend fun take(
         response: HttpResponse,
         file: ArrivingAudio,
         start: Int,
+        sent: String?,
     ): ByteArray {
         val channel = response.bodyAsChannel()
         val buffer = ByteArray(BUFFER)
@@ -140,7 +140,11 @@ internal class ClipTransfer(
             // The host has put another file in its place: the two are never spliced.
             if (!file.put(position, buffer, count)) refuse("The audio file changed")
             position += count
-            if (arrived() > before) progress = clock.markNow()
+            if (arrived() > before) {
+                progress = clock.markNow()
+                // Not sooner: an answer that begins again may be another file, and be cut before that shows.
+                version = sent
+            }
             if (!offered && arrived() >= HEAD) offer(file)
         }
         if (!file.whole) cut("Incomplete audio response")
