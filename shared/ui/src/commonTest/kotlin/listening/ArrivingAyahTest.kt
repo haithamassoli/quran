@@ -3,6 +3,7 @@ package com.haithamassoli.aywabayan.ui.listening
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.listening.ListeningRepeat
 import com.haithamassoli.aywabayan.core.listening.RepeatScope
+import com.haithamassoli.aywabayan.core.practice.Reciters
 import com.haithamassoli.aywabayan.data.listening.ArrivingAudio
 import com.haithamassoli.aywabayan.data.listening.RecitationClip
 import kotlinx.coroutines.CompletableDeferred
@@ -105,6 +106,79 @@ class ArrivingAyahTest {
             assertEquals(RecitationClip("husary/2:282"), player.stretch)
             assertFalse(controller.state.value.loading)
             assertTrue(controller.state.value.playing)
+        }
+
+    @Test
+    fun aPlayerThatNeverSaysWhetherItBeganGetsTheFile() =
+        runTest {
+            arriving()
+            player.starts = false
+            val controller = controller()
+            controller.playFrom(AyahKey(2, 282))
+            runCurrent()
+            player.starts = true
+            library.arrival.complete(Unit)
+            runCurrent()
+            assertEquals(RecitationClip("husary/2:282"), player.stretch)
+            assertFalse(controller.state.value.loading)
+        }
+
+    @Test
+    fun anAyahLeftWhileItArrivesIsNotHeardOfAgain() =
+        runTest {
+            val ways =
+                listOf<ListeningController.() -> Unit>(
+                    { nextAyah() },
+                    { selectReciter(Reciters.require("alafasy")) },
+                    { close() },
+                    // Before it is heard, a pause is a stop.
+                    { pause() },
+                )
+            for ((way, leave) in ways.withIndex()) {
+                arriving()
+                library.arrival = CompletableDeferred()
+                player.starts = false
+                val controller = controller()
+                controller.playFrom(AyahKey(2, 282))
+                runCurrent()
+                val fetched = library.fetched.size
+                val (end, error) = player.end to player.error
+                controller.leave()
+                runCurrent()
+                val state = controller.state.value
+                val begun = player.speeds.size
+                end()
+                error(null)
+                runCurrent()
+                assertEquals(state, controller.state.value, "way $way")
+                assertEquals(begun, player.speeds.size, "way $way")
+                // Its file, should it still come, starts nothing where the voice is to be silent.
+                library.arrival.complete(Unit)
+                runCurrent()
+                assertEquals(state.playing, controller.state.value.playing, "way $way")
+                if (!state.playing) assertEquals(fetched, library.fetched.size, "way $way")
+                if (!state.playing) assertEquals(begun, player.speeds.size, "way $way")
+                controller.close()
+            }
+        }
+
+    @Test
+    fun anAyahPausedWhileItArrivesGoesOnFromThere() =
+        runTest {
+            val audio = arriving()
+            val controller = controller()
+            controller.playFrom(AyahKey(2, 282))
+            runCurrent()
+            controller.pause()
+            audio.put(0, ByteArray(ARRIVING), ARRIVING)
+            library.arrival.complete(Unit)
+            runCurrent()
+            assertFalse(controller.state.value.playing)
+            controller.play()
+            runCurrent()
+            assertEquals(1, player.resumes)
+            assertEquals(1, player.speeds.size)
+            assertEquals(listOf("husary/2:282", "husary/2:283"), library.fetched)
         }
 
     @Test

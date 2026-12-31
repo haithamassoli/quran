@@ -17,7 +17,6 @@ import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.listening.ListeningLibrary
 import com.haithamassoli.aywabayan.data.listening.ListeningPreferences
 import com.haithamassoli.aywabayan.data.listening.RecitationClip
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -611,8 +610,8 @@ internal class ListeningController(
     }
 
     /**
-     * Plays what [find] returns, or already what it says is arriving. That is only a head start: a player that cannot
-     * begin with it plays the file once it is here.
+     * Plays what [find] returns, or already what it says is arriving. That is only a head start: when it is not heard by
+     * the time the file is here, the player gets the file, as if nothing had been tried.
      */
     private fun load(
         token: Int,
@@ -625,40 +624,28 @@ internal class ListeningController(
                 val name = artist()
                 if (token != generation) return@launch
                 player.prepare(title(key), name, key.surah)
-                var early: CompletableDeferred<Boolean>? = null
+                var isHeard = false
                 val clip =
                     attempt {
                         find { arriving ->
                             if (token != generation) return@find
-                            val heard = CompletableDeferred<Boolean>().also { early = it }
-                            begin(token, arriving, heard) { player.prepare(title(key), name, key.surah) }
+                            begin(token, arriving, onStarted = { isHeard = true }) {
+                                // No failure yet: the file may still come.
+                                if (isHeard) fail(arriving.failure()) else player.prepare(title(key), name, key.surah)
+                            }
                         }
                     }
-                if (token != generation) return@launch
-                val isHeard = early?.await() ?: false
-                when {
-                    token != generation || isHeard -> {}
-
-                    clip == null -> {
-                        fail(PlaybackFailure.CONNECTION)
-                    }
-
-                    else -> {
-                        begin(token, clip)
-                    }
-                }
+                if (token != generation || isHeard) return@launch
+                if (clip == null) fail(PlaybackFailure.CONNECTION) else begin(token, clip)
             }
     }
 
-    /**
-     * Gives [clip] to the player. For one that is still arriving, [early] is told whether it is heard; [onRefused] is
-     * called when the player cannot begin with it, which is no failure yet.
-     */
+    /** Gives [clip] to the player. [onBroken] is called when it does not play, for no reason the player knows of. */
     private fun begin(
         token: Int,
         clip: RecitationClip,
-        early: CompletableDeferred<Boolean>? = null,
-        onRefused: () -> Unit = {},
+        onStarted: () -> Unit = {},
+        onBroken: () -> Unit = { fail(clip.failure()) },
     ) {
         player.speed = current.speed.toRate()
         heard = clip
@@ -666,16 +653,18 @@ internal class ListeningController(
             clip,
             onStarted = {
                 if (generation == token) {
-                    early?.complete(true)
+                    onStarted()
                     started()
                 }
             },
             onEnded = { if (generation == token) ended(token) },
             onError = {
                 if (generation == token) {
-                    val refused = it == null && early?.isActive == true
-                    if (refused) onRefused() else fail(it ?: clip.failure())
-                    early?.complete(false)
+                    if (it == null) {
+                        onBroken()
+                    } else {
+                        fail(it)
+                    }
                 }
             },
         )
