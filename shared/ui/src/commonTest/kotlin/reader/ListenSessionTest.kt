@@ -1,5 +1,7 @@
 package com.haithamassoli.aywabayan.ui.reader
 
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.practice.Reciters
 import com.haithamassoli.aywabayan.ui.listening.ListeningController
@@ -10,6 +12,7 @@ import com.haithamassoli.aywabayan.ui.study.panel.PlaybackState
 import com.haithamassoli.aywabayan.ui.testing.FakeWordAudioPlayer
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -106,6 +109,24 @@ class ListenSessionTest {
             session.paused = true
             session.turn(forward = true)
             assertTrue(session.paused)
+        }
+
+    /** The ring is drawn for as long as it steps, and it steps no more once paused: only a state it read empties it. */
+    @Test
+    fun aPauseTellsWhoeverReadHowMuchWasHeardThatItIsNothing() =
+        runTest {
+            val session = ListenSession(options)
+            val clip = FakeWordAudioPlayer().apply { state.value = PlaybackState.PLAYING }
+            backgroundScope.launch { session.play({ clip }, library::stream) }
+            runCurrent()
+            clip.progress = 0.4f
+            val shown = mutableListOf<Float>()
+            backgroundScope.launch { snapshotFlow { session.progress }.toList(shown) }
+            runCurrent()
+            session.paused = true
+            Snapshot.sendApplyNotifications()
+            runCurrent()
+            assertEquals(listOf(0.4f, 0f), shown)
         }
 
     /** The «استمع» shortcut and the buttons of the headphones start the recitation of the reader at any time. */

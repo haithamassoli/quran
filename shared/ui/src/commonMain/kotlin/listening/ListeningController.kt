@@ -44,6 +44,7 @@ internal class ListeningController(
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
     private val timeSource: TimeSource = TimeSource.Monotonic,
     createPlayer: (RemoteControls) -> PlatformPlayer = ::createPlatformPlayer,
+    inBackgroundTime: suspend (suspend () -> Boolean) -> Boolean = ::inBackgroundTime,
     private val artistName: suspend (String) -> String = { Reciters.require(it).name },
 ) : RemoteControls {
     private val player by lazy { createPlayer(this) }
@@ -54,7 +55,7 @@ internal class ListeningController(
         set(value) {
             mutable.value = value
         }
-    private val store = ListeningStore(library, scope, mutable)
+    private val store = ListeningStore(library, scope, mutable, inBackgroundTime)
     private val positions = mutableMapOf<Int, Int>()
     private var deadline: TimeMark? = null
     private var loading: Job? = null

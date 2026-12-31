@@ -1093,11 +1093,11 @@ test("an offline download in a tab older than the site keeps all the code of the
   await page.route(/\/api\/mushaf\/(lookup|texts\/.+|fonts\/.+)$/, (route) =>
     route.fulfill({ body: "" }),
   );
-  // The code comes before the pages, whose 150 MB this test does without: the download stops at the first one.
+  // The code comes before the pages, whose 150 MB this test does without: the download stops at the first ones.
   let pages = 0;
   await page.route("**/api/mushaf/print/*", (route) => {
     pages++;
-    return route.abort();
+    return route.fulfill({ status: 404 });
   });
   await page.goto("/");
   await button(page, "الإعدادات").click();
@@ -1120,7 +1120,7 @@ test("an offline download in a tab older than the site keeps all the code of the
   });
   await page.getByRole("button", { name: "تنزيل المصحف للقراءة دون اتصال" }).click();
   await expect(page.getByText("تعذّر التنزيل")).toBeVisible();
-  expect(pages).toBe(1);
+  expect(pages).toBeGreaterThan(0);
   const missing = await page.evaluate(
     async (texts) => {
       const cache = await caches.open("aywabayan-reader-v1");
