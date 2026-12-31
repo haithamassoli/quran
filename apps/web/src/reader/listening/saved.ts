@@ -6,10 +6,12 @@ import {
   downloadedReciters,
   downloadSurah,
   removeAudio,
+  removeEmptied,
   removeSurahAudio,
   savedAyahs,
   storageRoom,
   sweepUnfinished,
+  unfinishedBytes,
 } from "./audio";
 import { listReciters, recitedSurahs, totalAyahs } from "./reciters";
 
@@ -312,11 +314,14 @@ async function write(reader: string, bytes: number, catalog: Catalog) {
       if (surah === undefined) break;
       // The whole is measured once: its size is an estimate, which grows wrong as the long surahs come first.
       if (!whole || !roomForAll) {
-        const needed = bytesOf(reader, whole ? queue : [surah], bytes, catalog);
+        const wanted = whole ? queue : [surah];
+        const needed = await bytesOf(reader, wanted, bytes, catalog);
         let room = await storageRoom();
-        if (room !== undefined && room < needed) {
-          // What broke off elsewhere and was left goes first.
-          await sweepUnfinished(true).catch(() => {});
+        // What broke off elsewhere and was left goes first, then what waits in a queue. The pieces of [wanted] stay:
+        // deleting them would bring no more room than fetching them again takes.
+        for (const spared of [queues(), new Map([[reader, wanted]])]) {
+          if (room === undefined || room >= needed) break;
+          await sweepUnfinished(spared).catch(() => {});
           room = await storageRoom();
         }
         signal.throwIfAborted();
@@ -375,15 +380,23 @@ function unfinished(reader: string) {
   ]);
 }
 
-/** What [surahs] still need, as their share of the ayahs of the reciter's whole recitation of [bytes]. */
-function bytesOf(reader: string, surahs: readonly number[], bytes: number, catalog: Catalog) {
-  const job = current(reader);
-  const missing = surahs.reduce(
-    (sum, surah) =>
-      sum + Math.max(0, (catalog.surahs[surah - 1]?.count ?? 0) - (job.saved.get(surah) ?? 0)),
-    0,
-  );
-  return (bytes * missing) / totalAyahs(reader, catalog);
+/** The surahs that each reciter's download still waits for. */
+const queues = () =>
+  new Map(Object.entries(jobs.snapshot()).map(([reader, { queue }]) => [reader, queue]));
+
+/**
+ * What [surahs] still need, as their share of the ayahs of the reciter's whole recitation of [bytes], less what is kept
+ * of one that broke off.
+ */
+async function bytesOf(reader: string, surahs: readonly number[], bytes: number, catalog: Catalog) {
+  // Without this count the whole surah is asked for, as if nothing of it were there.
+  const kept = await unfinishedBytes(reader, surahs).catch(() => undefined);
+  const { saved } = current(reader);
+  const ayah = bytes / totalAyahs(reader, catalog);
+  return surahs.reduce((sum, surah) => {
+    const missing = (catalog.surahs[surah - 1]?.count ?? 0) - (saved.get(surah) ?? 0);
+    return sum + Math.max(0, missing * ayah - (kept?.get(surah) ?? 0));
+  }, 0);
 }
 
 /** Stops the reciter's download, whatever was asked for. The ayahs it finished stay. */
@@ -472,7 +485,7 @@ export async function removeSurah(reader: string, catalog: Catalog, surah: numbe
         }
       }
       // An empty cache would still count as a download (`hasDownload`). A writer started now waits for this.
-      if (!left.size && !isRunning(current(reader))) await removeAudio(reader);
+      if (!left.size && !isRunning(current(reader))) await removeEmptied(reader);
     } catch {
       change(reader, { removalFailed: true });
     }

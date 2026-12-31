@@ -10,7 +10,7 @@ import { fetchUntilStall } from "@/lib/stall";
 import type { Catalog } from "../types";
 import { findReciter, recitedSurahs } from "./reciters";
 import { surahFileRequest, timingRequest } from "./sources";
-import { downloadInPieces, removePieces, sweepPieces } from "./surah-pieces";
+import { downloadInPieces, removePieces, sizesOfPieces, sweepPieces } from "./surah-pieces";
 import { parseTiming } from "./timing";
 
 /*
@@ -206,6 +206,12 @@ export function removeAudio(reader: string) {
   return caches.delete(library(reader));
 }
 
+/** Deletes the cache that is left when the last download of [reader] is deleted, unless a surah that broke off waits in it. */
+export async function removeEmptied(reader: string) {
+  if (!(await caches.has(library(reader)))) return;
+  if (!(await sizesOfPieces(await caches.open(library(reader)))).size) await removeAudio(reader);
+}
+
 /** Deletes one surah. The timings of a surah file stay: streaming needs them too. */
 export async function removeSurahAudio(reader: string, surah: number, count: number) {
   const cache = await caches.open(library(reader));
@@ -217,15 +223,28 @@ export async function removeSurahAudio(reader: string, surah: number, count: num
   if (reciterKind(reader) === "surah") await removePieces(cache, urls[0] ?? "");
 }
 
+/** How many bytes of [surahs] are on the device in pieces, for each that has any. */
+export async function unfinishedBytes(reader: string, surahs: readonly number[]) {
+  const bytes = new Map<number, number>();
+  if (reciterKind(reader) !== "surah" || !(await caches.has(library(reader)))) return bytes;
+  const sizes = await sizesOfPieces(await caches.open(library(reader)));
+  for (const surah of surahs) {
+    const size = sizes.get(surahAudioUrl(reader, surah) ?? "");
+    if (size) bytes.set(surah, size);
+  }
+  return bytes;
+}
+
 /**
- * Deletes what is left of surah files that broke off and that nobody came back for, or with [all] whatever no download
- * is writing now. No list shows it, so no reader could.
+ * Deletes what is left of surah files that broke off and that nobody came back for; with [spared], the surahs of each
+ * reciter that still want it, whatever else no download is writing now. No list shows it, so no reader could.
  */
-export async function sweepUnfinished(all = false) {
+export async function sweepUnfinished(spared?: ReadonlyMap<string, readonly number[]>) {
   for (const reader of await downloadedReciters()) {
     // A recitation deleted meanwhile must not get its cache back.
-    if (reciterKind(reader) === "surah" && (await caches.has(library(reader))))
-      await sweepPieces(await caches.open(library(reader)), all);
+    if (reciterKind(reader) !== "surah" || !(await caches.has(library(reader)))) continue;
+    const urls = spared?.get(reader)?.map((surah) => surahAudioUrl(reader, surah) ?? "");
+    await sweepPieces(await caches.open(library(reader)), spared && new Set(urls));
   }
 }
 

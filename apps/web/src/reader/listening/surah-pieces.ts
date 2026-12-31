@@ -115,7 +115,7 @@ async function inPieces(
         if (response.status !== 200) continue;
       }
       if (!kept) {
-        // Joining needs room for one piece beside the file.
+        // Joining needs room for one piece beside the file, at least.
         if (!version || !total || (room !== undefined && room < total + 2 * pieceSize))
           throw new NoPieces("Not a file to keep in pieces");
         const type = response.headers.get("content-type") ?? "";
@@ -278,7 +278,7 @@ async function findPieces(cache: Cache, url: string): Promise<Kept | undefined> 
   }
 }
 
-/** Writes the pieces as one file. Each is deleted once it is copied: the device never holds the file twice. */
+/** Writes the pieces as one file. */
 async function join(cache: Cache, url: string, { total, type }: Kept, signal: AbortSignal) {
   let at = 0;
   const next = async () => {
@@ -288,31 +288,51 @@ async function join(cache: Cache, url: string, { total, type }: Kept, signal: Ab
     // A piece shorter than it was leads to a place where none begins, so nothing with a hole is ever written.
     if (!piece) throw new Error("A piece is gone");
     const bytes = new Uint8Array(await piece.arrayBuffer());
-    await cache.delete(key);
     at += bytes.length;
-    return bytes;
+    return { key, bytes };
   };
+  const write = (body: BodyInit) => {
+    const headers = { "Content-Type": type, "Content-Length": String(total) };
+    return cache.put(url, new Response(body, { headers }));
+  };
+  // WebKit names a full disk no better than a page that is being closed. That page does not live to the end of this
+  // wait, so it deletes nothing.
+  const stillOpen = () => pause(1_000, signal);
+  // WebKit gathers a stream in memory before it writes, which took up to 270 MB more than the same bytes in one.
   const inOne = async () => {
     const file = new Uint8Array(total);
     while (at < total) {
       const place = at;
-      file.set(await next(), place);
+      file.set((await next()).bytes, place);
     }
-    return file;
+    // The system may end a page that takes this much memory, so the pieces stay until the file is there: the next tap
+    // then only joins them again.
+    try {
+      await write(file);
+    } catch {
+      // Without room for both, the pieces go first.
+      await stillOpen();
+      await removePieces(cache, url);
+      await write(file);
+    }
   };
+  // Elsewhere one piece at a time is in memory, and each is deleted once it is copied: the device never holds the file
+  // twice.
   const inTurn = () =>
-    new ReadableStream<Uint8Array<ArrayBuffer>>({
-      async pull(stream) {
-        if (at === total) stream.close();
-        else stream.enqueue(await next());
-      },
-    });
+    write(
+      new ReadableStream<Uint8Array<ArrayBuffer>>({
+        async pull(stream) {
+          if (at === total) return stream.close();
+          const { key, bytes } = await next();
+          await cache.delete(key);
+          stream.enqueue(bytes);
+        },
+      }),
+    );
   try {
-    // WebKit gathers a stream in memory before it writes, which took up to 270 MB more than the same bytes in one.
-    const body = webKit() ? await inOne() : inTurn();
-    const headers = { "Content-Type": type, "Content-Length": String(total) };
-    await cache.put(url, new Response(body, { headers }));
+    await (webKit() ? inOne() : inTurn());
   } catch (error) {
+    await stillOpen();
     throw new NoPieces("The pieces cannot be joined", { cause: error });
   }
 }
@@ -334,15 +354,31 @@ export async function removePieces(cache: Cache, url: string) {
   await Promise.all(keys.map((key) => cache.delete(key)));
 }
 
-/** Deletes the pieces in [cache] that nobody came back for, or [all] but those of a download under way. */
-export async function sweepPieces(cache: Cache, all = false) {
+/** How many bytes of each file [cache] holds in pieces, by its address. */
+export async function sizesOfPieces(cache: Cache) {
+  const sizes = new Map<string, number>();
   for (const [url, keys] of await listPieces(cache)) {
+    let size = 0;
+    for (const key of keys)
+      size += Number((await cache.match(key))?.headers.get("content-length")) || 0;
+    sizes.set(url, size);
+  }
+  return sizes;
+}
+
+/**
+ * Deletes the pieces in [cache] that nobody came back for; with [spared], all but those of these files and of a download
+ * under way.
+ */
+export async function sweepPieces(cache: Cache, spared?: ReadonlySet<string>) {
+  for (const [url, keys] of await listPieces(cache)) {
+    if (spared?.has(url)) continue;
     await alone(url, async (lock) => {
       if (!lock) return;
       const times = await Promise.all(
         keys.map(async (key) => Number((await cache.match(key))?.headers.get(timeHeader))),
       );
-      if (all || Math.max(...times) < Date.now() - keptFor || (await cache.match(url)))
+      if (spared || Math.max(...times) < Date.now() - keptFor || (await cache.match(url)))
         await removePieces(cache, url);
     });
   }

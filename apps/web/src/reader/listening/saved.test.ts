@@ -23,8 +23,8 @@ const device = vi.hoisted(() => ({
   /** A surah's download the test holds until it settles it; the others arrive at once. */
   arrivals: new Map<number, Promise<void>>(),
   room: undefined as number | undefined,
-  /** The room after what broke off elsewhere is deleted, if that brings any. */
-  roomSwept: undefined as number | undefined,
+  /** What broke off of the first voice's surahs, in bytes. */
+  pieces: new Map<number, number>(),
   /** A stopped download still writes its last clip until this settles. */
   lastClip: undefined as Promise<void> | undefined,
   /** The recitations whose cache was deleted. */
@@ -55,8 +55,16 @@ vi.mock("./audio", () => ({
     progress({ ayahs: count, fraction: 1 });
   },
   downloadedReciters: async () => [],
-  sweepUnfinished: async () => {
-    device.room = device.roomSwept ?? device.room;
+  sweepUnfinished: async (spared: ReadonlyMap<string, readonly number[]>) => {
+    for (const [surah, bytes] of device.pieces) {
+      if (spared.get("first")?.includes(surah)) continue;
+      device.pieces.delete(surah);
+      if (device.room !== undefined) device.room += bytes;
+    }
+  },
+  unfinishedBytes: async (reader: string) => new Map(reader === "first" ? device.pieces : []),
+  removeEmptied: async (reader: string) => {
+    if (!device.pieces.size) device.removed.push(reader);
   },
   // A removal that never ends here: what a stale recount must not overwrite.
   removeAudio: (reader: string) => {
@@ -115,7 +123,7 @@ beforeEach(() => {
   device.started.length = 0;
   device.arrivals.clear();
   device.room = undefined;
-  device.roomSwept = undefined;
+  device.pieces.clear();
   device.stuck = false;
   device.lastClip = undefined;
   device.removed.length = 0;
@@ -410,14 +418,58 @@ describe("saved recitations", () => {
     expect(device.started).toEqual([2]);
   });
 
-  it("takes the room of what broke off before it says that the device is full", async () => {
-    const { save, useTransfers } = await import("./saved");
-    device.room = 50;
-    device.roomSwept = 100;
-    device.readerReady = true;
-    void save("first", 100, several);
+  it("goes on with a surah that broke off where only its rest has room", async () => {
+    const { saveSurah } = await import("./saved");
+    // The surah is 40 of the 100 bytes, and 30 of them are there.
+    device.pieces.set(2, 30);
+    device.room = 10;
+    void saveSurah("first", 100, several, 2);
     await settle();
-    expect(device.started).toEqual([1, 2, 3]);
-    expect(useTransfers(several).first?.stage).not.toBe("full");
+    expect(device.started).toEqual([2]);
+    expect(device.pieces).toEqual(new Map([[2, 30]]));
+  });
+
+  it("takes the room of what broke off elsewhere, last of what waits in the queue", async () => {
+    const { cancel, saveSurah, useTransfers } = await import("./saved");
+    device.pieces.set(1, 10).set(2, 10).set(3, 10);
+    device.room = 20;
+    arrival(2);
+    void saveSurah("first", 100, several, 2);
+    void saveSurah("first", 100, several, 3);
+    await settle();
+    // The first surah was enough.
+    expect(device.started).toEqual([2]);
+    expect([...device.pieces.keys()]).toEqual([2, 3]);
+
+    void cancel("first", several);
+    await settle();
+    device.room = 20;
+    void saveSurah("first", 100, several, 2);
+    void saveSurah("first", 100, several, 3);
+    await settle();
+    expect(device.started).toEqual([2, 2]);
+    expect([...device.pieces.keys()]).toEqual([2]);
+
+    void cancel("first", several);
+    await settle();
+    device.room = 20;
+    void saveSurah("first", 100, several, 2);
+    await settle();
+    // Its own pieces would bring only the room that they take again.
+    expect(useTransfers(several).first).toMatchObject({ stage: "full", needed: 30, room: 20 });
+    expect([...device.pieces.keys()]).toEqual([2]);
+  });
+
+  it("keeps a surah that broke off when the last finished one is deleted", async () => {
+    const { removeSurah, saveSurah } = await import("./saved");
+    device.readerReady = true;
+    void saveSurah("first", 100, several, 1);
+    await settle();
+    device.waits.get("0")?.resolve();
+    await settle();
+    device.pieces.set(2, 30);
+    await removeSurah("first", several, 1);
+    expect(device.kept.size).toBe(0);
+    expect(device.removed).toEqual([]);
   });
 });

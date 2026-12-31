@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { surahAudioUrl } from "@/lib/quran";
-import { removeSurahAudio, savedSurahFile, sweepUnfinished } from "./audio";
+import {
+  removeEmptied,
+  removeSurahAudio,
+  savedSurahFile,
+  sweepUnfinished,
+  unfinishedBytes,
+} from "./audio";
 import { downloadInPieces } from "./surah-pieces";
 
 const mb = 1024 * 1024;
@@ -159,8 +165,6 @@ describe("a surah file in pieces", () => {
     expect((await savedSurahFile(reader, 2))?.type).toBe("audio/mpeg");
     expect(device.pieces()).toEqual([]);
     expect(steps).toEqual([...steps].sort((a, b) => a - b));
-    // The pieces are gone before the file is there: it is never on the device twice.
-    expect(device.most).toBeLessThanOrEqual(content.length);
   });
 
   it("goes on with the next tap or visit after the connection stayed away", async () => {
@@ -270,6 +274,44 @@ describe("a surah file in pieces", () => {
     expect(device.most).toBe(0);
   });
 
+  it("keeps the pieces until the file is written, and then only joins them again", async () => {
+    // The system ends the page for its memory: the writing of the file never comes to an end.
+    const put = device.put;
+    let writing = false;
+    device.put = (url, response) => {
+      if (url.includes("?from=")) return put(url, response);
+      writing = true;
+      return new Promise(() => {});
+    };
+    void downloadInPieces(
+      device as unknown as Cache,
+      file,
+      file,
+      undefined,
+      new AbortController().signal,
+      () => {},
+    );
+    while (!writing) await vi.advanceTimersByTimeAsync(500);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(device.size()).toBe(content.length);
+
+    device.put = put;
+    locks.clear();
+    asked = [];
+    expect(await tap()).toBe(true);
+    expect(asked).toEqual([]);
+    expect(await holds(content)).toBe(true);
+    expect(device.pieces()).toEqual([]);
+  });
+
+  it("deletes the pieces first where the device has no room for them and the file", async () => {
+    device.limit = 15 * mb;
+    expect(await tap()).toBe(true);
+    expect(asked).toEqual(["whole"]);
+    expect(await holds(content)).toBe(true);
+    expect(device.pieces()).toEqual([]);
+  });
+
   it("is written by one tab at a time", async () => {
     answers = [{ cut: 6 * mb }];
     const [first, second] = await Promise.all([tap(), tap()]);
@@ -305,11 +347,34 @@ describe("a surah file in pieces", () => {
     expect(device.pieces()).toEqual([]);
   });
 
+  it("counts towards its surah, and is spared by a sweep for one that is still wanted", async () => {
+    answers = [{ cut: 6 * mb }, ...Array.from({ length: 20 }, () => ({ down: true }))];
+    await expect(tap()).rejects.toThrow();
+    expect(await unfinishedBytes(reader, [1, 2])).toEqual(new Map([[2, 6 * mb]]));
+    await sweepUnfinished(new Map([[reader, [2]]]));
+    expect(await unfinishedBytes(reader, [2])).toEqual(new Map([[2, 6 * mb]]));
+    await sweepUnfinished(new Map([[reader, [1]]]));
+    expect(device.pieces()).toEqual([]);
+  });
+
+  it("stays when the last finished surah of its reciter is deleted", async () => {
+    const deleted: string[] = [];
+    vi.stubGlobal("caches", { ...caches, delete: async (name: string) => deleted.push(name) });
+    answers = [{ cut: 6 * mb }, ...Array.from({ length: 20 }, () => ({ down: true }))];
+    await expect(tap()).rejects.toThrow();
+    await removeSurahAudio(reader, 1, 7);
+    await removeEmptied(reader);
+    expect(deleted).toEqual([]);
+    await removeSurahAudio(reader, 2, 286);
+    await removeEmptied(reader);
+    expect(deleted).toEqual([`aywabayan-audio-v1-${reader}`]);
+  });
+
   it("is kept from a sweep while its download runs", async () => {
     let swept: Promise<void> | undefined;
     const running = tap({
       progress: (fraction) => {
-        if (fraction > 0.6) swept ??= sweepUnfinished(true);
+        if (fraction > 0.6) swept ??= sweepUnfinished(new Map());
       },
     });
     expect(await running).toBe(true);
@@ -334,5 +399,7 @@ describe("a browser that goes on by itself", () => {
     expect(await tap({ request: relay })).toBe(true);
     expect(asked).toEqual(["bytes=0-", `bytes=${3 * mb}-`]);
     expect(await holds(content)).toBe(true);
+    // Each piece is gone before the file is there: it is never on the device twice.
+    expect(device.most).toBeLessThanOrEqual(content.length);
   });
 });
