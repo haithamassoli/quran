@@ -221,6 +221,32 @@ test("a file that the reader opens without is not asked for on and on", async ({
   expect(asked).toBe(before);
 });
 
+test("a visit asks at once when the browser says that the connection is back", async ({ page }) => {
+  await reader(page);
+  await page.clock.install();
+  let asked = 0;
+  let gone = true;
+  await page.route(`**${await fileOf(page, "/surah/1", "js")}`, (route) => {
+    asked++;
+    return gone ? route.abort("internetdisconnected") : route.continue();
+  });
+  await page.goto("/surah/1");
+  // After some questions the pauses are long, and with the clock standing still the next one never ends.
+  for (let half = 0; half < 4; half++) {
+    await page.clock.runFor(30_000);
+    await goOn(page);
+  }
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
+  await goOn(page);
+  const before = asked;
+  expect(before).toBeGreaterThan(2);
+  gone = false;
+  await page.evaluate(() => dispatchEvent(new Event("online")));
+  await expect.poll(() => asked).toBeGreaterThan(before);
+  await page.clock.resume();
+  await expect(page.locator("[data-page='1']")).toBeVisible();
+});
+
 test("a file that something blocks is not asked for all day", async ({ page }) => {
   await reader(page);
   await page.clock.install();

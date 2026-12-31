@@ -28,7 +28,9 @@
  * Only a file that failed sets it off, never time, so that no connection is too slow for it. It stops after [RELOADS]
  * reloads in a row that did not bring the reader, as when a file is missing for good. Where the storage that counts
  * them is blocked there is none. The pauses between two questions grow by a second each, and the last is the [TRIES]th:
- * after about seven minutes the page stays as it is, so a file that something blocks is not asked for all day.
+ * after about seven minutes the page stays as it is, so a file that something blocks is not asked for all day. When the
+ * browser says that the connection is back, it asks at once and counts from the start: the pause may be a long one by
+ * then. Not every loss is announced that way, so the pauses go on without it.
  *
  * An async module in the <head>, as the one in boot.tsx. Chrome runs it at once; Safari and Firefox only when the
  * stylesheets above it have come or failed, and what failed until then it has not heard. A connection that dropped
@@ -65,7 +67,11 @@ const script = () => `(function(){
 var w,r;
 function ask(u,f,n){
 if(n>${TRIES}||f===again&&(window.__readerRuns||document.readyState!=="loading"&&!here()))return;
-fetch(u,{cache:"reload"}).then(function(a){if(a.status===429||a.status>=500)throw 0;f(a)}).catch(function(){setTimeout(ask,1e3*n,u,f,n+1)})}
+fetch(u,{cache:"reload"}).then(function(a){if(a.status===429||a.status>=500)throw 0;f(a)}).catch(function(){
+var t=setTimeout(go,1e3*n,n+1);
+function go(m){clearTimeout(t);removeEventListener("online",on);ask(u,f,m)}
+function on(){go(1)}
+addEventListener("online",on)})}
 function sheet(l){ask(l.href,function(r){if(r.ok){var c=l.cloneNode();c.again=1;l.replaceWith(c)}},1)}
 function here(){return r=r||document.querySelector(".reader")}
 function page(u){here();if(!w){w=1;ask(u,again,1)}}
