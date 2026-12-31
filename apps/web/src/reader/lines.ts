@@ -11,7 +11,7 @@ import { within } from "./prepare";
 import { rested } from "./rested";
 import { loadText } from "./study/page-text";
 
-// How long a turn waits for the images. The page then opens without them, and says itself that they are missing.
+// How long a turn waits for the images. The page then opens without them, and shows once they have come.
 const TURN_WAIT_MS = 2500;
 
 /** Page [number] with its line images decoded. A reader who has [left] meanwhile no longer needs them. */
@@ -26,8 +26,8 @@ export async function loadLines(number: number, left?: AbortSignal, priority?: R
 let turning = 0;
 
 /**
- * Page [number] for the reader to turn to, with its line images if they come in time: the page asks for those that failed
- * again, and offers to retry (practice/index.tsx). Once the turn is not [wanted] any more they are not asked for.
+ * Page [number] for the reader to turn to, with its line images if they come in time. Where they failed the page asks for
+ * them again, then offers to retry (practice/index.tsx). Once the turn is not [wanted] any more they are not asked for.
  */
 export async function loadTurn(number: number, wanted = () => true) {
   turning++;
