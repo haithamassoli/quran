@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { formatNumber } from "@/lib/format";
 import { currentServiceWorker } from "@/lib/service-worker";
 import { offlineCache as cacheName, clearIndex } from "./data";
+import { lastingFetch } from "./lasting";
 import { frameFiles, paintedStyles } from "./ornaments";
 import { cacheName as keptCache } from "./qcf";
 import type { SettingId } from "./settings-catalog";
@@ -11,7 +12,9 @@ import { similarParts, similarUrl } from "./similar/parts";
 import { createStore } from "./store";
 
 const path = "/api/mushaf/";
-type State = "idle" | "installed" | "failed" | number;
+/** [lost]: it waits for the connection to come back. */
+type Running = { percent: number; lost: boolean };
+type State = "idle" | "installed" | "failed" | Running;
 /** Its name in settings-catalog.ts, for the search of Settings to lead to it in every state. */
 const setting: SettingId = "OFFLINE";
 const { subscribe, snapshot, update } = createStore<State>("idle");
@@ -26,6 +29,17 @@ let controller: AbortController | undefined;
  */
 const shellVersion = "16";
 const shellMark = "X-Aywabayan-Shell";
+
+const pageCount = 604;
+/** How often the last step is tried, which has the current worker installed and keeps the data. */
+const finishAtMost = 5;
+/**
+ * How many pages are asked for at a time. The server takes most of a second to put one together from its fifteen line
+ * images, far longer than the page then needs to arrive: one after another, the download was mostly waiting. More at a
+ * time brings ever less, and each is fifteen requests to the host of the images, which refuses whoever asks for hundreds
+ * a second. After each refusal it is one less.
+ */
+const pagesAtOnce = 4;
 
 /** What the reader asks the server for beside its pages and its code. */
 const data = [
@@ -45,6 +59,7 @@ const data = [
   ...paintedStyles.flatMap((style) =>
     Object.keys(frameFiles).map((file) => `${path}frames/${style}/${file}`),
   ),
+  // Not the answers for each page (api/mushaf/similar): the whole table and the ayahs say the same (practice/similar.tsx).
   ...similarParts.map(similarUrl),
 ];
 
@@ -56,18 +71,23 @@ let asked = false;
 /** Saved recitations waiting for this installation, which the last of them to be cancelled stops. */
 let waiting = 0;
 function install() {
-  installation ??= installReader().finally(() => {
-    installation = undefined;
-    asked = false;
-  });
+  installation ??= startInstallation()
+    .catch((): State => "failed")
+    .then((end) => {
+      // Before the row shows how it ended, where the next tap may start another.
+      installation = undefined;
+      controller = undefined;
+      asked = false;
+      update(end);
+    });
   return installation;
 }
 
+const findShell = () => caches.match("/", { cacheName, ignoreVary: true });
+const isCurrent = (shell?: Response) => shell?.headers.get(shellMark) === shellVersion;
+
 /** Whether the reader opens offline, in this version's shell. */
-async function shellReady() {
-  const saved = await caches.match("/", { cacheName, ignoreVary: true });
-  return saved?.headers.get(shellMark) === shellVersion;
-}
+const shellReady = async () => isCurrent(await findShell());
 
 // A saved recitation must also be reachable on a fresh offline launch. Share the reader's
 // installation and cancellation controls instead of starting a second pack download.
@@ -102,87 +122,184 @@ export async function ensureOfflineReader(signal: AbortSignal) {
 /** Calls [listener] each time the reader download is finished, removed or failed. */
 export function watchOfflineReader(listener: () => void) {
   return subscribe(() => {
-    if (typeof snapshot() !== "number") listener();
+    if (typeof snapshot() !== "object") listener();
   });
 }
 
-async function installReader() {
+/** Tells the row how far the running download is. It never goes back, whatever is counted anew. */
+function report(now: Partial<Running>) {
+  const before = snapshot();
+  if (typeof before !== "object") return;
+  const percent = Math.max(before.percent, now.percent ?? 0);
+  const lost = now.lost ?? before.lost;
+  if (percent !== before.percent || lost !== before.lost) update({ percent, lost });
+}
+const percentOf = (pages: number) => Math.floor((pages * 100) / pageCount);
+
+/** How many pages of the mushaf the device keeps by now. */
+async function countPages(cache: Cache) {
+  const kept = await cache.keys();
+  return kept.filter(({ url }) => /\/api\/mushaf\/page\/\d+$/.test(url)).length;
+}
+
+/** Held by every tab that writes the files, all at the same time: whoever gets it alone may delete them. */
+const lockName = "aywabayan-reader";
+
+/** Installs the reader, and answers how that ended. */
+async function startInstallation(): Promise<State> {
   const current = new AbortController();
   controller = current;
+  update({ percent: 0, lost: false });
+  const { locks } = navigator;
+  const work = () => installReader(current);
+  const end = await (locks ? locks.request(lockName, { mode: "shared" }, work) : work());
+  if (end !== "cancelled") return end;
+  // A cancelled first download leaves nothing behind, unless another tab is at it, or has just finished it: the files
+  // are its as well. A cancelled upgrade keeps the older shell, which is still in its place (the new one is written
+  // last) and opens the reader offline with its pages and its worker; only «إزالة» deletes them. The pages and chunks
+  // already added are the ones the next «تنزيل» skips.
+  const clear = async (alone: boolean): Promise<State> => {
+    // A lookup that fails counts as a shell kept: nothing is deleted that it cannot see.
+    const shell = await findShell().catch(() => null);
+    if (alone && shell === undefined) return remove();
+    return shell && isCurrent(shell) ? "installed" : "idle";
+  };
+  // Older browsers have no locks.
+  return locks
+    ? locks.request(lockName, { ifAvailable: true }, (lock) => clear(Boolean(lock)))
+    : clear(true);
+}
+
+/** Answers how it ended, and never rejects. */
+async function installReader(
+  current: AbortController,
+): Promise<"installed" | "failed" | "cancelled"> {
   const { signal } = current;
-  update(0);
-  // A shell of any version opens the reader offline: an upgrade over it must leave it working until it succeeds.
-  let previous = false;
+  let failed = false;
+  /** Ends every request at once, for a reason that is not the reader's. */
+  const fail = () => {
+    if (signal.aborted) return;
+    failed = true;
+    current.abort();
+  };
+  let atOnce = pagesAtOnce;
+  const ask = lastingFetch(
+    signal,
+    (lost) => report({ lost }),
+    () => {
+      atOnce = Math.max(1, atOnce - 1);
+    },
+  );
   try {
-    // A lookup that fails counts as a shell kept: a cancel then deletes nothing it cannot see.
-    previous = await caches.match("/", { cacheName, ignoreVary: true }).then(Boolean, () => true);
+    // Another tab has finished it.
+    if (isCurrent(await findShell().catch(() => undefined))) return "installed";
     const cache = await caches.open(cacheName);
-    const shell = await fetch("/", { signal });
-    if (!shell.ok) throw new Error("No reader shell");
+    report({ percent: percentOf(await countPages(cache)) });
+    const shell = await whole("/", ask);
     await Promise.all([
       // Only into the browser's own cache for now: one that is missing fails here, before the pages.
-      ...data.map((url) => whole(url, signal)),
+      ...data.map((url) => whole(url, ask)),
       shell
         .clone()
         .text()
-        .then((page) => keepCode(page, cache, signal)),
+        .then((page) => keepCode(page, cache, ask)),
     ]);
-    for (let n = 1; n <= 604; n++) {
+    await keepPages(cache, ask, () => atOnce, signal, fail);
+    const finish = async () => {
       signal.throwIfAborted();
-      const key = `${path}page/${n}`;
-      if (!(await cache.match(key))) {
-        const response = await fetch(`${path}print/${n}`, { signal, cache: "no-store" });
-        if (!response.ok) throw new Error("Missing page");
-        await cache.put(key, response);
+      // Every visitor has a worker already, but a tab left open may still have an older one, which does not serve all
+      // of the files above: the shell counts as kept only once the current worker is there.
+      await currentServiceWorker(signal);
+      signal.throwIfAborted();
+      // With the shell that reads it, not before: the older one, which an upgrade that fails leaves in place, may expect
+      // another shape of it. For the same reason all of it or none, which only `addAll` promises.
+      await cache.addAll(data.map((url) => new Request(url, { signal, cache: "force-cache" })));
+    };
+    // Neither waits for a lost connection by itself: once the site answers again, both have another try. Not for ever,
+    // since a worker that cannot be installed fails them too.
+    for (let tries = 1; ; tries++) {
+      try {
+        await finish();
+        break;
+      } catch (error) {
+        if (tries >= finishAtMost) throw error;
+        await whole("/sw.js", ask);
       }
-      update(Math.floor((n * 100) / 604));
     }
-    signal.throwIfAborted();
-    // Every visitor has a worker already, but a tab left open may still have an older one, which does not serve all
-    // of the files above: the shell counts as kept only once the current worker is there.
-    await currentServiceWorker(signal);
-    signal.throwIfAborted();
-    // With the shell that reads it, not before: the older one, which an upgrade that fails leaves in place, may expect
-    // another shape of it. For the same reason all of it or none, which only `addAll` promises.
-    await cache.addAll(data.map((url) => new Request(url, { signal, cache: "force-cache" })));
     // Offline, what the reader kept of these as it went (kept-text.ts) is found before the copies above, and is older. A
     // browser that cannot delete it is no reason to stop.
     await caches
       .open(keptCache)
       .then((kept) => Promise.all(similarParts.map((part) => kept.delete(similarUrl(part)))))
       .catch(() => {});
+    // The shell says that all is there. It is looked up anew: a tab that removed the mushaf meanwhile has left [cache]
+    // to nobody.
+    const found = await caches.open(cacheName);
+    if ((await countPages(found)) < pageCount) throw new Error("Missing pages");
+    signal.throwIfAborted();
     const headers = new Headers(shell.headers);
     headers.set(shellMark, shellVersion);
-    await cache.put(
+    await found.put(
       "/",
       new Response(shell.body, { status: shell.status, statusText: shell.statusText, headers }),
     );
-    update("installed");
+    return "installed";
   } catch {
-    const cancelled = signal.aborted;
     // What is still on its way after a failure is not to be kept any more.
-    current.abort();
-    // A cancelled first download leaves nothing behind. A cancelled upgrade keeps the older shell, its pages and its
-    // worker, which the new shell has not replaced yet (it is written last); only «إزالة» deletes them. The pages and
-    // chunks already added are the ones the next «تنزيل» skips.
-    if (!cancelled) update("failed");
-    else if (previous) update("idle");
-    else await remove();
-  } finally {
-    controller = undefined;
+    fail();
+    return failed ? "failed" : "cancelled";
   }
 }
 
+type Ask = ReturnType<typeof lastingFetch>;
+
+/**
+ * Keeps the pages that [cache] lacks, [atOnce] at a time, which may become fewer on the way but not none. The first that
+ * cannot be had or kept ends it.
+ */
+async function keepPages(
+  cache: Cache,
+  ask: Ask,
+  atOnce: () => number,
+  signal: AbortSignal,
+  fail: () => void,
+) {
+  let next = 1;
+  let done = 0;
+  const work = async (_: unknown, lane: number) => {
+    while (lane < atOnce() && next <= pageCount) {
+      signal.throwIfAborted();
+      const n = next++;
+      const key = `${path}page/${n}`;
+      try {
+        if (!(await cache.match(key))) {
+          // After whatever the reader opens meanwhile, and past the browser's own cache: one copy is enough.
+          const response = await ask(`${path}print/${n}`, { cache: "no-store", priority: "low" });
+          if (!response.ok) throw new Error("Missing page");
+          await cache.put(key, response);
+        }
+      } catch (error) {
+        // The others too: one that waits for the connection would go on for minutes.
+        fail();
+        throw error;
+      }
+      report({ percent: percentOf(++done) });
+    }
+  };
+  // All of them are over before anything is deleted: a page kept after that would stay behind.
+  const ends = await Promise.allSettled(Array.from({ length: pagesAtOnce }, work));
+  const failed = ends.find((end) => end.status === "rejected");
+  if (failed) throw failed.reason;
+}
+
 /** The server's whole answer for [url], in memory. */
-async function whole(url: string, signal: AbortSignal) {
+async function whole(url: string, ask: Ask) {
   // The browser may answer with last week's copy (`packHeaders`), which this cache would then keep for good. The hashed
   // files of the code never change.
   const cache = url.startsWith("/api/") ? "no-cache" : "default";
-  const response = await fetch(url, { signal, cache });
+  const response = await ask(url, { cache });
   if (!response.ok) throw new Error(`Missing ${url}`);
-  // Made anew, it answers under the address it is asked for by. Its own has nothing behind the «#», where the worker of
-  // the search is told what to load.
-  return new Response(await response.blob(), response);
+  return response;
 }
 
 /**
@@ -196,14 +313,14 @@ const names = /static\/(chunks\/[\w.~-]+)|\.\.\/(media\/[\w.~-]+)/g;
  * down to the worker of the search in the downloaded tafsirs. The site may have changed since this tab was opened, whose
  * own code is then another: what the server still has of it goes in too, for the tab to go on with until it is closed.
  */
-async function keepCode(shell: string, cache: Cache, signal: AbortSignal) {
+async function keepCode(shell: string, cache: Cache, ask: Ask) {
   const files = new Set<string>();
   const follow = async (text: string, needed: boolean): Promise<void> => {
     const work = Array.from(text.matchAll(names), async ([, chunk, media]) => {
       const file = `/_next/static/${chunk ?? media}`;
       if (files.has(file)) return;
       files.add(file);
-      const response = await whole(file, signal);
+      const response = await whole(file, ask);
       await cache.put(file, response.clone());
       if (/\.(?:js|css)$/.test(file)) await follow(await response.text(), needed);
     });
@@ -214,15 +331,15 @@ async function keepCode(shell: string, cache: Cache, signal: AbortSignal) {
   await follow(document.documentElement.outerHTML, false);
 }
 
-async function remove() {
+async function remove(): Promise<State> {
   try {
     await caches.delete(cacheName);
     clearIndex();
     // The worker stays: it serves the offline page to every visitor, and without this cache it no longer opens the
     // reader offline.
-    update("idle");
+    return "idle";
   } catch {
-    update("failed");
+    return "failed";
   }
 }
 
@@ -248,16 +365,21 @@ export function Offline() {
     );
   }, [supported]);
   if (!supported) return null;
-  if (typeof status === "number")
+  if (typeof status === "object")
     return (
       <div className="flex items-center min-h-14 gap-3" data-setting={setting}>
-        <progress
-          className="accent-primary flex-1 min-w-0"
-          aria-label={t("offline")}
-          value={status}
-          max={100}
-        />
-        {formatNumber(status)}٪
+        <div className="flex-1 min-w-0">
+          <progress
+            className="accent-primary block w-full"
+            aria-label={t("offline")}
+            value={status.percent}
+            max={100}
+          />
+          <small role="status" className="block text-muted-foreground">
+            {status.lost && t("offlineLost")}
+          </small>
+        </div>
+        {formatNumber(status.percent)}٪
         <button type="button" className="pill" onClick={() => controller?.abort()}>
           {t("cancel")}
         </button>
@@ -275,7 +397,7 @@ export function Offline() {
           className="pill text-destructive"
           onClick={() => {
             setConfirm(false);
-            void remove();
+            void remove().then(update);
           }}
         >
           {t("remove")}

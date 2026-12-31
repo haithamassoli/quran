@@ -13,7 +13,7 @@ import { PassageText } from "../annotations/text";
 import { ChoiceGroup } from "../choice-group";
 import { useToday } from "../days";
 import { useBookName } from "../study/choices";
-import { reference, StorageError } from "./common";
+import { MarkList, reference, StorageError } from "./common";
 import type { NavigationProps } from "./library";
 import { type MarkOrder, markGroups, orderWithin } from "./mark-groups";
 import { MarkHeading, MarkOrderMenu } from "./mark-order";
@@ -96,7 +96,8 @@ export function HighlightList({ catalog, openTafsir }: NavigationProps) {
           onChange={setChosen}
         />
       </div>
-      <div
+      <MarkList
+        rows={all.length}
         ref={list}
         className="settles min-h-0 flex-1 overflow-y-auto px-4 pb-4"
         // The top of the list again for another filter or another order.
@@ -123,7 +124,7 @@ export function HighlightList({ catalog, openTafsir }: NavigationProps) {
         ) : (
           <p className="p-5 text-center text-muted-foreground">{t("emptyFilter")}</p>
         )}
-      </div>
+      </MarkList>
     </>
   );
 }
