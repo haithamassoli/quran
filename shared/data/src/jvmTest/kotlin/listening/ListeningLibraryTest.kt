@@ -129,7 +129,7 @@ class ListeningLibraryTest {
                     fetches++
                     val audio = ArrivingAudio(whole.size)
                     audio.put(0, whole, 5)
-                    onArriving(audio)
+                    checkNotNull(onArriving)(audio)
                     if (isCut) throw IOException("Disconnected")
                     whole
                 })
@@ -155,6 +155,20 @@ class ListeningLibraryTest {
             assertEquals(kept, hear())
             assertEquals(2, early.size)
             assertEquals(2, fetches)
+        }
+
+    @Test
+    fun aFetchKnowsThatNobodyHearsItMeanwhile() =
+        inFolder { root ->
+            val heard = mutableListOf<Boolean>()
+            val library =
+                DiskListeningLibrary(settingsIn(root), { root.path }, fetch = { _, onArriving ->
+                    heard += onArriving != null
+                    "ID3".encodeToByteArray()
+                })
+            library.clip("husary", AyahKey(2, 282)) {}
+            library.clip("husary", AyahKey(2, 283))
+            assertEquals(listOf(true, false), heard)
         }
 
     @Test

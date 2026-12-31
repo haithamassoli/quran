@@ -80,6 +80,8 @@ class ArrivingAyahTest {
             runCurrent()
             assertTrue(controller.state.value.loading)
             assertEquals(null, player.stretch)
+            // The library does not wait for a lost connection as long as for a listener.
+            assertFalse(library.isHeard)
             library.arrival.complete(Unit)
             runCurrent()
             assertEquals(RecitationClip("husary/2:282"), player.stretch)

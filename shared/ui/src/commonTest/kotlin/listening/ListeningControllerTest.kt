@@ -678,6 +678,9 @@ internal class TestLibrary : ListeningLibrary {
     var arriving: ArrivingAudio? = null
     var arrival = CompletableDeferred<Unit>()
 
+    /** Whether the last clip asked for could be heard while it arrives. */
+    var isHeard = false
+
     /** Holds a read or a write of the choices, as a slow disk does. */
     var beforeRestore: suspend () -> Unit = {}
     var beforeSave: suspend () -> Unit = {}
@@ -718,13 +721,14 @@ internal class TestLibrary : ListeningLibrary {
     override suspend fun clip(
         reciter: String,
         key: AyahKey,
-        onArriving: suspend (RecitationClip) -> Unit,
+        onArriving: (suspend (RecitationClip) -> Unit)?,
     ): RecitationClip {
         if (unreachable) error("No connection")
         val clip = stream(reciter, key).let { it.copy(source = host + it.source) }
         fetched += clip.source
+        isHeard = onArriving != null
         arriving?.let {
-            onArriving(clip.copy(arriving = it))
+            onArriving?.invoke(clip.copy(arriving = it))
             arrival.await()
         }
         return clip

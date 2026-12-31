@@ -114,12 +114,12 @@ interface ListeningLibrary {
      *
      * A player that need not wait for the whole ayah passes [onArriving]: it is given a file per ayah that has to be
      * fetched as soon as it can be heard. It is called where the caller runs, and the ayah stops arriving when the
-     * caller is cancelled.
+     * caller is cancelled. Without it a lost connection is reported sooner, as nothing is heard meanwhile.
      */
     suspend fun clip(
         reciter: String,
         key: AyahKey,
-        onArriving: suspend (RecitationClip) -> Unit = {},
+        onArriving: (suspend (RecitationClip) -> Unit)? = null,
     ): RecitationClip
 
     /** The ayah without fetching its audio: from the device when it is there, from the network otherwise. */
@@ -138,7 +138,7 @@ interface ListeningLibrary {
 internal class DiskListeningLibrary(
     private val settings: DataStore<Preferences>,
     private val directory: suspend () -> String,
-    fetch: suspend (String, suspend (ArrivingAudio) -> Unit) -> ByteArray = { url, onArriving ->
+    fetch: suspend (String, (suspend (ArrivingAudio) -> Unit)?) -> ByteArray = { url, onArriving ->
         fetchClip(url, onArriving = onArriving)
     },
     fetchTiming: suspend (String) -> String = ::fetchText,
@@ -226,17 +226,17 @@ internal class DiskListeningLibrary(
     override suspend fun clip(
         reciter: String,
         key: AyahKey,
-        onArriving: suspend (RecitationClip) -> Unit,
+        onArriving: (suspend (RecitationClip) -> Unit)?,
     ): RecitationClip {
         val caller = currentCoroutineContext().minusKey(Job)
         return withContext(Dispatchers.IO) {
             when (val audio = Reciters.require(reciter).audio) {
                 is RecitationAudio.PerAyah -> {
-                    val file =
-                        ayahs.clip(reciter, key, pin = false) { path, arriving ->
-                            withContext(caller) { onArriving(RecitationClip(path, arriving = arriving)) }
+                    val hear: (suspend (String, ArrivingAudio) -> Unit)? =
+                        onArriving?.let { tell ->
+                            { path, sound -> withContext(caller) { tell(RecitationClip(path, arriving = sound)) } }
                         }
-                    RecitationClip(file)
+                    RecitationClip(ayahs.clip(reciter, key, pin = false, hear))
                 }
 
                 is RecitationAudio.PerSurah -> {

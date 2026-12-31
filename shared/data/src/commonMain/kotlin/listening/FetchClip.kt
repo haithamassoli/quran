@@ -24,8 +24,8 @@ private const val STALL_MS = 10_000L
 internal suspend fun fetchClip(
     url: String,
     http: HttpClient = audioClient,
-    onArriving: suspend (ArrivingAudio) -> Unit = {},
-): ByteArray = ClipTransfer(http, url, onArriving = onArriving).fetch()
+    onArriving: (suspend (ArrivingAudio) -> Unit)? = null,
+): ByteArray = ClipTransfer(http, url, onArriving).fetch()
 
 internal suspend fun fetchText(url: String): String {
     val response = textClient.get(url)

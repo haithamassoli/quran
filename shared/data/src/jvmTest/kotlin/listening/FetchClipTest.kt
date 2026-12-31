@@ -27,6 +27,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 /** What is left on the disk after a surah that was cut, stopped or refused, and how long a clip may take. */
 class FetchClipTest {
@@ -146,7 +147,7 @@ class FetchClipTest {
                 send(end = 1_000)
                 Thread.sleep(20_000)
             }
-            assertFailsWith<IOException> { ClipTransfer(http, url, patience = Duration.ZERO) {}.fetch() }
+            assertFailsWith<IOException> { ClipTransfer(http, url, {}, patience = Duration.ZERO).fetch() }
             http.close()
         }
 
@@ -165,15 +166,19 @@ class FetchClipTest {
      * Fetches the clip, and keeps in [arriving] what could be heard before it was whole. Its patience and its pauses
      * run on the clock of the test: with one of them on the real one it would ask thousands of times.
      */
-    private suspend fun TestScope.arrive(patience: Duration = 5.seconds): Result<ByteArray> {
+    private suspend fun TestScope.arrive(
+        patience: Duration = 5.seconds,
+        clock: TimeSource = testTimeSource,
+    ): Result<ByteArray> {
         arriving.clear()
         val http = streamingClient(stallMillis = 2_000, retries = 0)
         val result =
             runCatching {
-                ClipTransfer(http, url, patience, testTimeSource) {
+                val hear: suspend (ArrivingAudio) -> Unit = {
                     assertFalse(it.whole)
                     arriving += it
-                }.fetch()
+                }
+                ClipTransfer(http, url, hear, patience, clock).fetch()
             }
         http.close()
         return result
@@ -188,6 +193,47 @@ class FetchClipTest {
             // One sound from its start to its end, and only what was missing is fetched.
             assertContentEquals(audio, arriving.single().run { read(0, length) })
             assertEquals(listOf(null, "bytes=$PART-"), ranges.toList())
+
+            // A line that fell silent is noticed only when the patience is over: a new one is still tried.
+            assertContentEquals(audio, arrive(patience = Duration.ZERO, clock = TimeSource.Monotonic).getOrThrow())
+        }
+
+    @Test
+    fun aClipThatNobodyHearsYetGoesOnAfterAShortCutAndIsGivenUpSooner() =
+        inFolder {
+            val http = streamingClient(stallMillis = 2_000, retries = 0)
+
+            suspend fun wait(onArriving: (suspend (ArrivingAudio) -> Unit)?): Pair<Duration, Result<ByteArray>> {
+                ranges.clear()
+                val start = testTimeSource.markNow()
+                val result = runCatching { ClipTransfer(http, url, onArriving, clock = testTimeSource).fetch() }
+                return start.elapsedNow() to result
+            }
+
+            fun HttpExchange.sendStart() {
+                responseHeaders.add("Last-Modified", "Mon, 01 Jun 2026 10:00:00 GMT")
+                sendResponseHeaders(200, audio.size.toLong())
+                responseBody.write(audio, 0, PART)
+                responseBody.flush()
+                // Long enough for the client to have some of it before the line is cut.
+                Thread.sleep(300)
+            }
+            answer = { if (startOfRange() == 0) sendStart() }
+            val (silence, _) = wait(null)
+            assertTrue(silence in 10.seconds..15.seconds, "$silence")
+            val (heard, _) = wait {}
+            assertTrue(heard in 30.seconds..35.seconds, "$heard")
+
+            // Away for six seconds.
+            answer = {
+                if (startOfRange() == 0) {
+                    sendStart()
+                } else if (ranges.size > 3) {
+                    send(startOfRange())
+                }
+            }
+            assertContentEquals(audio, wait(null).second.getOrThrow())
+            http.close()
         }
 
     @Test

@@ -592,7 +592,7 @@ internal class ListeningController(
         save()
         val reciter = current.reciter.id
         load(token, artist = { artistName(reciter) }) { onArriving ->
-            library.clip(reciter, key) { if (player.playsArriving) onArriving(it) }
+            library.clip(reciter, key, onArriving.takeIf { player.playsArriving })
         }
     }
 
