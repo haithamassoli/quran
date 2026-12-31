@@ -70,7 +70,7 @@ async function edge(origin: string) {
   return { state, server, url: `http://localhost:${(server.address() as AddressInfo).port}` };
 }
 
-test("a slow network opens the reader's last copy, an older deployment's once at the most", async ({
+test("a slow network opens the reader's last copy, and an older deployment's leads to the new one", async ({
   page,
   baseURL,
 }) => {
@@ -103,8 +103,16 @@ test("a slow network opens the reader's last copy, an older deployment's once at
   state.deployed = "new-";
   await page.goto(`${url}/page/54`);
   expect(await opened(54)).toBe("copy");
+  // What it did not open while its deployment was there is gone, and one press away.
+  state.slow = async () => {};
+  await page.getByRole("button", { name: "الوضع: المصحف" }).click();
+  await page.getByRole("menuitem", { name: "وضع الحفظ" }).click();
+  await page.getByRole("button", { name: "تحديث", exact: true }).click();
+  await expect(page.locator('script[src*="/chunks/new-"]').first()).toBeAttached();
+  expect(await opened(54)).toBe("network");
+
   await expect.poll(() => copied(page)).toBe("new-");
-  // Its code came with it.
+  state.slow = never;
   await page.goto(`${url}/page/55`);
   expect(await opened(55)).toBe("copy");
   await expect(page.locator('script[src*="/chunks/new-"]').first()).toBeAttached();

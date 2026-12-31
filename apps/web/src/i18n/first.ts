@@ -34,6 +34,8 @@ const firstKeys = {
     "error",
     "coming",
     "openFailed",
+    "outdated",
+    "update",
     "retry",
     "close",
     "settings",

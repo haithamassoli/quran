@@ -7,7 +7,7 @@ paths:
   - "apps/web/src/lib/{service-worker,metadata,policy}.ts"
   - "apps/web/src/components/{status-page,server-error,ipad-to-store,service-worker}.tsx"
   - "apps/web/src/components/{surah-index,surah-index-later,surah-article,json-ld}.tsx"
-  - "apps/web/src/reader/{offline,opening,boot,data,features}.{ts,tsx}"
+  - "apps/web/src/reader/{offline,opening,outdated,boot,data,features}.{ts,tsx}"
   - "apps/web/src/reader/share/{card,card-text,card-title}.ts"
 ---
 
@@ -46,10 +46,10 @@ A return visit has all it needs on the device but the word of the network that t
 longer than a moment, the worker opens the home page as the last visit left it, at the address asked for.
 
 - **An older deployment is shown once at the most.** A new one comes several times a day, and takes the files of the one
-  before it away. So every visit uses the copy up, shown or not, and once a page has loaded the worker takes the home
-  page of now with its code: what a deployment mends reaches every reader at the next visit.
-- The copy is shown only while the code it names and the catalog are on the device. What the reader has not opened
-  before may still be missing in it after a deployment: the message says to load the page again, as in a tab left open.
+  before it away. So every visit uses the copy up, shown or not, and the worker keeps another once a page has loaded.
+- **The copy is shown only if its deployment has run in this browser**, which the code it names tells. The code that the
+  reader's first screen takes later (the turning pages, the text mushaf) is then here as well. After a deployment the
+  second visit therefore waits for the network again.
 - An ayah's link, an address with a query and a reload wait for the network. Safari does not tell the worker of a
   reload: there the second one is sure to be new.
 
@@ -58,6 +58,10 @@ longer than a moment, the worker opens the home page as the last visit left it, 
 The page answers before the code of its sheets and modes has come. What is tapped in the meantime shows a thin line at
 the top of the window and opens by itself. Another choice drops it, and so does scrolling its page out of sight. If it
 cannot come, a short message says so and the page stays in use.
+
+After a deployment a tab left open, or a page that the worker kept, cannot get what it had not opened before. The message
+then has «تحديث», which loads the page again at the same place. It never does so by itself: a note being written or a
+recitation would go with it.
 
 ## Pages around the reader
 
