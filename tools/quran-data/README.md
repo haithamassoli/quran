@@ -19,9 +19,11 @@ outside the page images.
 ## Phone builds
 
 Android and iOS run `mobile_pack.py` with Python 3 and SQLite when a pack is present. The build stages
-a separate copy with only المختصر, compacts the study database and updates its manifest. The web reader
-continues to use the original six books. The five other phone editions come from Wahy on request and
-may differ from the original texts. Existing selections use the same slugs after downloading.
+a separate copy with only المختصر, compacts the study database and updates its manifest. In that copy the long
+texts of the study are deflated one by one with a common dictionary, and the apps unpack the ones they read: a packed
+text is a BLOB, a plain one TEXT. The web reader continues to use the original pack. The five other phone editions
+come from Wahy on request and may differ from the original texts. Existing selections use the same slugs after
+downloading.
 
 Local downloads alongside the databases are ignored. For offline testing only, Debug builds accept
 `-Paywabayan.tafsirsDir=build/downloadable-tafsirs` or the Xcode setting `QURAN_TAFSIRS_DIR` explicitly.

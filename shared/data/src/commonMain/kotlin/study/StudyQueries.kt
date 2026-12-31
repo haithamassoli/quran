@@ -12,9 +12,11 @@ import com.haithamassoli.aywabayan.core.study.WordStudy
 import com.haithamassoli.aywabayan.core.study.wordAudioUrl
 import com.haithamassoli.aywabayan.data.sqlite.dbKey
 import com.haithamassoli.aywabayan.data.sqlite.getIntOrNull
+import com.haithamassoli.aywabayan.data.sqlite.getLongTextOrNull
 import com.haithamassoli.aywabayan.data.sqlite.getTextOrNull
 import com.haithamassoli.aywabayan.data.sqlite.query
 import com.haithamassoli.aywabayan.data.sqlite.queryFirst
+import com.haithamassoli.aywabayan.data.sqlite.textDictionary
 import com.haithamassoli.aywabayan.data.sqlite.wordKeys
 
 // Queries of quran-study.db (tools/quran-data/schema/study.sql).
@@ -37,33 +39,42 @@ private const val SELECT_WORDS =
         "LEFT JOIN word_text qiraat_note ON qiraat_note.id = w.qiraat_note_id "
 
 /** One word, or `null` when the pack has no such word. */
-internal fun SQLiteConnection.loadWord(ref: WordRef): WordStudy? =
-    queryFirst("${SELECT_WORDS}WHERE w.word_key = ?", { bindInt(1, ref.dbKey) }) { wordStudy(ref.ayah) }
+internal fun SQLiteConnection.loadWord(ref: WordRef): WordStudy? {
+    val dictionary = textDictionary()
+    return queryFirst("${SELECT_WORDS}WHERE w.word_key = ?", { bindInt(1, ref.dbKey) }) {
+        wordStudy(ref.ayah, dictionary)
+    }
+}
 
 /** Every word of [ayah] in order: one range of `word_key`, the rowid, so a single B-tree range scan. */
-internal fun SQLiteConnection.loadWords(ayah: AyahKey): List<WordStudy> =
-    query(
+internal fun SQLiteConnection.loadWords(ayah: AyahKey): List<WordStudy> {
+    val dictionary = textDictionary()
+    return query(
         "${SELECT_WORDS}WHERE w.word_key BETWEEN ? AND ? ORDER BY w.word_key",
         {
             bindInt(1, ayah.wordKeys.first)
             bindInt(2, ayah.wordKeys.last)
         },
-    ) { wordStudy(ayah) }
+    ) { wordStudy(ayah, dictionary) }
+}
 
 /** The current row of a [SELECT_WORDS] query, a word of [ayah]. */
-private fun SQLiteStatement.wordStudy(ayah: AyahKey): WordStudy {
+private fun SQLiteStatement.wordStudy(
+    ayah: AyahKey,
+    dictionary: ByteArray?,
+): WordStudy {
     val ref = WordRef(ayah, getInt(0))
     return WordStudy(
         ref = ref,
         text = getText(1),
         textUthmani = getTextOrNull(2),
         root = getTextOrNull(3),
-        meaning = getTextOrNull(4),
-        irab = getTextOrNull(5),
-        sarf = getTextOrNull(6),
-        rasm = getTextOrNull(7),
-        qiraat = getTextOrNull(8),
-        qiraatNote = getTextOrNull(9),
+        meaning = getLongTextOrNull(4, dictionary),
+        irab = getLongTextOrNull(5, dictionary),
+        sarf = getLongTextOrNull(6, dictionary),
+        rasm = getLongTextOrNull(7, dictionary),
+        qiraat = getLongTextOrNull(8, dictionary),
+        qiraatNote = getLongTextOrNull(9, dictionary),
         wordFrequency = getIntOrNull(10),
         wordSurahCount = getIntOrNull(11),
         wordAyahCount = getIntOrNull(12),
@@ -77,8 +88,9 @@ private fun SQLiteStatement.wordStudy(ayah: AyahKey): WordStudy {
 }
 
 /** علوم السورة and the statistics of surah [number]; `null` when the pack has no row for it. */
-internal fun SQLiteConnection.loadSurahStudy(number: Int): SurahStudy? =
-    queryFirst(
+internal fun SQLiteConnection.loadSurahStudy(number: Int): SurahStudy? {
+    val dictionary = textDictionary()
+    return queryFirst(
         "SELECT names, revelation, virtues, goals, ayah_count_dani, ayah_count_jabari, " +
             "revelation_order, period, length_class, opening, ayah_count, unique_ayah_count, repeated_ayahs, " +
             "word_count, longest_word, most_frequent_words, letter_count, letters_missing, letters_in_every_ayah, " +
@@ -88,12 +100,12 @@ internal fun SQLiteConnection.loadSurahStudy(number: Int): SurahStudy? =
     ) {
         SurahStudy(
             surah = number,
-            names = getTextOrNull(0),
-            revelation = getTextOrNull(1),
-            virtues = getTextOrNull(2),
-            goals = getTextOrNull(3),
-            ayahCountDani = getTextOrNull(4),
-            ayahCountJabari = getTextOrNull(5),
+            names = getLongTextOrNull(0, dictionary),
+            revelation = getLongTextOrNull(1, dictionary),
+            virtues = getLongTextOrNull(2, dictionary),
+            goals = getLongTextOrNull(3, dictionary),
+            ayahCountDani = getLongTextOrNull(4, dictionary),
+            ayahCountJabari = getLongTextOrNull(5, dictionary),
             statistics =
                 SurahStatistics(
                     revelationOrder = getInt(6),
@@ -116,6 +128,7 @@ internal fun SQLiteConnection.loadSurahStudy(number: Int): SurahStudy? =
                 ),
         )
     }
+}
 
 /** The الفوائد of mushaf page [page] in source order; the primary key `(page, position)` makes this one range. */
 internal fun SQLiteConnection.loadPageBenefits(page: Int): List<String> =
@@ -125,10 +138,21 @@ internal fun SQLiteConnection.loadPageBenefits(page: Int): List<String> =
 internal fun SQLiteConnection.loadAyahStudy(
     key: AyahKey,
     text: String,
-): AyahStudy =
-    queryFirst("SELECT irab, nozool, tajweed_notes FROM ayah_study WHERE ayah_key = ?", { bindInt(1, key.dbKey) }) {
-        AyahStudy(key, text, irab = getTextOrNull(0), nozool = getTextOrNull(1), tajweedNotes = getTextOrNull(2))
+): AyahStudy {
+    val dictionary = textDictionary()
+    return queryFirst(
+        "SELECT irab, nozool, tajweed_notes FROM ayah_study WHERE ayah_key = ?",
+        { bindInt(1, key.dbKey) },
+    ) {
+        AyahStudy(
+            key,
+            text,
+            irab = getLongTextOrNull(0, dictionary),
+            nozool = getLongTextOrNull(1, dictionary),
+            tajweedNotes = getLongTextOrNull(2, dictionary),
+        )
     } ?: AyahStudy(key, text, irab = null, nozool = null, tajweedNotes = null)
+}
 
 /** Books ordered by id, which is the display order (1 = المختصر). */
 internal fun SQLiteConnection.loadTafsirBooks(): List<TafsirBook> =

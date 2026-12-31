@@ -1,5 +1,5 @@
 -- quran-study.db: word-by-word study, ayah study, tafsir, surah study and page benefits. Read-only on the device.
--- Long texts are stored as plain TEXT (no compression) so every platform can read them directly.
+-- Long texts are stored as plain TEXT here and for the web; the phones get a copy with them deflated (mobile_pack.py).
 -- word_key = surah*1000000 + ayah*1000 + word, ayah_key = surah*1000 + ayah.
 
 PRAGMA page_size = 4096;
