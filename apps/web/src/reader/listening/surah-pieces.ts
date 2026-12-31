@@ -75,7 +75,7 @@ async function inPieces(
   let seen: number | undefined;
   let arrived = false;
   let failures = 0;
-  let failure: unknown;
+  let failure: unknown = new Error("The recording broke off");
   for (;;) {
     // Read again each time: another tab may have deleted some.
     const { version, end } = await findPieces(cache, url);
