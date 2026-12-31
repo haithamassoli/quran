@@ -19,12 +19,12 @@ export function registerServiceWorker() {
  * download once stood at 100 % for good, with no way to cancel it.
  */
 export async function currentServiceWorker(signal: AbortSignal) {
-  const registration = await unlessAborted(
+  const registration = await withinTime(
     registerServiceWorker().then(async (found) => {
       await found.update();
       return found;
     }),
-    AbortSignal.any([signal, AbortSignal.timeout(updateTimeout)]),
+    signal,
   );
   signal.throwIfAborted();
   const worker = registration.installing ?? registration.waiting ?? registration.active;
@@ -40,12 +40,19 @@ export async function currentServiceWorker(signal: AbortSignal) {
   });
 }
 
-/** [work], or a rejection as soon as [signal] aborts, for work that takes no signal of its own. */
-function unlessAborted<T>(work: Promise<T>, signal: AbortSignal) {
+/**
+ * [work], or a rejection as soon as [signal] aborts or [updateTimeout] is over, for work that takes no signal of its own.
+ * Not with `AbortSignal.any`: Safari has it only since 17.4, and without it the download fails here, at its very end.
+ */
+function withinTime<T>(work: Promise<T>, signal: AbortSignal) {
   return new Promise<T>((resolve, reject) => {
     const stop = () => reject(signal.reason);
     if (signal.aborted) return stop();
     signal.addEventListener("abort", stop, { once: true });
-    work.then(resolve, reject).finally(() => signal.removeEventListener("abort", stop));
+    const timer = setTimeout(() => reject(new Error("No answer")), updateTimeout);
+    work.then(resolve, reject).finally(() => {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", stop);
+    });
   });
 }
