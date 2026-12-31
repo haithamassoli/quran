@@ -105,6 +105,10 @@ import { spreadQuery, useWindowShape } from "./window-shape";
 import { hasWird, subscribeWird } from "./wird/present";
 import "./reader.css";
 
+// From here, although the home page alone passes it to the reader: every route then loads the same code, and a visit to
+// any of them has all that the kept home page needs (public/sw.js `codeHere`).
+export { SurahIndexLater } from "@/components/surah-index-later";
+
 // The page does not wait for the turning pages, which a reader who chose them draws it with, nor for what the controls
 // show at once with a mouse (chrome-parts.ts). Both are asked for as soon as this file runs: on a later visit the browser
 // has them, and they are here before the page. While either is missing, a slow connection or a lost one, the reader
@@ -1034,7 +1038,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       place.current = undefined;
       write("replace");
     }
-    document.title = `${t("page", { page: formatNumber(n) })} · ${next.surahs.map((id) => catalog.surahs[id - 1]?.name).join("، ")}`;
+    nameTab(next);
     setPage(next);
     enter(undefined);
     // Turned by the voice, or to a page asked for before what waits to open now.
@@ -1106,6 +1110,14 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     const listener = (event: PopStateEvent) => void returnTo(event.state);
     window.addEventListener("popstate", listener);
     return () => window.removeEventListener("popstate", listener);
+  }, []);
+  const nameTab = (of: ReaderPage) => {
+    document.title = `${t("page", { page: formatNumber(of.page) })} · ${of.surahs.map((id) => catalog.surahs[id - 1]?.name).join("، ")}`;
+  };
+  // The service worker may answer any place with the home page (public/sw.js), whose title is no place's.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, for the page the reader was opened on.
+  useEffect(() => {
+    if (initial.address && !hintedPage(location.pathname)) nameTab(page);
   }, []);
   // What a link asks for beside its place and its mode: a word's panel, or an ayah's tafsir.
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, for the link the reader was opened with.
