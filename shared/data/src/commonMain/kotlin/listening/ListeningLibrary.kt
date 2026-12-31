@@ -13,6 +13,8 @@ import com.haithamassoli.aywabayan.data.settings.readPreferences
 import com.haithamassoli.aywabayan.data.settings.setAsideUnreadable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -45,12 +47,14 @@ data class ListeningPreferences(
 
 /**
  * A stretch of one recording: [source] is a local path or an HTTPS address, played from [start] to [end] in
- * milliseconds, or to the end of the file when [end] is null.
+ * milliseconds, or to the end of the file when [end] is null. A clip with [arriving] is not in that file yet: it is
+ * heard from there, while it comes.
  */
 data class RecitationClip(
     val source: String,
     val start: Long = 0,
     val end: Long? = null,
+    val arriving: ArrivingAudio? = null,
 )
 
 /** How far the download of one surah is. */
@@ -107,10 +111,15 @@ interface ListeningLibrary {
     /**
      * The ayah, ready to start at once: a file per ayah is fetched to the device first, and a surah file is streamed
      * unless it was downloaded.
+     *
+     * A player that need not wait for the whole ayah passes [onArriving]: it is given a file per ayah that has to be
+     * fetched as soon as it can be heard. It is called where the caller runs, and the ayah stops arriving when the
+     * caller is cancelled. Without it a lost connection is reported sooner, as nothing is heard meanwhile.
      */
     suspend fun clip(
         reciter: String,
         key: AyahKey,
+        onArriving: (suspend (RecitationClip) -> Unit)? = null,
     ): RecitationClip
 
     /** The ayah without fetching its audio: from the device when it is there, from the network otherwise. */
@@ -129,7 +138,9 @@ interface ListeningLibrary {
 internal class DiskListeningLibrary(
     private val settings: DataStore<Preferences>,
     private val directory: suspend () -> String,
-    fetch: suspend (String) -> ByteArray = { fetchClip(it) },
+    fetch: suspend (String, (suspend (ArrivingAudio) -> Unit)?) -> ByteArray = { url, onArriving ->
+        fetchClip(url, onArriving = onArriving)
+    },
     fetchTiming: suspend (String) -> String = ::fetchText,
     fetchSurah: suspend (String, Path, suspend (Float) -> Unit) -> Unit = ::fetchFile,
 ) : ListeningLibrary {
@@ -215,10 +226,23 @@ internal class DiskListeningLibrary(
     override suspend fun clip(
         reciter: String,
         key: AyahKey,
-    ) = withContext(Dispatchers.IO) {
-        when (val audio = Reciters.require(reciter).audio) {
-            is RecitationAudio.PerAyah -> RecitationClip(ayahs.clip(reciter, key, pin = false))
-            is RecitationAudio.PerSurah -> surahs.clip(reciter, audio, key)
+        onArriving: (suspend (RecitationClip) -> Unit)?,
+    ): RecitationClip {
+        val caller = currentCoroutineContext().minusKey(Job)
+        return withContext(Dispatchers.IO) {
+            when (val audio = Reciters.require(reciter).audio) {
+                is RecitationAudio.PerAyah -> {
+                    val hear: (suspend (String, ArrivingAudio) -> Unit)? =
+                        onArriving?.let { tell ->
+                            { path, sound -> withContext(caller) { tell(RecitationClip(path, arriving = sound)) } }
+                        }
+                    RecitationClip(ayahs.clip(reciter, key, pin = false, hear))
+                }
+
+                is RecitationAudio.PerSurah -> {
+                    surahs.clip(reciter, audio, key)
+                }
+            }
         }
     }
 
