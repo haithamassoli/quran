@@ -77,7 +77,7 @@ export async function audioClip(reader: string, url: string, signal: AbortSignal
   return clip;
 }
 
-/** As [audioClip], for the ayah the reader waits for: one that has to be fetched is heard in [audio] as it arrives. */
+/** As [audioClip], for the ayah the reader waits for: a long one that has to be fetched is heard in [audio] on the way. */
 export async function awaitedClip(
   reader: string,
   url: string,
@@ -90,7 +90,14 @@ export async function awaitedClip(
   signal.throwIfAborted();
   const clip = new ArrivingClip(url, audio);
   void clip.whole.then((blob) => retain(url, blob)).catch(() => {});
-  return clip;
+  const stop = () => clip.stop();
+  signal.addEventListener("abort", stop);
+  try {
+    return await Promise.race([clip.whole, clip.playable]);
+  } finally {
+    // From now on it goes with the recitation, and not with this start: a pause does not stop it.
+    signal.removeEventListener("abort", stop);
+  }
 }
 
 // The timings of the surahs in use; a surah's are read again from Cache Storage after these.
