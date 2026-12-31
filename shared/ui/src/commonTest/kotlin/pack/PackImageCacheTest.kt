@@ -33,6 +33,7 @@ import kotlin.test.assertTrue
 internal class PackImageCacheTest {
     private val files = FakePackFiles()
     private val decoded = mutableListOf<String>()
+    private var collections = 0
 
     private fun TestScope.cache(capacity: Int = 2) =
         PackImageCache(
@@ -55,6 +56,7 @@ internal class PackImageCacheTest {
                     )
                 FakeImageBitmap(name.joinToString(" ")).also { decoded += it.name }
             },
+            collectSoon = { collections++ },
             scope = supervisedScope(),
             pageCapacity = capacity,
         )
@@ -397,6 +399,34 @@ internal class PackImageCacheTest {
             assertEquals(0, decoded.size)
             assertNotSame(first, cache.lineMasks(1), "a trimmed page is decoded again")
             assertEquals(15, decoded.size)
+        }
+
+    @Test
+    fun turningPagesAsksForACollectionOnceInAFewPagesOnlyWhenPagesWereDropped() =
+        runTest {
+            val cache = cache(capacity = 3)
+            // Pages 1 to 3 fit, so nothing was let go of. From page 4 on each load drops one: 6, 9 and 12 ask.
+            val after =
+                (1..12).map { page ->
+                    cache.lineMasks(page)
+                    collections
+                }
+
+            assertEquals(listOf(0, 0, 0, 0, 0, 1, 1, 1, 2, 2, 2, 3), after)
+
+            repeat(10) { cache.lineMasks(12) }
+            assertEquals(3, collections, "a page that is still kept drops nothing")
+        }
+
+    @Test
+    fun trimAsksForACollection() =
+        runTest {
+            val cache = cache()
+            cache.lineMasks(1)
+
+            cache.trim(keep = 0).join()
+
+            assertEquals(1, collections)
         }
 
     @Test

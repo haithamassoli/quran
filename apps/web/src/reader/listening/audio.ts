@@ -8,6 +8,7 @@ import {
 } from "@/lib/quran";
 import { fetchUntilStall } from "@/lib/stall";
 import type { Catalog } from "../types";
+import { ArrivingClip, playsArriving } from "./arriving";
 import { findReciter, recitedSurahs } from "./reciters";
 import { surahFileRequest, timingRequest } from "./sources";
 import { parseTiming } from "./timing";
@@ -58,16 +59,48 @@ async function retain(url: string, clip: Blob) {
   await Promise.all(entries.slice(0, -keep).map((entry) => cache.delete(entry)));
 }
 
-/** One ayah of a reciter with a file per ayah: from its download, the recent clips, or the network. */
-export async function audioClip(reader: string, url: string, signal: AbortSignal) {
-  if (typeof caches === "undefined") return fetchClip(url, signal);
+/** An ayah clip that is on the device, from its download or the recent clips. */
+async function keptClip(reader: string, url: string) {
+  if (typeof caches === "undefined") return undefined;
   const saved = await savedClip(reader, url);
   if (saved) return saved;
   const hit = await caches.match(url, { cacheName: recent }).catch(() => undefined);
-  const clip = hit ? await hit.blob() : await fetchClip(url, signal);
+  const clip = await hit?.blob();
+  if (clip) void retain(url, clip).catch(() => {});
+  return clip;
+}
+
+/** One ayah of a reciter with a file per ayah: from its download, the recent clips, or the network. */
+export async function audioClip(reader: string, url: string, signal: AbortSignal) {
+  const kept = await keptClip(reader, url);
+  if (kept) return kept;
+  const clip = await fetchClip(url, signal);
   // A full disk must not prevent online listening.
   void retain(url, clip).catch(() => {});
   return clip;
+}
+
+/** As [audioClip], for the ayah the reader waits for: a long one that has to be fetched is heard in [audio] on the way. */
+export async function awaitedClip(
+  reader: string,
+  url: string,
+  audio: HTMLAudioElement,
+  signal: AbortSignal,
+) {
+  if (!playsArriving()) return audioClip(reader, url, signal);
+  const kept = await keptClip(reader, url);
+  if (kept) return kept;
+  signal.throwIfAborted();
+  const clip = new ArrivingClip(url, audio);
+  void clip.whole.then((blob) => retain(url, blob)).catch(() => {});
+  const stop = () => clip.stop();
+  signal.addEventListener("abort", stop);
+  try {
+    return await Promise.race([clip.whole, clip.playable]);
+  } finally {
+    // From now on it goes with the recitation, and not with this start: a pause does not stop it.
+    signal.removeEventListener("abort", stop);
+  }
 }
 
 // The timings of the surahs in use; a surah's are read again from Cache Storage after these.
