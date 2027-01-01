@@ -77,9 +77,9 @@ the texts step 1 found nothing in; while they are the same to the letter, step 1
 answer is empty. Each visit begins with reading all of it. What a space reads has to come through the `get` it is given:
 a change that was read past it would wait for the next visit.
 
-**A tab that is closed sends what waits, and nobody reads the answer** (`sendLast`). The push stays in the state as one
-whose answer was lost: without that, a day read further would count twice. Its device has a name of its own, or a late
-arrival would take the place of a newer push in `receipts`.
+**A tab that is closed sends what waits, and nobody reads the answer** (`sendLast`; not in a large account). The push
+stays in the state as one whose answer was lost: without that, a day read further would count twice. Its device has a
+name of its own, or a late arrival would replace a newer push in `receipts`.
 
 ## What two changes to one row leave
 

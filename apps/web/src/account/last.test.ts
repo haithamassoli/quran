@@ -381,6 +381,16 @@ describe("a tab that is closed", () => {
     });
   });
 
+  it("leaves it to the next visit in a large account, which takes long to read", async () => {
+    const saved = Array.from({ length: 200 }, (_, i): Saved => {
+      return { key: 2001 + i, page: 2, at: 1, note: "ن".repeat(1200) };
+    });
+    tab.write({ [savedKey]: JSON.stringify(saved) });
+    await tab.sync();
+    net.sent.length = 0;
+    await staysAsItIs();
+  });
+
   it("leaves it to the next visit while a push waits for its answer", async () => {
     tab.read(1);
     tab.close();

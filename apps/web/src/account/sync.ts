@@ -76,15 +76,23 @@ const requestOf = (body: string, token: string) => ({
 });
 
 /**
+ * In characters, of all that is stored for the sync. Reading it holds up the page that comes next: at this size for about
+ * a tenth of a second on a slow phone.
+ */
+const mostAtOnce = 200_000;
+
+/**
  * What a closing page still sends of [user]'s [spaces]. Nobody reads the answer: the push stays in the state, as one
  * whose answer was lost, so the next sync sends the same again and the server takes it once. Without that it would be
  * another push, and what was read since would count twice.
  *
- * Whatever does not go at once (a token to be asked for, a long body, a refusal) goes with the next sync, as ever.
+ * Whatever does not go at once (a large account, a token to be asked for, a long body, a refusal) goes with the next
+ * sync, as ever.
  */
 export function sendLast(spaces: Space[], user: string, session: string): boolean {
   const token = heldSyncToken(session);
-  if (!token) return false;
+  const size = spaces.reduce((sum, space) => sum + (space.size?.() ?? 0), 0);
+  if (!token || size > mostAtOnce) return false;
   const pushes = spaces.flatMap((space) => space.prepareLast?.(user) ?? []);
   const request = requestOf(bodyOf(pushes.map(({ request }) => request)), token);
   if (!pushes.length || !request.keepalive) return false;

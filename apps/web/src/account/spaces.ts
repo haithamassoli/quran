@@ -68,6 +68,8 @@ export interface Space {
    * comes back.
    */
   prepare(user: string, listens?: boolean): Promise<Asked>;
+  /** How long the texts are that it is made of, for which none of them has to be read. */
+  size?(): number;
   /**
    * [prepare] for a page that is closing, in one synchronous block, where the store has one. It gives the push and how to
    * store it, which has to come before sending; nothing for a space that is better left to the next visit.
@@ -159,6 +161,8 @@ function localSpace<R extends Reading>(
   const get: Get = (key) => localStorage.getItem(key);
   /** What a [prepare] of this tab found nothing in, by the texts it read before it wrote any. */
   let agreed: Agreed | undefined;
+  /** What the last [prepare] of this tab read. */
+  let stores: string[] = [];
   function commit(values: Values) {
     for (const written of writeAll(values)) if (written !== key) announce(written);
   }
@@ -177,10 +181,12 @@ function localSpace<R extends Reading>(
         const before = stateOf(name, user, now.whole ? seen.get(key) : null);
         const next = listens ? before : before.preparing(now.held, crypto.randomUUID());
         const request = next.request();
+        stores = [...seen.texts.keys()];
         commit({ ...now.fixes, [key]: stateFor(user, next) });
         agreed = !listens && nothingIn(next) ? { user, request, texts: seen.texts } : undefined;
         return { request, pending: next.pending };
       }),
+    size: () => stores.reduce((sum, key) => sum + (get(key)?.length ?? 0), 0),
     prepareLast(user) {
       if (stillAgreed(agreed, user, get) !== undefined) return undefined;
       const now = read(get);
