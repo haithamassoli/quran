@@ -220,6 +220,14 @@ async function navigate(event, url) {
   }
 }
 
+/**
+ * What the reader asks for again on later visits, and the browser keeps by itself (`packHeaders`). Safari does not look
+ * into its own cache for a request that this worker sees and lets pass: the line images of memorization and the tajweed
+ * index came from the network on every visit. For what the worker requests it does. Neither sound nor searches.
+ */
+const browserKeeps =
+  /^\/api\/(?:tajweed\/|similar\/|mushaf\/(?:lookup$|(?:lines|texts|tafsir|similar)\/))/;
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
@@ -234,7 +242,13 @@ self.addEventListener("fetch", (event) => {
   const pack = /^\/api\/mushaf\/(catalog|page\/\d+|fonts\/.+|ornaments\/.+|frames\/.+)$/.test(
     url.pathname,
   );
-  if (!immutable && !pack) return;
+  if (!immutable && !pack) {
+    // The download of the mushaf says how it wants each of its files (src/reader/offline.tsx), and can be cancelled: a
+    // request that is this worker's would go on.
+    if (request.cache === "default" && browserKeeps.test(url.pathname))
+      event.respondWith(fetch(request));
+    return;
+  }
   event.respondWith(
     (async () => {
       // Storage that cannot be read (full, blocked, broken) must not stop a page that is online.
