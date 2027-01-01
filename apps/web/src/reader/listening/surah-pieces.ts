@@ -11,14 +11,19 @@ import { fetchUntilStall } from "@/lib/stall";
  * the device would need the room and the memory for all of it at once. A version of the app that does not know the mark
  * sees a surah that is not downloaded.
  *
+ * The model of the recitation comes the same way ([Kind]; practice/speech-files.ts), which joins its pieces itself.
+ *
  * Whatever is not as expected (a host that refuses ranges or does not say which version it sends, a file that has
  * changed, a second tab) leaves the file to a download in one answer. Two versions are never mixed.
  */
 
+/** The cache of the speech SDK, which has the pieces of its model beside what it keeps itself. */
+export const speechCache = "tilawa-models";
+
 /** What is in memory at most, and what closing the page loses. */
 const pieceSize = 4 * 1024 * 1024;
 /** Before each attempt after one that failed; the first again when that one brought something. */
-const waits = [1_000, 2_000, 4_000, 8_000, 15_000];
+export const waits = [1_000, 2_000, 4_000, 8_000, 15_000];
 /** Pieces that nobody came back for are not listed anywhere, so they go by themselves. */
 const keptFor = 7 * 24 * 60 * 60_000;
 
@@ -37,8 +42,21 @@ interface Version {
   type: string;
 }
 
+/** How a file differs from a surah, which goes on by itself in some browsers, and which its reader stops for good. */
+export interface Kind {
+  /** What its `Content-Type` begins with. */
+  type: string;
+  /** In pieces in every browser, which then also goes on by itself after a cut. */
+  everywhere?: boolean;
+  /** Who stops it may come back for the rest. */
+  staysStopped?: boolean;
+  /** No attempt follows one that brought nothing when this much time has gone by since the last that did. */
+  patience?: number;
+}
+const surah: Kind = { type: "audio/" };
+
 /** The device did not take a piece. Asking the host again would not help. */
-class Unwritten extends Error {}
+export class Unwritten extends Error {}
 
 /** One tab at a time writes the pieces of a file, or deletes those that nobody wants. */
 const alone = <T>(url: string, work: (lock: Lock | null) => Promise<T>) =>
@@ -53,16 +71,19 @@ export async function downloadInPieces(
   request: string,
   signal: AbortSignal,
   progress: (fraction: number) => void,
+  kind = surah,
 ) {
-  if (!navigator.vendor.startsWith("Apple") && !request.startsWith("/")) return false;
+  // A worker has no `vendor`: only what comes in pieces everywhere is fetched in one.
+  if (!kind.everywhere && !navigator.vendor.startsWith("Apple") && !request.startsWith("/"))
+    return false;
   return alone(url, async (lock) => {
     if (!lock) return false;
     try {
-      return await inPieces(cache, url, request, signal, progress);
+      return await inPieces(cache, url, request, signal, progress, kind);
     } catch (error) {
       const full = error instanceof Unwritten && isQuota(error.cause);
       // Stopped, or on a full device, it leaves nothing behind, as no list would show it.
-      if (signal.aborted || full) await removePieces(cache, url);
+      if ((signal.aborted && !kind.staysStopped) || full) await removePieces(cache, url);
       signal.throwIfAborted();
       throw error;
     }
@@ -75,7 +96,9 @@ async function inPieces(
   request: string,
   signal: AbortSignal,
   progress: (fraction: number) => void,
+  { type, patience = Number.POSITIVE_INFINITY }: Kind,
 ) {
+  let brought = Date.now();
   let seen: number | undefined;
   let arrived = false;
   let failures = 0;
@@ -90,12 +113,15 @@ async function inPieces(
       return true;
     }
     if (seen !== undefined) {
-      if (end > seen) arrived = true;
+      if (end > seen) {
+        arrived = true;
+        brought = Date.now();
+      }
       failures = end > seen ? 1 : failures + 1;
       // The host may refuse ranges, which looks like no connection. Without one the reader hears of it at once.
       if (!arrived) return false;
       const wait = waits[failures - 1];
-      if (wait === undefined) throw failure;
+      if (wait === undefined || Date.now() - brought > patience) throw failure;
       await pause(wait, signal);
     }
     seen = end;
@@ -110,7 +136,7 @@ async function inPieces(
         headers: { Range: `bytes=${end}-` },
       });
       if (!response.ok && response.status !== 416) throw new Error("Missing recording");
-      const sent = versionOf(response, end);
+      const sent = versionOf(response, end, type);
       const same =
         !version ||
         (sent?.id === version.id && sent.total === version.total && sent.type === version.type);
@@ -187,14 +213,18 @@ async function keep(
 }
 
 /** The version of which [response] is the rest from byte [start] on; undefined when it is not, or does not say. */
-function versionOf({ status, headers }: Response, start: number): Version | undefined {
+function versionOf(
+  { status, headers }: Response,
+  start: number,
+  expected: string,
+): Version | undefined {
   const type = headers.get("content-type") ?? "";
   const modified = headers.get("last-modified");
   // A page can read this one only from some hosts, and the relay has no length but this.
   const range = headers.get("content-range");
   const length = Number(headers.get("content-length"));
   const total = range ? Number(range.split("/")[1]) : length && start + length;
-  if (status !== 206 || !type.startsWith("audio/") || !modified || !total) return undefined;
+  if (status !== 206 || !type.startsWith(expected) || !modified || !total) return undefined;
   if (range && range !== `bytes ${start}-${total - 1}/${total}`) return undefined;
   return { id: `${modified} ${headers.get("etag") ?? ""}`.trim(), total, type };
 }
@@ -292,7 +322,7 @@ export async function sweepPieces(cache: Cache, spared?: ReadonlySet<string>) {
 const isQuota = (error: unknown) =>
   error instanceof DOMException && error.name === "QuotaExceededError";
 
-const pause = (ms: number, signal: AbortSignal) =>
+export const pause = (ms: number, signal: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
     const timer = setTimeout(done, ms);
     signal.addEventListener("abort", done);

@@ -4,6 +4,7 @@ import { Mic, X } from "lucide-react";
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useFirstTranslations } from "@/i18n/use-first";
 import { formatNumber } from "@/lib/format";
+import { useAwake } from "./awake";
 import { loadTake } from "./features";
 import { pageOf } from "./page-of";
 import { loadedPage, loadPage } from "./pages";
@@ -99,6 +100,7 @@ export function useVoiceFollow({
       take.current?.cancel();
     };
   }, [end]);
+  useAwake(!!session && !session.error);
 
   function start() {
     const engine = voiceEngine.current();

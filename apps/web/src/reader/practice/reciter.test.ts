@@ -3,6 +3,10 @@ import { type Sdk, startTake } from "./reciter";
 import { record } from "./recorder";
 
 vi.mock("./recorder", () => ({ record: vi.fn() }));
+// Where the files come from is the subject of speech-files.test.ts.
+vi.mock("./speech-files", () => ({
+  loadTilawa: (sdk: Sdk, options: object) => sdk.createTilawa(options),
+}));
 let tab: EventTarget & { hidden: boolean };
 function setHidden(hidden: boolean) {
   tab.hidden = hidden;

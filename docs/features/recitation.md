@@ -27,8 +27,10 @@ scroll](automatic-scroll.md)).
 - The first take explains the download and privacy. The model comes from the project's own address, which installed
   apps keep asking for ([recitation-models.md](../operations/recitation-models.md)). The sound is processed on the
   device and never sent.
-- **Phones:** a download of the model that was cut, cancelled or ended with the app goes on with the next take.
-  «إلغاء» and leaving the app stop it. The smaller files begin again, and go on without the reader.
+- A download of the model that was cut, cancelled or ended with the app goes on with the next take. «إلغاء» and
+  leaving the app stop it. The smaller files begin again; on the phones they go on without the reader.
+- **Web:** after a short cut the download goes on within the same take. It ends with the error when nothing has come for
+  about a minute.
 - Listening covers the page, or only the passage. If the microphone or the model fails, what was uncovered before
   stays.
 - Only what was heard is uncovered; a gap that was skipped stays hidden. While several similar places fit, the page

@@ -17,6 +17,7 @@ import {
   filePieces,
   removePieces,
   sizesOfPieces,
+  speechCache,
   sweepPieces,
   wholeMark,
 } from "./surah-pieces";
@@ -297,7 +298,8 @@ export async function unfinishedBytes(reader: string, surahs: readonly number[])
 
 /**
  * Deletes what is left of surah files that broke off and that nobody came back for; with [spared], the surahs of each
- * reciter that still want it, whatever else no download is writing now. No list shows it, so no reader could.
+ * reciter that still want it, whatever else no download is writing now. No list shows it, so no reader could. The same
+ * for the model of the recitation (practice/speech-files.ts), which always waits its week.
  */
 export async function sweepUnfinished(spared?: ReadonlyMap<string, readonly number[]>) {
   for (const reader of await downloadedReciters()) {
@@ -306,6 +308,7 @@ export async function sweepUnfinished(spared?: ReadonlyMap<string, readonly numb
     const urls = spared?.get(reader)?.map((surah) => surahAudioUrl(reader, surah) ?? "");
     await sweepPieces(await caches.open(library(reader)), spared && new Set(urls));
   }
+  if (await caches.has(speechCache)) await sweepPieces(await caches.open(speechCache));
 }
 
 /** The room left for this site, or undefined where the browser does not say. */

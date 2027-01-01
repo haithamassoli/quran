@@ -6,6 +6,7 @@ import { ArrowDown, Mic, Square } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
+import { useAwake } from "../awake";
 import { createChime } from "../practice/chime";
 import { type Failure, type Sdk, startTake } from "../practice/reciter";
 import { usePracticeSettings } from "../practice/settings";
@@ -97,12 +98,7 @@ export function useAnswer({
     document.addEventListener("visibilitychange", interrupt);
     return () => document.removeEventListener("visibilitychange", interrupt);
   }, [running]);
-  // Minutes can pass without a touch. Where the browser has no such lock the screen dims as always.
-  useEffect(() => {
-    if (phase !== "listening") return;
-    const lock = navigator.wakeLock?.request("screen").catch(() => undefined);
-    return () => void lock?.then((held) => held?.release());
-  }, [phase]);
+  useAwake(phase === "preparing" || phase === "listening");
 
   function fail(reason: Failure) {
     setError(reason);
