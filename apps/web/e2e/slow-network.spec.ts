@@ -104,6 +104,8 @@ test("a slow network opens the reader's last copy, and an older deployment's lea
   state.slow = never;
   await page.goto(`${url}/page/53`);
   expect(await opened(53)).toBe("copy");
+  // The worker keeps the next one a moment after this page is there.
+  await expect.poll(() => copied(page)).toBe("");
 
   state.deployed = "new-";
   await page.goto(`${url}/page/54`);
