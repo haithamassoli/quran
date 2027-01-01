@@ -7,7 +7,7 @@ paths:
   - "apps/web/src/lib/{service-worker,metadata,policy}.ts"
   - "apps/web/src/components/{status-page,server-error,ipad-to-store,service-worker}.tsx"
   - "apps/web/src/components/{surah-index,surah-index-later,surah-article}.tsx"
-  - "apps/web/src/reader/{offline,lasting,opening,outdated,boot,data,features,recover,pager,pages}.{ts,tsx}"
+  - "apps/web/src/reader/{offline,lasting,opening,outdated,next-deployment,boot,data,features,recover,pager,pages}.{ts,tsx}"
   - "apps/web/src/reader/share/{card,card-text,card-title}.ts"
 ---
 
@@ -54,10 +54,11 @@ A return visit has all it needs on the device but the word of the network that t
 longer than a moment, the worker opens the home page as the last visit left it, at the address asked for.
 
 - **An older deployment is shown once at the most.** A new one comes several times a day, and takes the files of the one
-  before it away. So every visit uses the copy up, shown or not, and the worker keeps another once a page has loaded.
-- **The copy is shown only if its deployment has run in this browser**, which the code it names tells. The code that the
-  reader's first screen takes later (the turning pages, the text mushaf) is then here as well. After a deployment the
-  second visit therefore waits for the network again.
+  before it away. So every visit of the reader uses the copy up, shown or not, and has another kept once its page runs.
+- **The copy is always of a deployment that has run in this browser**: the page says what code it has. What its
+  first screen takes later is then here as well.
+- **The changed code of a newer deployment comes ahead**, while the reader rests on a page and does not save data. The
+  next visit then waits for its page alone.
 - An ayah's link, an address with a query and a reload wait for the network. Safari does not tell the worker of a
   reload: there the second one is sure to be new.
 
