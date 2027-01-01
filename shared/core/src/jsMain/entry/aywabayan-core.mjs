@@ -108,6 +108,7 @@ export {
   surahTimedAyahs,
   surahTimingKind,
   surahTimingUrl,
+  voiceForSurah,
   TafsirDump,
   TafsirSearch,
   TafsirIndexWriter,

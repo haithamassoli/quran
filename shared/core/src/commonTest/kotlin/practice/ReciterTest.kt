@@ -117,10 +117,16 @@ class ReciterTest {
     }
 
     @Test
-    fun aSurahAVoiceLacksIsHeardFromThePersonInTheSameRiwaya() {
+    fun aSurahAVoiceLacksIsHeardFromThePersonInTheSameRiwayaOrInHafs() {
+        fun heard(voice: Reciter) = Reciters.forSurah(2, voice).id
+        assertEquals("minshawi", heard(Reciters.require("minshawi-second").copy(partial = listOf(1))))
+        // A whole Warsh is taken before the same person's Hafs.
+        val warsh = Reciters.require("husary-warsh")
+        assertEquals("husary-warsh", heard(warsh.copy(id = "part", partial = listOf(1))))
         // Ahmad Deeban has the whole mushaf in Hafs, and only short surahs in the riwaya of ad-Duri of al-Kisai.
-        assertEquals(Reciters.all.first(), Reciters.forSurah(2, Reciters.require("ahmad-deeban-duri-kisai")))
-        assertEquals("minshawi", Reciters.forSurah(2, Reciters.require("minshawi-second").copy(partial = listOf(1))).id)
+        assertEquals("ahmad-deeban", heard(Reciters.require("ahmad-deeban-duri-kisai")))
+        // Okasha Kameny is whole in the riwaya of al-Bazzi alone, which is neither the one chosen nor the mushaf's.
+        assertEquals("husary", heard(Reciters.require("okasha-kameny-duri-kisai")))
     }
 
     @Test

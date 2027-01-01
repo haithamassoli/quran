@@ -53,7 +53,7 @@ One search goes through all three, and a list without a match points to the one 
 - **A reciter who recorded only some surahs** says how many. His list, the slider of surahs and the shuffle hold those
   alone. When he takes over in a surah he does not have, he starts at the next one he has, and the row says which.
 - The mushaf never leaves the reader without a voice: a surah asked for there that the reciter did not record is heard
-  in a whole recitation, his own in that riwaya if there is one, which stays the voice until another is chosen. A
+  in a whole recitation, his own in that riwaya or else in Hafs, if any, which stays until another is chosen. A
   recitation that runs on by itself in the mushaf stops at the gap.
 - **Favourites** are reciters and selected recitations with a star. They are in the backup and synced with the account.
   One that loses its star stays in the list until the reader leaves it, so a slip can be undone.

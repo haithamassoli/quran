@@ -97,6 +97,7 @@ export {
   TafsirTextSearch,
   tafsirIndexFormat,
   tilawaAssetBase,
+  voiceForSurah,
   vowelId,
   type WirdBook,
   WirdClock,

@@ -40,6 +40,16 @@ class RecitationInfo internal constructor(
 @JsExport
 fun recitations(): Array<RecitationInfo> = Reciters.all.map(::RecitationInfo).toTypedArray()
 
+/**
+ * The id of the voice that [surah] is heard in when the reader asked for that surah: [reciter], or who stands in where
+ * it lacks the surah (`Reciters.forSurah`). An id the catalog does not have comes back as it is.
+ */
+@JsExport
+fun voiceForSurah(
+    reciter: String,
+    surah: Int,
+): String = Reciters.find(reciter)?.let { Reciters.forSurah(surah, it).id } ?: reciter
+
 private fun surahAudio(reciter: String) = Reciters.find(reciter)?.audio as? RecitationAudio.PerSurah
 
 private fun surahAudio(

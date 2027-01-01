@@ -48,15 +48,22 @@ object Reciters {
 
     /**
      * Who to hear [surah] from when it is the surah that was asked for, as from the mushaf: [voice], or if it does not
-     * have it the whole recording of the same person, and failing that the first voice.
+     * have it a whole recording of the same person: in the same riwaya, else in Hafs, the riwaya of the mushaf's text.
+     * Any third riwaya would be neither what was chosen nor what is read, so the first voice is heard instead.
      */
     fun forSurah(
         surah: Int,
         voice: Reciter,
     ): Reciter =
         voice.takeIf { it.recites(surah) }
-            ?: all.find { it.complete && it.person == voice.person && it.riwaya == voice.riwaya }
+            ?: whole(voice.person, voice.riwaya)
+            ?: whole(voice.person, Riwaya.HAFS)
             ?: all.first()
+
+    private fun whole(
+        person: String,
+        riwaya: Riwaya,
+    ): Reciter? = all.find { it.complete && it.person == person && it.riwaya == riwaya }
 }
 
 /** Apart from [Reciters], which would be too large a class with it: the list is data and only grows. */

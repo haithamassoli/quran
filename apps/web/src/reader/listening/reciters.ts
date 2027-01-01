@@ -62,18 +62,6 @@ export function surahIn(id: string, surah: number, catalog: Catalog) {
   return own.find((other) => other > surah) ?? own[0] ?? surah;
 }
 
-/**
- * The voice an ayah of [surah] is heard in when the reader asked for that ayah and the voice of [id] lacks the surah:
- * the whole recitation of the same person, or the first voice of the catalog.
- */
-export function voiceFor(id: string, surah: number) {
-  if (recites(id, surah)) return id;
-  const person = findReciter(id)?.person;
-  const all = reciterCatalog();
-  const whole = all.find((reciter) => reciter.person === person && isComplete(reciter));
-  return (whole ?? all[0])?.id ?? id;
-}
-
 /** Beyond the normalizer's folding, which the search of the mushaf shares: a hamza on its seat is the bare letter. */
 const foldName = (text: string) => normalizeArabic(text).replaceAll("ئ", "ي").replaceAll("ؤ", "و");
 

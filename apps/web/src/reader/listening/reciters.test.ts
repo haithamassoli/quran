@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { recitationSize, reciterName, searchExcerpts, searchReciters, voiceFor } from "./reciters";
+import { recitationSize, reciterName, searchExcerpts, searchReciters } from "./reciters";
 
 describe("reciterName", () => {
   it("is the name of a voice, and empty for one the catalog does not have", () => {
@@ -40,13 +40,6 @@ describe("searchExcerpts", () => {
     expect(found("يوسف")).toEqual(expect.arrayContaining(["سيد سعيد 12", "يوسف أبكر 11"]));
     expect(found("تسجيل نادر").length).toBeGreaterThan(1);
     expect(found("zzz")).toEqual([]);
-  });
-});
-
-describe("voiceFor", () => {
-  it("keeps the voice that has the surah, and goes to one that does where it is missing", () => {
-    expect(voiceFor("saleh-talib", 25)).toBe("saleh-talib");
-    expect(voiceFor("saleh-talib", 2)).toBe("husary");
   });
 });
 

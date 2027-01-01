@@ -53,6 +53,14 @@ class RecitationsTest {
     }
 
     @Test
+    fun namesWhoIsHeardWhereAVoiceLacksTheSurah() {
+        assertEquals("saleh-talib", voiceForSurah("saleh-talib", 25))
+        assertEquals("husary", voiceForSurah("saleh-talib", 2))
+        assertEquals("alafasy", voiceForSurah("alafasy-duri-kisai", 2))
+        assertEquals("nobody", voiceForSurah("nobody", 2))
+    }
+
+    @Test
     fun flattensTheSpans() {
         assertContentEquals(arrayOf(0.0, 5.0, 5.0, 9.0), ayahSpans(arrayOf(2.0, 5.0), null, 9.0))
         assertContentEquals(arrayOf(1.0, 5.0, 5.0, -1.0), ayahSpans(arrayOf(2.0, 5.0), 1.0, null))
