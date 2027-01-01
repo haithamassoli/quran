@@ -378,6 +378,29 @@ describe("a download", () => {
     expect((await fails()).took).toBeLessThan(70_000);
   });
 
+  it("counts the silence before a file comes whole as part of that minute", async () => {
+    answers = { model: Array.from({ length: 9 }, () => ({ silent: 0 })) };
+    expect((await fails()).took).toBeLessThan(70_000);
+    expect(asked.filter((file) => file.startsWith("model"))).toEqual(["model 0-", "model"]);
+  });
+
+  it("does not count the time in which pieces came as silence", async () => {
+    // Most of a minute goes by while the model comes, and then the host sends it only whole, with a cut.
+    answers = { model: [{ cut: 6 * mb }, { status: 200 }, { cut: 0 }] };
+    const put = device.put;
+    vi.spyOn(device, "put").mockImplementation(async (url, response) => {
+      if (url.includes("?from=")) vi.setSystemTime(Date.now() + 25_000);
+      return put(url, response);
+    });
+    expect((await load()).got).toEqual(everything);
+    expect(asked.filter((file) => file.startsWith("model"))).toEqual([
+      "model 0-",
+      `model ${6 * mb}-`,
+      "model",
+      "model",
+    ]);
+  });
+
   it("stops what is still coming when the engine does not start", async () => {
     answers = { verifier: [{ silent: 600_000 }] };
     await fails({ checks: true, breaks: true });

@@ -251,8 +251,13 @@ async function download(
   stays: boolean,
   report: (fraction: number) => void,
 ) {
-  let bytes = file.compressed ? undefined : await fromPieces(load, file, report);
-  bytes ??= await inOneAnswer(load, file, report);
+  let brought = Date.now();
+  const heard = (fraction: number) => {
+    brought = Date.now();
+    report(fraction);
+  };
+  let bytes = file.compressed ? undefined : await fromPieces(load, file, heard);
+  bytes ??= await inOneAnswer(load, file, report, brought);
   if (!(await isWhole(file, bytes))) throw new WrongFile(file.path);
   report(1);
   if (stays) await keep(load, file, bytes);
@@ -282,9 +287,16 @@ async function fromPieces(
   return undefined;
 }
 
-/** What breaks off here begins again, as often as the pieces of a surah. */
-async function inOneAnswer(load: Load, file: SpeechFile, report: (fraction: number) => void) {
-  let brought = Date.now();
+/**
+ * What breaks off here begins again, as often as the pieces of a surah. [brought] is when something of the file last
+ * came: a host that was silent when asked for pieces does not get the reader's patience a second time.
+ */
+async function inOneAnswer(
+  load: Load,
+  file: SpeechFile,
+  report: (fraction: number) => void,
+  brought: number,
+) {
   for (let failures = 0; ; failures++) {
     const bytes = new Uint8Array(file.bytes);
     let size = 0;
