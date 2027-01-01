@@ -1884,7 +1884,9 @@ for (const [motion, vertical] of [
     // The one behind, then the one after the next.
     await expect.poll(() => asked.slice(0, 4)).toEqual([5, 6, 4, 7]);
 
-    // A reader who came back a page goes on that way.
+    // A reader who came back a page goes on that way. The last of this visit is asked for by then, or it would count as
+    // one of the next.
+    await expect.poll(() => asked).toEqual([5, 6, 4, 7, ...(motion === "turn" ? [3] : [])]);
     asked.length = 0;
     await page.goto("/page/13");
     await expect.poll(() => asked.slice(0, 4)).toEqual([13, 14, 12, 15]);
