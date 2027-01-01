@@ -2045,9 +2045,12 @@ test("the panel of a word opens while its page is in the window, not once the re
   await page.evaluate(() => {
     location.hash = "page-50";
   });
+  // Pressed before the reader has heard of the page, the word would be dropped for it.
+  await expect.poll(() => far.asked()).toBe(1);
   await page.locator("[data-page='2'] [data-word]").click();
   far.release();
-  await sliderAt(page, "٥٠");
+  // Scrolled before the page is there, the reader would be half a page past it, not a whole one.
+  await expect(page.locator("[data-continuous] [data-page='50']")).toBeInViewport();
   await expect(coming(page)).toHaveCount(1);
   await scroll();
   await scroll();
