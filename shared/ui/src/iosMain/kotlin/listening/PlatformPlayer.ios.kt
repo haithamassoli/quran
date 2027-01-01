@@ -587,9 +587,12 @@ private class IosPlayer(
         ) {
             val isAllHere = isHere(position, fileEnd)
             if (isAllHere || restArrives()) isOpenedAhead = false
-            if (isAllHere && audio.timeControlStatus == AVPlayerTimeControlStatusPlaying) {
+            // Right at the end of the file the rate can be zero already while the status still says playing. Nothing left
+            // at that rate is no duration, which would end the app, and the next file opened just before has to stay.
+            val rate = audio.rate
+            if (isAllHere && rate > 0f && audio.timeControlStatus == AVPlayerTimeControlStatusPlaying) {
                 if (!clip.source.startsWith("/")) isLinkFast = item.cameFast()
-                openNext(((fileEnd - position) / audio.rate).milliseconds)
+                openNext(((fileEnd - position) / rate).milliseconds)
             }
         }
 
