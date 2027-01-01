@@ -73,7 +73,6 @@ import { useSplit } from "./split";
 import { FocusDot } from "./tajweed/dot";
 import { focusStore } from "./tajweed/focus";
 import { surahStep } from "./turns";
-import type { GoTo } from "./types";
 
 /** What the toolbar and the rails offer; `scroll` and `size` only where they apply. */
 export interface ReaderActions {
@@ -819,12 +818,12 @@ function PageArrows({
   previous,
   next,
   visible,
-  goTo,
+  onTurn,
 }: {
   previous: number;
   next: number;
   visible: boolean;
-  goTo: GoTo;
+  onTurn: (by: 1 | -1) => void;
 }) {
   const t = useFirstTranslations("Reader");
   return (
@@ -836,7 +835,7 @@ function PageArrows({
           inert={!visible}
           disabled={previous < 1}
           aria-label={t("previous")}
-          onClick={() => goTo(previous)}
+          onClick={() => onTurn(-1)}
         >
           <ChevronLeft className="rtl:rotate-180" aria-hidden="true" />
         </button>
@@ -848,7 +847,7 @@ function PageArrows({
           inert={!visible}
           disabled={next > 604}
           aria-label={t("next")}
-          onClick={() => goTo(next)}
+          onClick={() => onTurn(1)}
         >
           <ChevronRight className="rtl:rotate-180" aria-hidden="true" />
         </button>
@@ -868,7 +867,7 @@ export function Bars({
   visible,
   previous,
   next,
-  arrows,
+  onTurn,
   actions,
   mode,
   ...slider
@@ -878,18 +877,17 @@ export function Bars({
   /** Too low for every tool in the rails ([useWindowShape]). */
   low: boolean;
   visible: boolean;
-  /** The pages the arrows turn to, where they show. */
+  /** The pages beside the one shown: an arrow without one is off. */
   previous: number;
   next: number;
-  arrows: boolean;
+  /** Turns a page on or back, with the arrows, which show where this is given. */
+  onTurn?: (by: 1 | -1) => void;
   actions: ReaderActions;
   mode: Omit<ComponentProps<typeof ModeButton>, "rail">;
 }) {
   return (
     <>
-      {arrows && (
-        <PageArrows previous={previous} next={next} visible={visible} goTo={slider.goTo} />
-      )}
+      {onTurn && <PageArrows previous={previous} next={next} visible={visible} onTurn={onTurn} />}
       {rails ? (
         <Rails
           {...slider}

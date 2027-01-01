@@ -71,6 +71,21 @@ async function surahFile(page: Page, starts: number[], long = false) {
   return timings;
 }
 
+test("a recitation goes back to its page from one that did not come", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("reader-vertical", "0"));
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await surahFile(page, [0, 10_000, 20_000]);
+  await page.route("**/api/mushaf/page/2", (route) => route.abort());
+  await page.goto("/page/1");
+  await expect(page.locator(".pager [data-page='1']")).toBeInViewport();
+  await page.mouse.move(400, 600);
+  await page.mouse.wheel(0, 120);
+  await expect(page.locator(".pager [aria-live]")).toHaveText("الصفحة ٢");
+  await expect(page.getByRole("slider").first()).toHaveAttribute("aria-valuetext", "الصفحة ٢");
+  await button(page, "استماع").click();
+  await expect(page.locator(".pager [data-page='1']")).toBeInViewport({ ratio: 0.9 });
+});
+
 test("a surah-file reciter recites ayah by ayah from one file, turns the page and changes speed and voice", async ({
   page,
 }) => {

@@ -114,6 +114,26 @@ tasks.withType<Test>().configureEach {
     if (name == "testAndroidHostTest") {
         inputs.property("packDirectory", packDirectory)
         inputs.property("packRequired", packRequired)
+        // TilawaSdkTest compares the version of the iPhone's SDK with Android's.
+        inputs.file(
+            rootProject.layout.projectDirectory.file(
+                "apps/ios/iosApp.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved",
+            ),
+        )
+        // It also reads the engine inside Android's, an asset of the library: those are not on the class path.
+        val tilawaAssets =
+            files(
+                configurations.named("androidHostTestRuntimeClasspath").map { libraries ->
+                    libraries.incoming
+                        .artifactView {
+                            componentFilter { (it as? ModuleComponentIdentifier)?.group == "dev.tilawa" }
+                            attributes { attribute(Attribute.of("artifactType", String::class.java), "android-assets") }
+                        }.files
+                },
+            )
+        inputs.files(tilawaAssets)
+        jvmArgumentProviders +=
+            CommandLineArgumentProvider { listOf("-Daywabayan.tilawaAssets=${tilawaAssets.asPath}") }
         systemProperty("QURAN_PACK_DIR", packDirectory.get())
         systemProperty("aywabayan.packRequired", packRequired.toString())
         if (timingOnly) {

@@ -66,7 +66,12 @@ class DownloadResumingTest {
     }
 
     private suspend fun download() =
-        downloadResuming("http://localhost:${server.address.port}/", target.toOkioPath(), { arrived.release() }, http)
+        downloadResuming(
+            "http://localhost:${server.address.port}/",
+            target.toOkioPath(),
+            { arrived.release() },
+            http,
+        ) == Outcome.Whole
 
     @Test
     fun aDroppedDownloadGoesOnWhereItStopped() =
@@ -135,7 +140,7 @@ class DownloadResumingTest {
             http,
             keep = true,
             accepts = accepts,
-        )
+        ) == Outcome.Whole
 
     /** Leaves the first part of the file, as after a tunnel in which every attempt failed. */
     private suspend fun leaveAPart() {

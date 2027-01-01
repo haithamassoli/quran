@@ -1,6 +1,8 @@
 ---
 paths:
   - "shared/core/src/commonMain/kotlin/practice/TilawaAssets.kt"
+  - "shared/data/src/commonMain/kotlin/recitation/TilawaModel.kt"
+  - "shared/ui/src/androidHostTest/kotlin/reader/TilawaSdkTest.kt"
   - "apps/web/src/reader/practice/{speech-files,tilawa-assets.test}.ts"
   - "gradle/libs.versions.toml"
   - "pnpm-workspace.yaml"
@@ -25,6 +27,8 @@ Upload what the new version asks for *before* you raise it. Tilawa has its versi
 1. `apps/web/src/reader/practice/tilawa-assets.test.ts` lists what the web asks for, the models, the reference and the
    folder of the runtime, and fails when that changes. `speech-files.ts` beside it has the size and the hash of the
    runtime: Safari keeps the file on the device only when both are right. The test knows nothing of the phones.
+   `TilawaSdkTest` fails when the phones' SDK names another model than `TILAWA_MODEL`, which the phones download
+   themselves, or keeps its files elsewhere: correct that too, or they download the model twice.
 2. Take the models from Tilawa's [releases](https://github.com/yazinsai/tilawa/releases), the reference from `assets/`
    of `@tilawa/core` and the runtime from `dist/` of `onnxruntime-web`. Keep the licence files beside them.
 3. Upload each file. `.mjs` files need the type `text/javascript`, `.wasm` files `application/wasm`:

@@ -4,12 +4,32 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import com.haithamassoli.aywabayan.core.practice.TILAWA_ASSET_BASE
+import com.haithamassoli.aywabayan.data.recitation.fetchTilawaModel
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
 import platform.Foundation.NSFileManager
 
 /** [TILAWA_ASSET_BASE] for Swift: the framework exports what `shared/ui` declares, not what `shared/core` does. */
 val tilawaAssetBase: String get() = TILAWA_ASSET_BASE
+
+/**
+ * One call of [fetchTilawaModel] for Swift, where a cancelled task does not cancel the Kotlin function it waits for:
+ * [cancel] does. [run] returns only once nothing writes to the folder any more.
+ */
+class TilawaModelDownload {
+    private val job = Job()
+
+    // Any other exception would end the app.
+    @Throws(Exception::class)
+    suspend fun run(
+        folder: String,
+        onProgress: (Float) -> Unit,
+    ): Boolean = withContext(job) { fetchTilawaModel(folder, onProgress) }
+
+    fun cancel() = job.cancel()
+}
 
 /** Swift owns the SwiftPM engine. Only the requested passage and its results cross the framework boundary. */
 interface RecitationHost {

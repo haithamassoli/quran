@@ -638,33 +638,20 @@
   width: var(--page-width);
 }
 /*
- * The carousel of the turning pages writes how far it has moved into these on every frame, on itself and on its
- * slides. A custom property is inherited unless it says otherwise, so each write had the browser work out again the
- * style of all 604 slides and every word on the pages: most of the time a turn took. Nothing here reads them.
- */
-@property --carousel-progress {
-  syntax: "*";
-  inherits: false;
-}
-@property --carousel-item-progress {
-  syntax: "*";
-  inherits: false;
-}
-@property --carousel-page-height {
-  syntax: "*";
-  inherits: false;
-}
-/*
- * The turning pages (pager.tsx): a carousel that fills the stage, each slide a stage of its own for one page or
- * two. The carousel writes the scroll snapping inline; the slides only take the whole width.
+ * The turning pages (pager.tsx): slides as wide as the stage, each a stage of its own for one page or two. A swipe
+ * goes one slide on, however fast it is.
  */
 .pager {
   position: absolute;
   inset: 0;
 }
-/* The carousel positions the viewport itself (relative, inline). */
+/* The slides stand in it themselves: a box around them would be one more layer as wide as all of them. */
 .pager-viewport {
   height: 100%;
+  position: relative;
+  display: flex;
+  overflow: auto hidden;
+  scroll-snap-type: x mandatory;
   /* The horizontal swipe belongs to the slides, the vertical one to nothing: no pull-to-refresh, no back swipe. */
   overscroll-behavior: contain;
   scrollbar-width: none;
@@ -675,9 +662,6 @@
 .pager-viewport:focus-visible {
   outline-offset: -4px;
 }
-.pager-content {
-  height: 100%;
-}
 .pager-page {
   container-type: size;
   flex: 0 0 100%;
@@ -685,6 +669,8 @@
   display: grid;
   place-items: center;
   position: relative;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
 }
 /* Takes the swipe from the right edge that opens the index, before the pages can turn with it. */
 .index-edge {
@@ -761,11 +747,81 @@
 .mushaf footer {
   font-size: 3cqw;
 }
-/* A page of the continuous view passed in a fling, before it loads (pages.tsx Slot): its number, where it will be. */
-.page-placeholder {
+/*
+ * A page that is not here yet, in the turning pages and the continuous view (pages.tsx Slot): a blank one as large as it
+ * will be, fifteen faint lines and its number. The slides of the turning pages that hold nothing draw it themselves, as
+ * one page or as two that face each other, so that a reader who turns faster than pages can be built always sees where
+ * they are (pager.tsx).
+ */
+.page-placeholder,
+.pager-page:empty::before,
+.pager-page[data-left]:empty::after {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1 / 1.7;
   color: var(--muted-foreground);
+  font-size: 2rem;
+  /* The number stands in a clearing of the lines. */
+  background:
+    radial-gradient(closest-side, var(--background) 60%, transparent) center / 9rem 9rem no-repeat,
+    repeating-linear-gradient(
+      transparent 0 2.2%,
+      color-mix(in srgb, var(--muted-foreground) 10%, transparent) 2.2% 4.4%,
+      transparent 4.4% 6.6667%
+    )
+    center / 92% 90% no-repeat;
+}
+.pager-page:empty::before {
+  content: attr(data-right);
+  width: min(100% - 2 * var(--side-room), calc((100cqh - var(--page-reserve)) * 0.587), 43rem);
+}
+.pager-page[data-left]:empty {
+  grid-template-columns: auto auto;
+  place-content: center;
+}
+.pager-page[data-left]:empty::before,
+.pager-page[data-left]:empty::after {
+  width: min(50cqw - var(--side-room), calc((100cqh - 1.5rem) * 0.587), 44rem);
+}
+.pager-page[data-left]:empty::after {
+  content: attr(data-left);
+}
+/* It lies over the button that shows and hides the bars, which takes the taps on it. */
+.pager-page .page-placeholder {
+  pointer-events: none;
+}
+/* One that the reader waits for, not one they leaf past, says that it is on its way. */
+@media (prefers-reduced-motion: no-preference) {
+  .page-placeholder {
+    animation: page-awaited 1.4s ease-in-out 0.6s infinite alternate;
+  }
+}
+/* Over the old page, which stands until the one asked for has come (reader.tsx `away`): which that is, if it takes long. */
+.page-away {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  width: fit-content;
+  height: fit-content;
+  margin: auto;
+  padding: 0.75rem 1.5rem;
+  border-radius: 1rem;
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 0.25rem 1.5rem rgb(0 0 0 / 0.2);
   font-size: 1.5rem;
-  opacity: 0.6;
+  pointer-events: none;
+  animation: page-away 0.15s 0.25s both;
+}
+@keyframes page-away {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes page-awaited {
+  to {
+    opacity: 0.45;
+  }
 }
 .page-number {
   width: 13cqw;
