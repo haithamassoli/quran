@@ -27,9 +27,8 @@ internal class FakePack(
     /** When set, [install] of this database throws, like a full disk. */
     var failOn: PackDatabase? = null
 
-    /** When set, [install] suspends until it completes, of [gated] only where that is set. */
+    /** When set, [install] suspends until it completes. */
     var installGate: CompletableDeferred<Unit>? = null
-    var gated: PackDatabase? = null
 
     val reads = mutableListOf<String>()
 
@@ -44,29 +43,25 @@ internal class FakePack(
 
     override suspend fun installedSize(file: PackDatabase): Long? = installedDatabases[file.fileName]?.size?.toLong()
 
-    override suspend fun beginInstall(
-        stale: List<PackDatabase>,
-        kept: String?,
-    ) {
+    override suspend fun beginInstall(stale: List<PackDatabase>) {
+        installedManifestText = null
         discarded += stale
         stale.forEach { installedDatabases.remove(it.fileName) }
-        installedManifestText = kept
     }
 
     override suspend fun install(
         file: PackDatabase,
-        bytes: Long,
         onProgress: (bytesCopied: Long) -> Unit,
     ): Long {
-        if (gated == null || gated == file) installGate?.await()
+        installGate?.await()
         installs += file
         if (failOn == file) throw PackException("No space left on device")
-        val content = bundledDatabases.getValue(file.fileName)
+        val bytes = bundledDatabases.getValue(file.fileName)
         // Two chunks, as a streaming copy reports them.
-        onProgress(content.size / 2L)
-        onProgress(content.size.toLong())
-        installedDatabases[file.fileName] = content
-        return content.size.toLong()
+        onProgress(bytes.size / 2L)
+        onProgress(bytes.size.toLong())
+        installedDatabases[file.fileName] = bytes
+        return bytes.size.toLong()
     }
 
     override suspend fun commit(manifest: String) {

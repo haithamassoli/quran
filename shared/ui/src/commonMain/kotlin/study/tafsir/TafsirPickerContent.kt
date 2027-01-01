@@ -85,7 +85,7 @@ internal fun TafsirPickerContent(
         topBar = { TafsirTopBar(stringResource(Res.string.study_tafsir_picker_title), onBack) },
     ) { padding ->
         if (state == null) {
-            TafsirsLoading(padding)
+            Loading(padding)
         } else {
             PickerList(state, onToggle, onReorder, onMoveBy, onOpenManager, padding)
         }

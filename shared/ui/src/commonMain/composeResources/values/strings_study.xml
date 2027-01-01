@@ -65,9 +65,6 @@
     <string name="study_back_to_word">العودة إلى دراسة الكلمة</string>
     <string name="study_forward">التالي</string>
     <string name="study_close">إغلاق</string>
-    <string name="study_texts_preparing">جارٍ تجهيز نصوص الدراسة والتفسير…</string>
-    <string name="study_texts_failed_title">تعذّر تجهيز نصوص الدراسة والتفسير</string>
-    <string name="study_texts_failed_body">قد لا تكفي المساحة الخالية في جهازك. أفرغ بعضها ثم أعد المحاولة.</string>
     <string name="study_unavailable">لا توجد بيانات هنا.</string>
     <string name="study_tab_meaning">المعنى</string>
     <string name="study_tab_qiraat">القراءات</string>

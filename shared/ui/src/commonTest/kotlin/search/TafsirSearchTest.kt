@@ -17,7 +17,6 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -63,19 +62,6 @@ internal class TafsirSearchTest : MainDispatcherTest() {
 
     private fun ReceiveTurbine<TafsirSearchUiState>.found() =
         assertIs<TafsirSearchUiState.Found>(expectMostRecentItem())
-
-    /** On Android the app opens before its own books are in place: until then «لم نجد» would be untrue. */
-    @Test
-    fun booksStillCopiedAreNotSaidToHoldNothing() {
-        val asked = TafsirSearchUiState.Asked("الربا", TafsirFilters(), widened = true)
-        val nothing = TafsirSearchUiState.Found(asked, emptyList(), emptyList(), 0, 0, emptyList(), suggestion = null)
-
-        fun found(booksInPlace: Boolean) =
-            TafsirsFound(nothing, SearchedBooks(), TafsirFilters(), emptyList(), booksInPlace)
-
-        assertTrue(found(booksInPlace = true).addNothing)
-        assertFalse(found(booksInPlace = false).addNothing)
-    }
 
     @Test
     fun onlyWordsAreSearchedInTheTafsirs() =

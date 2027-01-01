@@ -38,7 +38,6 @@ import com.haithamassoli.aywabayan.ui.resources.search_tafsirs_failed
 import com.haithamassoli.aywabayan.ui.resources.search_tafsirs_none
 import com.haithamassoli.aywabayan.ui.resources.search_tafsirs_none_chosen
 import com.haithamassoli.aywabayan.ui.resources.search_widen
-import com.haithamassoli.aywabayan.ui.study.StudyLoading
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -118,7 +117,7 @@ private fun LazyListScope.places(
         TafsirSearchUiState.Idle -> {}
 
         is TafsirSearchUiState.Loading -> {
-            if (tafsirs.booksInPlace) item(key = "tafsirs-loading") { Loading() }
+            item(key = "tafsirs-loading") { Loading() }
         }
 
         TafsirSearchUiState.Failed -> {
@@ -128,13 +127,10 @@ private fun LazyListScope.places(
         is TafsirSearchUiState.Found -> {
             item(key = "words", contentType = "words") { SearchedWords(state, actions.search, search::onWiden) }
             rows(state)
-            if (state.matches.isEmpty() && !tafsirs.onTheWay) {
+            if (state.matches.isEmpty() && tafsirs.books.preparing == 0) {
                 item(key = "tafsirs-none") { ResultMessage(stringResource(none)) }
             }
         }
-    }
-    if (!tafsirs.booksInPlace) {
-        item(key = "tafsirs-copied") { StudyLoading(Modifier.fillMaxWidth().padding(vertical = 16.dp)) }
     }
     val books = tafsirs.books
     if (books.preparing > 0) item(key = "preparing") { Preparing(books.preparing) }

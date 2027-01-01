@@ -1,14 +1,10 @@
 package com.haithamassoli.aywabayan.data.pack
 
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.TestScope
@@ -19,7 +15,6 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -32,12 +27,9 @@ class InstallingDataPackTest {
         InstallingDataPack(bundled = fake, store = store, scope = backgroundScope)
 
     /** Every state [pack] goes through from now on. */
-    private fun TestScope.recordStates(
-        pack: InstallingDataPack,
-        of: StateFlow<DataPackState> = pack.state,
-    ): List<DataPackState> {
+    private fun TestScope.recordStates(pack: InstallingDataPack): List<DataPackState> {
         val states = mutableListOf<DataPackState>()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { of.collect { states += it } }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { pack.state.collect { states += it } }
         return states
     }
 
@@ -46,7 +38,6 @@ class InstallingDataPackTest {
         runTest {
             val pack = dataPack()
             val states = recordStates(pack)
-            val study = recordStates(pack, of = pack.study)
 
             pack.ensureInstalled()
 
@@ -54,87 +45,11 @@ class InstallingDataPackTest {
             sampleDatabases.forEach { (name, bytes) -> assertContentEquals(bytes, fake.installedDatabases[name]) }
             assertEquals(fake.bundledManifest, fake.installedManifestText)
 
-            // Each tells its own copy, reported in two halves: the app waits for the first alone.
-            val copied = listOf(0f, 0.5f, 1f).map(DataPackState::Installing)
-            val whole = listOf(DataPackState.Checking) + copied + DataPackState.Ready
-            assertEquals(whole, states)
-            assertEquals(whole, study)
-        }
-
-    @Test
-    fun theAppOpensWhileTheStudyDatabaseIsCopiedAndItsReadersWait() =
-        runTest {
-            val gate = CompletableDeferred<Unit>()
-            fake.installGate = gate
-            fake.gated = PackDatabase.STUDY
-            val pack = dataPack()
-
-            assertEquals("/installed/quran-core.db", pack.databasePath(PackDatabase.CORE))
-            val study = async { pack.databasePath(PackDatabase.STUDY) }
-            runCurrent()
-
-            assertEquals(DataPackState.Ready, pack.state.value)
-            assertEquals(DataPackState.Installing(0f), pack.study.value)
-            assertFalse(study.isCompleted)
-
-            gate.complete(Unit)
-            assertEquals("/installed/quran-study.db", study.await())
-            assertEquals(DataPackState.Ready, pack.study.value)
-            assertEquals(1, fake.installs.count { it == PackDatabase.STUDY })
-        }
-
-    /** A full disk: the reader stays in the app, and only the retry copies again, not each text they ask for. */
-    @Test
-    fun aFailedStudyCopyKeepsTheAppOpenAndItsReadersWaitForTheRetry() =
-        runTest {
-            fake.failOn = PackDatabase.STUDY
-            val pack = dataPack()
-            val states = recordStates(pack)
-
-            pack.ensureInstalled()
-            val waiting = List(2) { async { pack.databasePath(PackDatabase.STUDY) } }
-            runCurrent()
-
-            assertEquals(DataPackState.Failed("No space left on device"), pack.study.value)
-            assertEquals("/installed/quran-core.db", pack.databasePath(PackDatabase.CORE))
-            assertTrue(waiting.none { it.isCompleted })
-            assertEquals(listOf(PackDatabase.CORE, PackDatabase.STUDY), fake.installs)
-
-            // Still no room, then there is.
-            pack.ensureInstalled()
-            runCurrent()
-            assertTrue(waiting.none { it.isCompleted })
-            fake.failOn = null
-            pack.ensureInstalled()
-
-            assertEquals(List(2) { "/installed/quran-study.db" }, waiting.awaitAll())
-            assertEquals(1, fake.installs.count { it == PackDatabase.CORE })
-            assertEquals(fake.bundledManifest, fake.installedManifestText)
-            // Open from the first copy on, whatever became of the other.
+            assertEquals(DataPackState.Checking, states.first())
             assertEquals(DataPackState.Ready, states.last())
-            assertEquals(1, states.count { it == DataPackState.Ready })
-        }
-
-    /** Each process ends in the copy of the study database, which the next one begins again without the finished one. */
-    @Test
-    fun aFinishedDatabaseIsNotCopiedAgainAfterTheProcessEnded() =
-        runTest {
-            fake.installGate = CompletableDeferred()
-            fake.gated = PackDatabase.STUDY
-            repeat(3) {
-                val process = CoroutineScope(coroutineContext + Job())
-                val pack = InstallingDataPack(bundled = fake, store = fake, scope = process)
-                assertEquals("/installed/quran-core.db", pack.databasePath(PackDatabase.CORE))
-                runCurrent()
-                process.cancel()
-                runCurrent()
-            }
-            assertEquals(listOf(PackDatabase.CORE), fake.installs)
-
-            fake.installGate = null
-            dataPack().ensureInstalled()
-            assertEquals(listOf(PackDatabase.CORE, PackDatabase.STUDY), fake.installs)
-            assertEquals(fake.bundledManifest, fake.installedManifestText)
+            val progress = states.filterIsInstance<DataPackState.Installing>().map { it.progress }
+            // 300 + 700 bytes, each database reported in two halves.
+            assertEquals(listOf(0f, 0.15f, 0.3f, 0.65f, 1f), progress)
         }
 
     /** The start of a process, which may be there for a widget alone, looks for the pack this way. */
@@ -192,28 +107,6 @@ class InstallingDataPackTest {
 
             assertEquals(listOf(PackDatabase.STUDY), fake.installs)
             assertEquals(fake.bundledManifest, fake.installedManifestText)
-        }
-
-    /** An update: what is open then is of this version, each database on its own. */
-    @Test
-    fun anUpdateHandsOutNoDatabaseOfTheVersionBefore() =
-        runTest {
-            for (changed in PackDatabase.entries) {
-                fake.markInstalled()
-                fake.installedManifestText =
-                    fake.bundledManifest!!.replace("v1-${changed.fileName}", "old-${changed.fileName}")
-                val gate = CompletableDeferred<Unit>()
-                fake.installGate = gate
-                val pack = dataPack()
-
-                val paths = PackDatabase.entries.associateWith { file -> async { pack.databasePath(file) } }
-                runCurrent()
-
-                paths.forEach { (file, path) -> assertEquals(file != changed, path.isCompleted, "$file of $changed") }
-                assertFalse(changed.fileName in fake.installedDatabases, "the old copy makes room first")
-                gate.complete(Unit)
-                paths.values.awaitAll()
-            }
         }
 
     @Test
@@ -276,16 +169,15 @@ class InstallingDataPackTest {
 
             assertEquals(DataPackState.Missing, pack.state.value)
             assertEquals(emptyList(), fake.installs)
-            assertEquals(DataPackState.Missing, pack.study.value)
-            PackDatabase.entries.forEach { assertFailsWith<IllegalStateException> { pack.databasePath(it) } }
+            assertFailsWith<IllegalStateException> { pack.databasePath(PackDatabase.CORE) }
         }
 
     @Test
-    fun aFailedCopyOfTheCoreDatabaseReportsFailedLeavesNoManifestAndIsRetried() =
+    fun aFailedCopyReportsFailedLeavesNoManifestAndIsRetried() =
         runTest {
             fake.markInstalled()
             fake.installedManifestText = manifestJson(sampleDatabases, hashSeed = "old")
-            fake.failOn = PackDatabase.CORE
+            fake.failOn = PackDatabase.STUDY
             val pack = dataPack()
 
             pack.ensureInstalled()
@@ -293,7 +185,7 @@ class InstallingDataPackTest {
             assertEquals(DataPackState.Failed("No space left on device"), pack.state.value)
             // The old manifest is gone, so the half-updated databases are never taken for a complete install.
             assertNull(fake.installedManifestText)
-            PackDatabase.entries.forEach { assertFailsWith<IllegalStateException> { pack.databasePath(it) } }
+            assertFailsWith<IllegalStateException> { pack.databasePath(PackDatabase.STUDY) }
 
             fake.failOn = null
             pack.ensureInstalled()
@@ -412,7 +304,6 @@ class InstallingDataPackTest {
 
             pack.ensureInstalled()
 
-            // Nothing is copied there, so nothing would ever bring the other one.
             assertIs<DataPackState.Failed>(pack.state.value)
         }
 

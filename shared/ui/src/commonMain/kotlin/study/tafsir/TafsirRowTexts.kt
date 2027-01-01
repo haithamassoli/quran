@@ -36,7 +36,6 @@ import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_no_text
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_page_failed
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_surah
 import com.haithamassoli.aywabayan.ui.resources.surah_info
-import com.haithamassoli.aywabayan.ui.study.StudyLoading
 import org.jetbrains.compose.resources.stringResource
 
 // The texts of the rows of a page of text: the surah, the ayah and the name of a tafsir, at the pinched size.
@@ -168,12 +167,6 @@ internal fun Loading(contentPadding: PaddingValues = PaddingValues()) {
     Box(Modifier.fillMaxSize().padding(contentPadding), contentAlignment = Alignment.Center) {
         LoadingIndicator(color = AyWaBayanThemeTokens.colors.tint)
     }
-}
-
-/** [Loading] for what comes from the database of the studies and the tafsirs ([StudyLoading]). */
-@Composable
-internal fun TafsirsLoading(contentPadding: PaddingValues = PaddingValues()) {
-    Box(Modifier.fillMaxSize().padding(contentPadding), contentAlignment = Alignment.Center) { StudyLoading() }
 }
 
 @Composable

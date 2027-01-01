@@ -16,9 +16,6 @@ internal class FakeDataPack(
 ) : DataPack {
     override val state = MutableStateFlow<DataPackState>(DataPackState.Checking)
 
-    /** Goes its own way only where a test says so. */
-    override val study = MutableStateFlow<DataPackState>(DataPackState.Ready)
-
     var installCalls = 0
         private set
 

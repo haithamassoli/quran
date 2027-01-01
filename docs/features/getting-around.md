@@ -28,9 +28,7 @@ shortcuts, Siri and Spotlight. If you are here to test something else, the next 
 
 ## What stands in the way on a first launch
 
-1. The pack is installed first. A build without one stops at «لا تتضمن هذه النسخة بيانات المصحف». On Android the app
-   opens before the texts of the studies and the tafsirs are in place: who opens one meanwhile is told so, and gets it
-   without asking again. Without room for them the rest of the app works, and those places offer another attempt.
+1. The pack is installed first. A build without one stops at «لا تتضمن هذه النسخة بيانات المصحف».
 2. «جولة في التطبيق»: «تخطَّ», then «افتح المصحف». On the phones only that button, or signing in from its first page,
    ends it for good; a launch through a link puts it off to the next one. On the web ✕ ends it too, and it shows only
    at `/`.

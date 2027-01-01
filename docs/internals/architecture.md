@@ -41,10 +41,6 @@ ornaments and the fonts. Android carries it in its assets and copies the databas
 SQLite cannot open a file inside an APK; iOS reads them in the app bundle; the web server reads them through
 `/api/mushaf` and never serves the files themselves.
 
-Android opens the app once the core database is there and copies the study one behind it. So a read of
-`quran-study.db` may wait for seconds, or without end on a full disk: a screen that needs one shows `StudyLoading`
-meanwhile, and nothing that could do without it may wait for it.
-
 The pack is never in Git, and a build without one must still work: the apps then say that the pack is missing. What
 the reader makes (bookmarks, notes, records, settings) is never in the pack. It is in Room and DataStore on the
 phones, and in `localStorage` and IndexedDB in the browser.

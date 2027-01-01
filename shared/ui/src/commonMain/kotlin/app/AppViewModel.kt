@@ -46,7 +46,7 @@ class AppViewModel(
     val ornamentStyle: StateFlow<OrnamentStyle?> =
         settingsRepository.ornamentStyle.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = null)
 
-    /** Whether the app can open; it shows its screens only once this is [DataPackState.Ready]. */
+    /** Whether the data pack is ready; the app shows its screens only once it is [DataPackState.Ready]. */
     val packState: StateFlow<DataPackState> = dataPack.state
 
     // Read once so that a later preference edit cannot interrupt a reader, even if saving failed.

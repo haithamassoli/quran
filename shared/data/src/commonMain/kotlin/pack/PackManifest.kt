@@ -17,10 +17,6 @@ internal data class PackManifest(
     fun entry(file: PackDatabase): PackFileEntry =
         files[file.fileName] ?: throw PackException("manifest.json does not list ${file.fileName}")
 
-    /** The manifest of an install that holds only [databases] so far. */
-    fun of(databases: Collection<PackDatabase>): String =
-        json.encodeToString(serializer(), copy(files = databases.associate { it.fileName to entry(it) }))
-
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
 
@@ -40,7 +36,7 @@ internal data class PackFileEntry(
     val sha256: String,
 )
 
-/** The SQLite databases of the pack, in install order: the app opens with [CORE] alone, so it comes first. */
+/** The SQLite databases of the pack, in install order: the reader needs only [CORE], so it comes first. */
 internal enum class PackDatabase(
     val fileName: String,
 ) {

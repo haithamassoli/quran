@@ -145,7 +145,7 @@ internal fun TafsirReadingPager(
             }
             CompositionLocalProvider(LocalLayoutDirection provides ambientDirection) {
                 if (choice == null) {
-                    TafsirsLoading()
+                    Loading()
                 } else {
                     TafsirPageContent(
                         number = number,

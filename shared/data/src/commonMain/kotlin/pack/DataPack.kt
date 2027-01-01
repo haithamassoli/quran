@@ -19,14 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
  * SQLite can open them; images, ornaments and fonts are read through [DataPackFiles] without being installed.
  */
 interface DataPack {
-    /** What the app needs to open: the database of the pages. [DataPackState.Ready] is for the life of the process. */
     val state: StateFlow<DataPackState>
-
-    /**
-     * The database of the studies and the tafsirs, on its own because Android copies it behind the open app. What reads
-     * it waits until this is [DataPackState.Ready]. When only this copy fails, [state] stays [DataPackState.Ready].
-     */
-    val study: StateFlow<DataPackState>
 
     /**
      * Looks whether the databases are in place, and copies none: the state turns to [DataPackState.Ready] if they are, and
@@ -34,10 +27,7 @@ interface DataPack {
      */
     suspend fun look()
 
-    /**
-     * Installs or updates the databases when needed, and returns once it has ended for all of them. Safe to call
-     * repeatedly; concurrent calls share the work, and a call after a failure tries again what is missing.
-     */
+    /** Installs or updates the databases when needed. Safe to call repeatedly; concurrent calls share the work. */
     suspend fun ensureInstalled()
 }
 
@@ -57,9 +47,6 @@ sealed interface DataPackState {
     data class Failed(
         val message: String,
     ) : DataPackState
-
-    /** Whether nothing more happens by itself. */
-    val settled: Boolean get() = this is Ready || this is Missing || this is Failed
 }
 
 /** Raw bytes of the non-database files of the pack. Returns `null` when a file does not exist. */
