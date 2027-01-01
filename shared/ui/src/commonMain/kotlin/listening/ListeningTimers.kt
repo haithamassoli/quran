@@ -112,7 +112,7 @@ private fun TimerStatus(
     left: Int,
 ) {
     val colors = AyWaBayanThemeTokens.colors
-    val minutes = rememberRemainingMinutes(controller, state.timer)
+    val minutes = rememberRemainingMinutes(state.timer, controller::remainingMinutes)
     val surah = state.timer == SleepTimer.END_SURAH
     val fraction =
         if (surah) {

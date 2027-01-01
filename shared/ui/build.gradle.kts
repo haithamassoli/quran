@@ -64,6 +64,8 @@ kotlin {
             implementation(libs.androidx.material3)
             implementation(libs.androidx.tracing)
             implementation(libs.androidx.window)
+            implementation(libs.media3.exoplayer)
+            implementation(libs.media3.exoplayer.hls)
             implementation(libs.media3.session)
             implementation(libs.play.app.update)
             implementation(libs.play.review)

@@ -19,6 +19,10 @@ internal fun sceneColors(): IconButtonColors =
         Pearl.copy(alpha = 0.32f),
     )
 
+/** Golden, as it leads to something else to hear and sets nothing of the recitation. */
+@Composable
+internal fun doorColors(): IconButtonColors = IconButtonDefaults.filledIconButtonColors(Gold, DeepInk)
+
 /** Golden while what the button stands for is at work or chosen. */
 @Composable
 internal fun sceneButtonColors(active: Boolean): ButtonColors =

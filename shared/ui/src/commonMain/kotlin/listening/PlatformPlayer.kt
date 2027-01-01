@@ -3,8 +3,8 @@ package com.haithamassoli.aywabayan.ui.listening
 import com.haithamassoli.aywabayan.data.listening.RecitationClip
 import kotlin.time.Duration
 
-/** System commands and the in-app buttons share one playback cursor. All callbacks run on main. */
-internal interface RemoteControls {
+/** What the system's media controls ask of what is heard, the recitation or «الإذاعة». All callbacks run on main. */
+internal interface TransportControls {
     /** There is something after and before what is heard, for the buttons of the system. */
     val hasNext: Boolean
     val hasPrevious: Boolean
@@ -13,10 +13,24 @@ internal interface RemoteControls {
 
     fun pause()
 
+    fun next()
+
+    fun previous()
+
+    /** Only asked where the controls were told that the place can be chosen. */
+    fun seekTo(place: Duration) = Unit
+}
+
+/** System commands and the in-app buttons share one playback cursor. */
+internal interface RemoteControls : TransportControls {
     /** The next and the previous surah, or excerpt while one is heard. */
     fun nextSurah()
 
     fun previousSurah()
+
+    override fun next() = nextSurah()
+
+    override fun previous() = previousSurah()
 
     /**
      * The file that is heard after the one that ends in [left], for a player that opens it ahead; null when none is, or

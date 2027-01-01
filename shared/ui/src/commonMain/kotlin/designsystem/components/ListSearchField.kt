@@ -85,12 +85,19 @@ internal fun ListSearchField(
 internal fun <T> List<T>.matching(
     query: String,
     text: (T) -> String,
-): List<T> {
-    val words = foldName(query).split(' ').filter { it.isNotEmpty() }
-    if (words.isEmpty()) return this
-    return filter { item ->
-        val name = foldName(text(item)).replace(" ", "")
-        words.all { it in name }
+): List<T> = NameIndex(this, text).matching(query)
+
+/** [matching] for a list so long that its names are folded once, and not again with every letter typed. */
+internal class NameIndex<T>(
+    private val items: List<T>,
+    text: (T) -> String,
+) {
+    private val names by lazy { items.map { foldName(text(it)).replace(" ", "") } }
+
+    fun matching(query: String): List<T> {
+        val words = foldName(query).split(' ').filter { it.isNotEmpty() }
+        if (words.isEmpty()) return items
+        return items.filterIndexed { index, _ -> words.all { it in names[index] } }
     }
 }
 

@@ -31,6 +31,7 @@ import com.haithamassoli.aywabayan.ui.resources.car_not_found
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * The recitation's Media3 session, one for the process: the system's media controls, Bluetooth buttons, and the
@@ -108,9 +109,9 @@ internal class RecitationLibraryService : MediaLibraryService() {
     }
 }
 
-/** What the system shows of the recitation; null when there is none. */
+/** What the system shows of the recitation or of «الإذاعة»; null when neither is open. */
 internal class NowPlaying(
-    val surah: Int,
+    val mediaId: String,
     val title: String,
     val artist: String,
     val artwork: ByteArray?,
@@ -122,14 +123,18 @@ internal class NowPlaying(
     val positionMillis: Long,
     val durationMillis: Long?,
     val speed: Float,
-    /** See [RemoteControls]. */
+    /** See [AndroidSession.prepare]. */
+    val live: Boolean,
+    val seekable: Boolean,
+    /** See [TransportControls]. */
     val hasPrevious: Boolean,
     val hasNext: Boolean,
 )
 
 /**
  * The recitation as a Media3 [Player]. It plays nothing itself: [AndroidPlayer] does, through the controller, and
- * this reports what [AndroidSession] publishes and hands the commands of the system and of a car to the controller.
+ * this reports what [AndroidSession] publishes and hands the commands of the system and of a car to the controller, or
+ * to «الإذاعة» while that is what is heard.
  * The playlist is the surah being heard alone; next and previous move by surah, as the lock screen always did.
  *
  * A car that picks a row sets it as the media item, prepares and plays, and may stop after preparing: the row is kept
@@ -168,6 +173,7 @@ internal class RecitationPlayer : SimpleBasePlayer(Looper.getMainLooper()) {
                     COMMAND_GET_METADATA,
                 ).addIf(COMMAND_SEEK_TO_PREVIOUS, now == null || now.hasPrevious)
                 .addIf(COMMAND_SEEK_TO_NEXT, now == null || now.hasNext)
+                .addIf(COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM, now?.seekable == true)
                 .build()
         val state = State.Builder().setAvailableCommands(commands)
         if (now == null) return idle(state)
@@ -216,7 +222,7 @@ internal class RecitationPlayer : SimpleBasePlayer(Looper.getMainLooper()) {
         val item =
             MediaItem
                 .Builder()
-                .setMediaId(CarChoice.Surah(now.surah).id)
+                .setMediaId(now.mediaId)
                 .setMediaMetadata(metadata.build())
                 .build()
         val duration = now.durationMillis?.takeIf { it > 0 }
@@ -224,7 +230,9 @@ internal class RecitationPlayer : SimpleBasePlayer(Looper.getMainLooper()) {
             .Builder(item.mediaId)
             .setMediaItem(item)
             .setDurationUs(duration?.let { it * MICROS } ?: C.TIME_UNSET)
-            .setIsSeekable(false)
+            .setIsSeekable(now.seekable)
+            .setIsDynamic(now.live)
+            .setLiveConfiguration(if (now.live) MediaItem.LiveConfiguration.UNSET else null)
             .build()
     }
 
@@ -233,9 +241,9 @@ internal class RecitationPlayer : SimpleBasePlayer(Looper.getMainLooper()) {
         staged = null
         scope.launch {
             when {
-                !playWhenReady -> RecitationRemote.perform(RecitationCommand.PAUSE)
+                !playWhenReady -> perform(RecitationCommand.PAUSE)
                 choice != null -> CarListening.play(choice)
-                else -> RecitationRemote.perform(RecitationCommand.PLAY)
+                else -> perform(RecitationCommand.PLAY)
             }
         }
         return Futures.immediateVoidFuture()
@@ -257,7 +265,7 @@ internal class RecitationPlayer : SimpleBasePlayer(Looper.getMainLooper()) {
     override fun handleStop(): ListenableFuture<*> {
         staged = null
         prepared = null
-        scope.launch { RecitationRemote.perform(RecitationCommand.PAUSE) }
+        scope.launch { perform(RecitationCommand.PAUSE) }
         return Futures.immediateVoidFuture()
     }
 
@@ -272,8 +280,24 @@ internal class RecitationPlayer : SimpleBasePlayer(Looper.getMainLooper()) {
                 COMMAND_SEEK_TO_PREVIOUS, COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM -> RecitationCommand.PREVIOUS
                 else -> null
             }
-        command?.let { scope.launch { RecitationRemote.perform(it) } }
+        when {
+            command != null -> scope.launch { perform(command) }
+            showing?.seekable == true -> heard?.seekTo(positionMs.coerceAtLeast(0).milliseconds)
+        }
         return Futures.immediateVoidFuture()
+    }
+
+    private val heard get() = ListeningService.active?.get()?.remote
+
+    /** To what the controls show, and with nothing open to the recitation, which begins where the reader left it. */
+    private suspend fun perform(command: RecitationCommand) {
+        val heard = heard ?: return RecitationRemote.perform(command)
+        when (command) {
+            RecitationCommand.PLAY -> heard.play()
+            RecitationCommand.PAUSE -> heard.pause()
+            RecitationCommand.PREVIOUS -> heard.previous()
+            RecitationCommand.NEXT -> heard.next()
+        }
     }
 
     private companion object {

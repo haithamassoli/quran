@@ -1,0 +1,44 @@
+<!-- «الإذاعة»: the stations, channels, recordings and videos of MP3Quran, inside the listening mode. -->
+<resources>
+    <string name="radio_title">الإذاعة</string>
+    <!-- The button of the full player, for a screen reader, and what the small one opens. -->
+    <string name="radio_open_player">عرض المشغّل</string>
+    <string name="radio_play">تشغيل %1$s</string>
+    <string name="radio_mix">متنوعة</string>
+    <string name="radio_reciters">القرّاء</string>
+    <string name="radio_tafsir">التفسير</string>
+    <string name="radio_sunnah">السنة والسيرة</string>
+    <string name="radio_adhkar">الأذكار والمواسم</string>
+    <string name="radio_fatwas">الفتاوى</string>
+    <string name="radio_tabari">التفسير الصوتي</string>
+    <string name="radio_channels">القنوات</string>
+    <string name="radio_videos">المرئيات</string>
+    <string name="radio_translations">لغات أخرى</string>
+    <string name="radio_stations_one">إذاعة واحدة</string>
+    <string name="radio_stations_two">إذاعتان</string>
+    <string name="radio_stations_few">%1$s إذاعات</string>
+    <string name="radio_stations_many">%1$s إذاعة</string>
+    <string name="radio_tabari_note">تفسير الطبري مقروءًا</string>
+    <string name="radio_channels_note">بث مرئي مباشر</string>
+    <string name="radio_videos_note">تلاوات ومقاطع تدبّر</string>
+    <string name="radio_live">مباشر</string>
+    <!-- What the station says it broadcasts now: «الآن: سورة الكهف». -->
+    <string name="radio_now">الآن: %1$s</string>
+    <string name="radio_connecting">جارٍ الاتصال…</string>
+    <string name="radio_failed_connection">انقطع البث. تحقّق من اتصالك بالإنترنت ثم أعد المحاولة.</string>
+    <string name="radio_failed_unavailable">هذا البث غير متاح الآن. جرّب غيره.</string>
+    <string name="radio_failed_busy">تعذّر التشغيل أثناء استخدام الصوت في مكان آخر. أعد المحاولة بعد انتهائه.</string>
+    <string name="radio_favorites">المفضلة</string>
+    <string name="radio_favorites_empty">لا شيء في المفضلة بعد</string>
+    <string name="radio_favorites_detail">اضغط النجمة بجانب أي إذاعة لتجدها هنا.</string>
+    <string name="radio_search">البحث في الإذاعة</string>
+    <string name="radio_search_hint">إذاعة أو قارئ أو سورة</string>
+    <string name="radio_search_none">لا نتائج لهذا البحث</string>
+    <string name="radio_place">موضع التشغيل</string>
+    <string name="radio_place_of">%1$s من %2$s</string>
+    <string name="radio_star">إضافة إلى المفضلة</string>
+    <string name="radio_starred">في المفضلة</string>
+    <string name="radio_timer_detail">يتوقّف الصوت عند انتهاء الوقت.</string>
+    <string name="radio_timer_continues">يستمر الصوت</string>
+    <string name="radio_source">البث والتسجيلات من موقع MP3Quran</string>
+</resources>

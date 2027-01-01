@@ -26,6 +26,7 @@ import androidx.navigation3.ui.NavDisplay
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.practice.Reciters
+import com.haithamassoli.aywabayan.core.radio.RadioSection
 import com.haithamassoli.aywabayan.ui.app.LentSession
 import com.haithamassoli.aywabayan.ui.backup.AfterRestore
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
@@ -52,6 +53,11 @@ import com.haithamassoli.aywabayan.ui.listening.RecitationCommand
 import com.haithamassoli.aywabayan.ui.listening.performWhenReady
 import com.haithamassoli.aywabayan.ui.progress.ProgressScreen
 import com.haithamassoli.aywabayan.ui.progress.ReportScreen
+import com.haithamassoli.aywabayan.ui.radio.RadioDoors
+import com.haithamassoli.aywabayan.ui.radio.RadioListScreen
+import com.haithamassoli.aywabayan.ui.radio.RadioListing
+import com.haithamassoli.aywabayan.ui.radio.RadioPlayerScreen
+import com.haithamassoli.aywabayan.ui.radio.RadioScreen
 import com.haithamassoli.aywabayan.ui.reader.ReaderScreen
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.search.TafsirSearchDestinations
@@ -214,6 +220,7 @@ private fun EntryProviderScope<NavKey>.listeningEntries(backStack: NavBackStack<
         ListeningScreen(
             onBack = { backStack.pop() },
             onOpenDownloads = { backStack.add(DownloadsRoute()) },
+            onOpenRadio = { backStack.add(RadioRoute) },
             onOpenTafsir = { backStack.add(TafsirRoute(it.surah, it.ayah)) },
             first =
                 when {
@@ -223,6 +230,27 @@ private fun EntryProviderScope<NavKey>.listeningEntries(backStack: NavBackStack<
                 },
         )
     }
+    val radio =
+        RadioDoors(
+            back = { backStack.pop() },
+            list = {
+                val section = (it as? RadioListing.Section)?.section?.name
+                backStack.add(RadioListRoute(section, search = it == RadioListing.Search))
+            },
+            player = { if (backStack.lastOrNull() != RadioPlayerRoute) backStack.add(RadioPlayerRoute) },
+        )
+    entry<RadioRoute> { RadioScreen(radio) }
+    entry<RadioListRoute> { route ->
+        val section = RadioSection.entries.find { it.name == route.section }
+        val listing =
+            when {
+                section != null -> RadioListing.Section(section)
+                route.search -> RadioListing.Search
+                else -> RadioListing.Favorites
+            }
+        RadioListScreen(listing, radio)
+    }
+    entry<RadioPlayerRoute> { RadioPlayerScreen(radio.back) }
     entry<DownloadsRoute> { route ->
         DownloadsScreen(
             onBack = { backStack.pop() },

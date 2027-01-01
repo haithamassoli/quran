@@ -17,6 +17,7 @@ internal class ListeningScene(
     val close: () -> Unit,
     /** «التلاوات المحفوظة» leads to «إدارة التنزيلات», and back to the sheet it was opened from. */
     val openDownloads: () -> Unit,
+    val openRadio: () -> Unit,
     /** Over the header, the ayahs and the controls, which fade away while the scene rests. */
     val veil: Veil,
     val verses: Map<AyahKey, String?>,

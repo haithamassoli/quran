@@ -53,6 +53,24 @@ internal data class ListeningRoute(
     val speed: Boolean = false,
 ) : Route
 
+/** «الإذاعة», from the listening mode. */
+@Serializable
+internal data object RadioRoute : Route
+
+/**
+ * A list of «الإذاعة»: a [section] of it by the name of a [com.haithamassoli.aywabayan.core.radio.RadioSection], the
+ * [search] through it all, or without either the starred programs.
+ */
+@Serializable
+internal data class RadioListRoute(
+    val section: String? = null,
+    val search: Boolean = false,
+) : Route
+
+/** What is heard of «الإذاعة», over the whole screen. */
+@Serializable
+internal data object RadioPlayerRoute : Route
+
 /**
  * Settings, on its directory or on the [section] a shortcut leads to, by the name of a
  * [com.haithamassoli.aywabayan.core.settings.SettingsSection]: a back stack saved by an older version may name one that
@@ -191,6 +209,9 @@ internal val navSavedStateConfiguration =
                     subclass(TafsirManagerRoute::class, TafsirManagerRoute.serializer())
                     subclass(TafsirPickerRoute::class, TafsirPickerRoute.serializer())
                     subclass(ListeningRoute::class, ListeningRoute.serializer())
+                    subclass(RadioRoute::class, RadioRoute.serializer())
+                    subclass(RadioListRoute::class, RadioListRoute.serializer())
+                    subclass(RadioPlayerRoute::class, RadioPlayerRoute.serializer())
                     subclass(SettingsRoute::class, SettingsRoute.serializer())
                     subclass(RemindersRoute::class, RemindersRoute.serializer())
                     subclass(WidgetsRoute::class, WidgetsRoute.serializer())

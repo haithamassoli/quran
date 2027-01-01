@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -41,6 +42,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.haithamassoli.aywabayan.core.listening.ListeningShuffle
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.Pearl
@@ -363,7 +367,7 @@ private fun timerLabels(
     state: ListeningState,
     controller: ListeningController,
 ): TimerLabels {
-    val minutes = rememberRemainingMinutes(controller, state.timer)
+    val minutes = rememberRemainingMinutes(state.timer, controller::remainingMinutes)
     return when {
         state.timer == SleepTimer.OFF -> {
             TimerLabels(stringResource(Res.string.listening_timer_short), stringResource(Res.string.listening_timer))
@@ -395,17 +399,24 @@ private fun timerLabels(
     }
 }
 
-/** The minutes the timer has left, counted again every second while one with minutes is set, and 0 without one. */
+/**
+ * The minutes the timer has left, counted again every second while one with minutes is set and somebody can see them, and
+ * 0 without one.
+ */
 @Composable
 internal fun rememberRemainingMinutes(
-    controller: ListeningController,
     timer: SleepTimer,
+    remaining: () -> Int?,
 ): Int {
-    val minutes by produceState(controller.remainingMinutes(), timer) {
-        value = controller.remainingMinutes()
-        while (timer.minutes > 0) {
-            delay(1.seconds)
-            value = controller.remainingMinutes()
+    val left by rememberUpdatedState(remaining)
+    val owner = LocalLifecycleOwner.current
+    val minutes by produceState(remaining(), timer, owner) {
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            value = left()
+            while (timer.minutes > 0) {
+                delay(1.seconds)
+                value = left()
+            }
         }
     }
     return minutes ?: 0

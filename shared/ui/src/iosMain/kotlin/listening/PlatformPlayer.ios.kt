@@ -62,6 +62,7 @@ import platform.Foundation.NSURL
 import platform.Foundation.NSValue
 import platform.Foundation.dateWithTimeIntervalSinceNow
 import platform.Foundation.distantFuture
+import platform.MediaPlayer.MPChangePlaybackPositionCommandEvent
 import platform.MediaPlayer.MPMediaItemArtwork
 import platform.MediaPlayer.MPMediaItemPropertyArtist
 import platform.MediaPlayer.MPMediaItemPropertyArtwork
@@ -72,6 +73,7 @@ import platform.MediaPlayer.MPNowPlayingInfoPropertyElapsedPlaybackTime
 import platform.MediaPlayer.MPNowPlayingInfoPropertyPlaybackRate
 import platform.MediaPlayer.MPRemoteCommand
 import platform.MediaPlayer.MPRemoteCommandCenter
+import platform.MediaPlayer.MPRemoteCommandEvent
 import platform.MediaPlayer.MPRemoteCommandHandlerStatusSuccess
 import platform.UIKit.UIImage
 import platform.darwin.NSObjectProtocol
@@ -150,10 +152,7 @@ private class IosPlayer(
     init {
         // For the player's lifetime, not the recitation's: an interruption that began while the next ayah loaded
         // stops the recitation, and its end must still start it again, unless the headphones went meanwhile.
-        val center = NSNotificationCenter.defaultCenter
-        center.addObserverForName(AVAudioSessionInterruptionNotification, session, NSOperationQueue.mainQueue) {
-            onInterruption(it?.userInfo)
-        }
+        observeInterruptions(::onInterrupted, ::onInterruptionOver)
         // The recitation must not move to the speaker.
         observeHeadphonesGone(pauseByReader)
     }
@@ -296,21 +295,16 @@ private class IosPlayer(
         session.setActive(false, withOptions = AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation, error = null)
     }
 
-    private fun onInterruption(info: Map<Any?, *>?) {
-        when ((info?.get(AVAudioSessionInterruptionTypeKey) as? NSNumber)?.unsignedLongLongValue) {
-            AVAudioSessionInterruptionTypeBegan -> {
-                val reciting = controls != null && !paused
-                remote.pause()
-                interrupted = reciting
-            }
+    private fun onInterrupted() {
+        val reciting = controls != null && !paused
+        remote.pause()
+        interrupted = reciting
+    }
 
-            AVAudioSessionInterruptionTypeEnded -> {
-                val options = (info[AVAudioSessionInterruptionOptionKey] as? NSNumber)?.unsignedLongLongValue ?: 0uL
-                val resume = interrupted && options and AVAudioSessionInterruptionOptionShouldResume != 0uL
-                interrupted = false
-                if (resume) remote.play()
-            }
-        }
+    private fun onInterruptionOver(mayResume: Boolean) {
+        val resume = interrupted && mayResume
+        interrupted = false
+        if (resume) remote.play()
     }
 
     private fun startPlayback(audio: AVPlayer): Boolean {
@@ -705,10 +699,41 @@ internal fun observeHeadphonesGone(action: () -> Unit): NSObjectProtocol =
         if (reason == AVAudioSessionRouteChangeReasonOldDeviceUnavailable) action()
     }
 
-/** The lock screen's commands. [pause] also cancels the resume an interruption's end would bring. */
-private class SystemControls(
-    remote: RemoteControls,
+/**
+ * Tells on the main thread when a call, Siri, an alarm or another app's video takes the speaker, and when it gives it
+ * back, with the system's word whether the voice may go on. Until the returned observer is removed.
+ */
+internal fun observeInterruptions(
+    began: () -> Unit,
+    over: (mayResume: Boolean) -> Unit,
+): NSObjectProtocol =
+    NSNotificationCenter.defaultCenter.addObserverForName(
+        AVAudioSessionInterruptionNotification,
+        AVAudioSession.sharedInstance(),
+        NSOperationQueue.mainQueue,
+    ) {
+        val info = it?.userInfo
+        when ((info?.get(AVAudioSessionInterruptionTypeKey) as? NSNumber)?.unsignedLongLongValue) {
+            AVAudioSessionInterruptionTypeBegan -> {
+                began()
+            }
+
+            AVAudioSessionInterruptionTypeEnded -> {
+                val options = (info[AVAudioSessionInterruptionOptionKey] as? NSNumber)?.unsignedLongLongValue ?: 0uL
+                over(options and AVAudioSessionInterruptionOptionShouldResume != 0uL)
+            }
+        }
+    }
+
+/**
+ * The lock screen's commands. [pause] also cancels the resume an interruption's end would bring.
+ *
+ * @param seekable the place may be chosen there too ([TransportControls.seekTo]).
+ */
+internal class SystemControls(
+    remote: TransportControls,
     pause: () -> Unit,
+    seekable: Boolean = false,
     paused: () -> Boolean,
 ) {
     private val targets = mutableMapOf<MPRemoteCommand, Any>()
@@ -718,22 +743,31 @@ private class SystemControls(
             playCommand.bind(remote::play)
             pauseCommand.bind(pause)
             togglePlayPauseCommand.bind { if (paused()) remote.play() else pause() }
-            previousTrackCommand.bind(remote::previousSurah)
-            nextTrackCommand.bind(remote::nextSurah)
+            previousTrackCommand.bind(remote::previous)
+            nextTrackCommand.bind(remote::next)
+            if (seekable) {
+                changePlaybackPositionCommand.bindEvent { event ->
+                    (event as? MPChangePlaybackPositionCommandEvent)?.let { remote.seekTo(it.positionTime.seconds) }
+                }
+            }
         }
     }
 
     fun close() {
+        // What is heard next may have no place to choose.
+        MPRemoteCommandCenter.sharedCommandCenter().changePlaybackPositionCommand.enabled = false
         targets.forEach { (command, token) -> command.removeTarget(token) }
         targets.clear()
     }
 
-    private fun MPRemoteCommand.bind(action: () -> Unit) {
+    private fun MPRemoteCommand.bind(action: () -> Unit) = bindEvent { action() }
+
+    private fun MPRemoteCommand.bindEvent(action: (MPRemoteCommandEvent?) -> Unit) {
         enabled = true
         targets[this] =
-            addTargetWithHandler {
+            addTargetWithHandler { event ->
                 NSOperationQueue.mainQueue.addOperationWithBlock {
-                    if (this in targets) action()
+                    if (this in targets) action(event)
                 }
                 MPRemoteCommandHandlerStatusSuccess
             }

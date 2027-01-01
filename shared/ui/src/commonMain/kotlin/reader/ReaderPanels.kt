@@ -19,10 +19,12 @@ import com.haithamassoli.aywabayan.ui.designsystem.attempt
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.hifz.HifzSession
 import com.haithamassoli.aywabayan.ui.hifz.rememberHifzSession
+import com.haithamassoli.aywabayan.ui.listening.PlaybackTurn
 import com.haithamassoli.aywabayan.ui.wird.WirdDoor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
 
 /**
  * What the bottom bar opens. [scroll] is null where the page cannot scroll by itself: the tafsir mode, whose pages
@@ -114,14 +116,15 @@ internal fun rememberReaderPanels(practicing: Boolean): ReaderPanels {
 
 /**
  * What moves the page by itself, one at a time: the automatic scroll, the recitation or the reader's own voice
- * ([VoiceFollow]). Starting one ends or pauses the others; the voice pauses a recitation, which the microphone would
- * hear.
+ * ([VoiceFollow]). Starting one ends or pauses the others; the voice pauses a recitation or «الإذاعة», which the
+ * microphone would hear.
  */
 @Stable
 internal class ReaderSessions(
     private val scroll: ScrollSession,
     private val listening: ReaderListening,
     private val voice: VoiceFollow,
+    private val turn: PlaybackTurn = PlaybackTurn(),
 ) {
     /** Controls stay at the foot of the page, which must not run under them. */
     val docked get() = scroll.active || listening.ayah != null || voice.running
@@ -177,6 +180,7 @@ internal class ReaderSessions(
         voice.request {
             scroll.end()
             listening.giveWay()
+            turn.pause()
             onStart()
         }
     }
@@ -186,6 +190,7 @@ internal class ReaderSessions(
         scroll.end()
         voice.end()
         listening.close()
+        turn.end()
     }
 
     /** What else moves the page gives way to the recitation, also when a paused one plays again without [listen]. */
@@ -227,7 +232,8 @@ internal fun rememberReaderSessions(
     listening: ReaderListening,
     voice: VoiceFollow,
 ): ReaderSessions {
-    val sessions = remember(scroll, listening, voice) { ReaderSessions(scroll, listening, voice) }
+    val turn = koinInject<PlaybackTurn>()
+    val sessions = remember(scroll, listening, voice) { ReaderSessions(scroll, listening, voice, turn) }
     LaunchedEffect(sessions) { snapshotFlow { listening.playing }.collect { if (it) sessions.yieldToRecitation() } }
     return sessions
 }
