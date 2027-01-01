@@ -673,7 +673,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   // they have, to read and press, until it comes: the number of the one on its way stands over it ([away]).
   const asks = going && !going.turned ? going : undefined;
   const heading = turns ? asks : undefined;
-  const away = turns && Pager ? undefined : asks?.page;
+  const away = turns && Pager ? undefined : going?.page;
   const slides = useRef<() => number>(null);
   const lastTurn = useRef(Number.NEGATIVE_INFINITY);
   const touch = useRef({ x: 0, y: 0 });
@@ -1094,6 +1094,13 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   }
   const goTo: GoTo = (n, key) => void openPage(n, key, "jump");
   const visit: GoTo = (n, key) => void openPage(n, key, "visit");
+  /** Turns on, or back, from where the reader has turned to already, which need not be here yet. */
+  const turnPage = (by: 1 | -1) => {
+    // The turning pages may be on their way to one that they have not reported. One that the voice is turning to is not
+    // one the reader has turned to.
+    const from = coming.current?.how === "follow" ? stood : pending;
+    goTo((slides.current?.() ?? firstPage(from.current[0])) + by * step);
+  };
   // A mark on a tafsir, from the index, or a passage the search found: the page turns to its ayah, so that closing the
   // tafsir finds the reader there, and the study sheet opens on that tafsir once the page is in. By then the reader may
   // be writing a note in another sheet, which stays: also while an older catalog has the page looked up (page-of.ts).
@@ -1238,11 +1245,6 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
         else show(true);
       }
       if (mode === "listening" || auto || portion) return;
-      // A page the voice is turning to is not one the reader has turned to.
-      // The turning pages may be on their way to one that they have not reported yet.
-      const at =
-        slides.current?.() ??
-        firstPage((coming.current?.how === "follow" ? stood : pending).current[0]);
       const turn = readingKey(e);
       const across = e.key === "ArrowLeft" || e.key === "ArrowRight";
       // A button or a link takes Space itself, and a scroller the keys that scroll it.
@@ -1270,7 +1272,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
         // The enlarged page and the text modes scroll with these keys; the arrows across turn their page.
         if ((isZoomed || !paged) && !across) return;
         e.preventDefault();
-        goTo(forward ? at + step : at - step);
+        turnPage(forward ? 1 : -1);
       }
       if (turn === "first" || turn === "last") {
         e.preventDefault();
@@ -1574,7 +1576,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       ? onPage
       : null;
   // The controls go on from the page the reader sees, its number alone if it is still on its way.
-  const at = going?.page ?? page.page;
+  const at = going?.page ?? error?.[0] ?? page.page;
   const slider = { page: at, catalog, goTo };
   const stacked = Boolean(session) && !shape.rails && visible && mode !== "practice";
   return (
@@ -1607,7 +1609,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
               visible={visible}
               previous={firstPage(at) - step}
               next={firstPage(at) + step}
-              arrows={!auto}
+              onTurn={auto ? undefined : turnPage}
               actions={actions}
               mode={{
                 mode,
@@ -1652,6 +1654,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
           page={page}
           catalog={catalog}
           goTo={goTo}
+          onTurn={turnPage}
           onExit={leaveSession}
           onIndex={() => open("index")}
           onSettings={() => open("settings")}
@@ -1689,7 +1692,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
               return;
             if (dx < 0 && touch.current.x > innerWidth - 32 && visible) open("index");
             // The turning pages follow the finger themselves (pager.tsx); the vertical ones scroll.
-            else if ((!paged && !column) || alone) goTo(first + (dx > 0 ? step : -step));
+            else if ((!paged && !column) || alone) turnPage(dx > 0 ? 1 : -1);
           }}
         >
           {mode === "tafsir" ? (
@@ -1760,6 +1763,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
                     step={step}
                     jump={jumps}
                     going={heading}
+                    start={going?.page ?? page.page}
                     onTurn={scrolledTo}
                     at={slides}
                   />

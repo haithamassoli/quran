@@ -20,6 +20,7 @@ import {
   askAnew,
   decodeImage,
   isPrepared,
+  LeftBehind,
   lineImage,
   preparedLines,
   preparePage,
@@ -63,23 +64,16 @@ function prepare(number: number, priority: RequestPriority) {
   return data.then(async (page) => {
     installed = page.lines.some((line) => line.image);
     const race = first && !(await plainFontKept(number));
-    let leave = (_: Error) => {};
-    const left = new Promise<never>((_, reject) => {
-      leave = reject;
-    });
     const font = () => {
       const loading = early.then((face) => face ?? loadPlainPage(number, priority));
-      if (!race) return fontInTime(number, loading, leave);
+      if (!race) return fontInTime(number, loading);
       const images = inTime.then(
         () => new Promise<never>(() => {}),
         () => imagesFirst(page, first.images),
       );
       return within(Promise.race([loading, images]), Math.max(FONT_WAIT_MS, 2 * first.alone));
     };
-    return Promise.race([
-      preparePage(page, { font, kept: plainFontKept, decode: decodeImage }),
-      left,
-    ]);
+    return preparePage(page, { font, kept: plainFontKept, decode: decodeImage });
   });
 }
 
@@ -91,14 +85,13 @@ const wanted = new Set<number>();
 
 /**
  * [loading], the font of page [number], within [FONT_WAIT_MS]. A page that the reader has left behind by then is given up
- * instead, by [leave]: the line images that would draw it are more than the font, and the page they went on to would
+ * instead ([LeftBehind]): the line images that would draw it are more than the font, and the page they went on to would
  * have to wait for both. It is asked for anew if they come back to it, and its font goes on loading until then.
  */
-function fontInTime<T>(number: number, loading: Promise<T>, leave: (why: Error) => void) {
+function fontInTime<T>(number: number, loading: Promise<T>) {
   return within(loading, FONT_WAIT_MS).catch((error) => {
     if (!nearby || nearby.has(number) || awaited === number || wanted.has(number)) throw error;
-    leave(new Error("Left behind without its font"));
-    return new Promise<never>(() => {});
+    throw new LeftBehind();
   });
 }
 

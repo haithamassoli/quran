@@ -39,6 +39,8 @@ interface Props {
   page: ReaderPage;
   catalog: Catalog;
   goTo: GoTo;
+  /** Turns a page on or back, from the one on its way if there is one. */
+  onTurn: (by: 1 | -1) => void;
   onExit: () => void;
   onIndex: () => void;
   onSettings: () => void;
@@ -187,6 +189,7 @@ function Page({
   page,
   catalog,
   goTo,
+  onTurn,
   onExit,
   onIndex,
   onSettings,
@@ -439,7 +442,7 @@ function Page({
         className="icon-btn"
         aria-label={t("previous")}
         disabled={page.page <= 1}
-        onClick={() => goTo(page.page - 1)}
+        onClick={() => onTurn(-1)}
       >
         <ChevronLeft className="rtl:rotate-180" aria-hidden />
       </button>
@@ -452,7 +455,7 @@ function Page({
         className="icon-btn"
         aria-label={t("next")}
         disabled={last}
-        onClick={() => goTo(page.page + 1)}
+        onClick={() => onTurn(1)}
       >
         <ChevronRight className="rtl:rotate-180" aria-hidden />
       </button>
@@ -525,7 +528,7 @@ function Page({
             show
             byWord={byWord}
             change={change}
-            turn={turns ? () => goTo(page.page + 1) : undefined}
+            turn={turns ? () => onTurn(1) : undefined}
           />
           <StepButton show={false} byWord={byWord} change={change} />
           {!side && (

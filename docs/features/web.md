@@ -67,7 +67,7 @@ cannot come, a short message says so and the page stays in use.
 
 A turn itself never waits. With «أفقية» a page that has not come stands blank with its number. The other views keep the
 page they have, to read and press, and show the number of the one on its way over it. So a reader who turns quickly or
-holds a key down sees where they are and can go on. The pages they leaf past are not loaded.
+holds a key down sees where they are and can go on. Most of the pages they leaf past are not loaded.
 
 A connection that drops while the page itself is loading leaves it without its code. A script in the HTML then waits
 for the site to answer and loads the page again ([recover.tsx](../../apps/web/src/reader/recover.tsx)). It stops after

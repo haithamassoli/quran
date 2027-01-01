@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { preparedLines, preparePage, type Ways } from "./prepare";
+import { LeftBehind, preparedLines, preparePage, type Ways } from "./prepare";
 import type { QcfPage } from "./qcf";
 import type { ReaderPage } from "./types";
 
@@ -76,6 +76,15 @@ describe("preparing a page", () => {
     const prepared = await preparePage(page(), way);
     expect(preparedLines(prepared)).toBeUndefined();
     expect(decoded).toEqual(["/api/mushaf/lines/2/1.png", "/api/mushaf/lines/2/2.png"]);
+  });
+
+  it("asks for no line image of a page that the reader has left behind", async () => {
+    const { decoded, ways: way } = ways({ font: () => Promise.reject(new LeftBehind()) });
+    const plain = page();
+    await expect(preparePage({ ...plain, lines: plain.lines.slice(1) }, way)).rejects.toThrow(
+      LeftBehind,
+    );
+    expect(decoded).toEqual([]);
   });
 
   it("asks for the lines without words beside the font, and for no image on a page that has none", async () => {

@@ -159,13 +159,17 @@ it("draws a page without a font that does not come, but gives up one that the re
   await idle();
   vi.useFakeTimers({ toFake: ["setTimeout"] });
   try {
+    const { LeftBehind } = await import("./prepare");
     const without: number[] = [];
+    const left: number[] = [];
     for (const page of [20, 30, 50])
       fonts
         .get(page)?.()
-        .catch(() => without.push(page));
+        .catch((error) => (error instanceof LeftBehind ? left : without).push(page));
     await vi.advanceTimersByTimeAsync(3000);
     expect(without).toEqual([30, 50]);
+    expect(left).toEqual([20]);
+    settle.get(20)?.fail();
     // Nothing waits for it any more, as what is read ahead would.
     for (const page of [30, 50]) settle.get(page)?.come();
     await vi.advanceTimersByTimeAsync(0);

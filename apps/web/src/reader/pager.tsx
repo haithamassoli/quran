@@ -11,8 +11,8 @@
  *
  * A reader who turns faster than that leafs through the mushaf to find a place. The pages follow where the slides are,
  * not where they come to rest, and until a page is drawn its number stands there on a blank page: in the slides that
- * hold nothing it comes from the stylesheet, so that the browser has it to show even while this code is busy. The pages
- * leafed past are not loaded, or the one the reader stops on would come after them all.
+ * hold nothing it comes from the stylesheet, so that the browser has it to show even while this code is busy. Most
+ * pages leafed past are not loaded, or the one the reader stops on would come after them all.
  *
  * The page reached is reported to the reader once the slides come to rest, so nothing reflows under the finger.
  * A page asked for elsewhere (the slider, the index, a link, a key of the reader) is turned to at once, before it has
@@ -109,6 +109,7 @@ export function Pager({
   step,
   jump,
   going,
+  start,
   onTurn,
   at,
   ...props
@@ -119,6 +120,8 @@ export function Pager({
   /** Counts the pages asked for elsewhere, as in [Continuous]. */
   jump: number;
   going?: Going;
+  /** The page the slides open on: the reader's, or the one on its way. */
+  start: number;
   /** The slides came to rest on the view that starts with page [n]. */
   onTurn: (n: number) => void;
   /** Takes what tells the first page of the view the slides are at, or go to. */
@@ -130,7 +133,7 @@ export function Pager({
   // The width of a slide: a fraction of a pixel, which over 604 slides is more than one of them, so not clientWidth.
   const width = useRef(0);
   // The view in the middle.
-  const [view, setView] = useState(() => viewOf(going?.page ?? page.page, step));
+  const [view, setView] = useState(() => viewOf(start, step));
   const middle = useRef(view);
   // The view that the slides stood still at last.
   const [still, settle] = useState(view);
@@ -144,7 +147,7 @@ export function Pager({
   const turned = useRef(Number.NEGATIVE_INFINITY);
   const leafed = useRef(0);
   // The page last reported to the reader, or asked for by them, which lags behind the slides while the reader loads it.
-  const reported = useRef(going?.page ?? page.page);
+  const reported = useRef(start);
   // The view that the slides go to by themselves, until they are there or the reader takes hold of them.
   const heading = useRef<number>(undefined);
   const sent = useRef(Number.NEGATIVE_INFINITY);
@@ -201,14 +204,18 @@ export function Pager({
     el.style.scrollSnapType = "";
     const at = -el.scrollLeft / width.current;
     const i = Math.round(at);
-    // Between two pages: a finger holds them.
-    if (Math.abs(at - i) * width.current > 2) return;
-    if (heading.current !== undefined && heading.current !== i) {
-      // What the browser did meanwhile, a new layout for instance, ended the turn halfway.
-      scrollTo(heading.current, "instant");
-      return;
+    if (heading.current !== undefined) {
+      // A new layout may have ended the turn halfway, and Chromium adds the last step of a smooth turn to the place that
+      // the next one was sent to at once. Nobody holds the pages: they go where they were sent, and that is looked at again.
+      if (Math.abs(at - heading.current) * width.current > 1) {
+        scrollTo(heading.current, "instant");
+        restSoon();
+        return;
+      }
+      heading.current = undefined;
     }
-    heading.current = undefined;
+    // Between two pages: a finger holds them.
+    else if (Math.abs(at - i) * width.current > 2) return;
     settle(i);
     // A link to the left page of two facing pages keeps that page, and its selected ayah, on arriving there.
     if (viewOf(reported.current, step) === i) return;
@@ -351,8 +358,7 @@ export function Pager({
           setView(i);
         }}
         onScrollEnd={rest}
-        onTouchStart={hold}
-        // Also where a recitation turned the page under a finger that was down already.
+        // Not as soon as it is down: a tap leaves a turn on its way.
         onTouchMove={hold}
         // The mouse drags the page as a finger does; a finger and a pen scroll it.
         onPointerDown={(e) => {
