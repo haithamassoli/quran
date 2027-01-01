@@ -36,7 +36,6 @@ export async function siteData() {
       name: t("name"),
       url: absoluteUrl("/"),
       logo: absoluteUrl("/icons/icon-512.png"),
-      sameAs: [APP_LINKS.ios, APP_LINKS.android],
     },
   ];
 }
@@ -72,7 +71,7 @@ export async function questionsData() {
     mainEntity: questionNames.map((name) => ({
       "@type": "Question",
       name: t(`${name}.q`),
-      acceptedAnswer: { "@type": "Answer", text: t(`${name}.a`, aboutFigures()) },
+      acceptedAnswer: { "@type": "Answer", text: t(`${name}.a`, aboutFigures) },
     })),
   };
 }

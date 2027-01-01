@@ -57,10 +57,38 @@ export function bookShelves() {
     }),
   );
 }
+/** What each kind of device has: the message that says so where it is more than a yes or a no. */
+export const platforms = [
+  { row: "mushaf", phones: "yes", web: "yes" },
+  { row: "tafsir", phones: "yes", web: "yes" },
+  { row: "recite", phones: "yes", web: "yes" },
+  { row: "hifz", phones: "yes", web: "yes" },
+  { row: "listening", phones: "yes", web: "yes" },
+  { row: "offline", phones: "yes", web: "offlineWeb" },
+  { row: "reminders", phones: "yes", web: "remindersWeb" },
+  { row: "widgets", phones: "yes", web: "no" },
+  { row: "car", phones: "yes", web: "no" },
+] as const satisfies {
+  row: keyof About["row"];
+  phones: keyof About;
+  web: keyof About;
+}[];
+
+const counts = {
+  pages: 604,
+  books: bundledBooks.length + extraBooks.length,
+  recitations: reciterCatalog().length,
+  themes: ornamentStyles.length,
+};
+
 /** The figures that the texts quote, written as the site writes numbers. */
-export const aboutFigures = () => ({
-  pages: formatNumber(604),
-  books: formatNumber(bundledBooks.length + extraBooks.length),
-  recitations: formatNumber(reciterCatalog().length),
-  themes: formatNumber(ornamentStyles.length),
-});
+export const aboutFigures = {
+  pages: formatNumber(counts.pages),
+  books: formatNumber(counts.books),
+  recitations: formatNumber(counts.recitations),
+  themes: formatNumber(counts.themes),
+  /** What the nouns beside them agree with. */
+  bookCount: counts.books,
+  recitationCount: counts.recitations,
+  themeCount: counts.themes,
+};

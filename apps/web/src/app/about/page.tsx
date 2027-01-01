@@ -7,7 +7,13 @@ import hifz from "@/assets/about/hifz.webp";
 import recite from "@/assets/about/recite.webp";
 import study from "@/assets/about/study.webp";
 import { JsonLd } from "@/components/json-ld";
-import { aboutFigures, bookShelves, featureNames, questionNames } from "@/lib/about";
+import {
+  bookShelves,
+  featureNames,
+  aboutFigures as figures,
+  platforms,
+  questionNames,
+} from "@/lib/about";
 import { textPageMetadata } from "@/lib/metadata";
 import { appData, questionsData, siteData, trailData } from "@/lib/structured-data";
 
@@ -19,26 +25,12 @@ export async function generateMetadata(): Promise<Metadata> {
 // Pictures of docs/store/app-store/iphone, 560 px wide.
 const shots = { hero, study, recite, hifz };
 
-/** What each kind of device has: the message that says so where it is more than a yes or a no. */
-const platforms = [
-  { row: "mushaf", phones: "yes", web: "yes" },
-  { row: "tafsir", phones: "yes", web: "yes" },
-  { row: "recite", phones: "yes", web: "yes" },
-  { row: "hifz", phones: "yes", web: "yes" },
-  { row: "listening", phones: "yes", web: "yes" },
-  { row: "offline", phones: "yes", web: "offlineWeb" },
-  { row: "reminders", phones: "yes", web: "remindersWeb" },
-  { row: "widgets", phones: "yes", web: "no" },
-  { row: "car", phones: "yes", web: "no" },
-] as const;
-
 /**
  * What the app is, for who has not opened it: the one page of the site that describes it whole, so the one that search
  * engines and assistants are led to (structured-data.ts, llms.txt). What it claims of a platform has to hold there.
  */
 export default async function AboutPage() {
   const t = await getTranslations();
-  const figures = aboutFigures();
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8">
@@ -86,7 +78,7 @@ export default async function AboutPage() {
       >
         {(["pages", "books", "recitations", "themes"] as const).map((name) => (
           <div key={name} className="flex flex-col-reverse justify-end gap-1 px-3">
-            <dt className="text-sm text-muted-foreground">{t(`About.number.${name}`)}</dt>
+            <dt className="text-sm text-muted-foreground">{t(`About.number.${name}`, figures)}</dt>
             <dd className="text-3xl font-bold text-primary">{figures[name]}</dd>
           </div>
         ))}
