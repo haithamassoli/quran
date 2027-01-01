@@ -9,7 +9,7 @@ import { surahPlace, uthmaniAyahs } from "@/reader/ayah-texts";
 
 interface Props {
   surah: Surah;
-  /** The ayahs the address names; the surah without them. */
+  /** The ayahs to quote; none at the address of a page, a juz or a hizb, which shows others than the surah's first. */
   ayahs?: { first: number; last: number };
   /** The aim of the surah, a sentence. */
   goal?: string;
@@ -28,12 +28,9 @@ const WHOLE_PAGES = 12;
 export async function SurahArticle({ surah, ayahs, goal }: Props) {
   const t = await getTranslations();
   const place = surahPlace(surah.number);
-  const long = !ayahs && place !== undefined && place.last - place.first >= WHOLE_PAGES;
-  const text = uthmaniAyahs(
-    surah.number,
-    ayahs?.first ?? 1,
-    ayahs?.last ?? (long ? place.opening : surah.ayahCount),
-  );
+  const whole = ayahs?.first === 1 && ayahs.last === surah.ayahCount;
+  const long = whole && place !== undefined && place.last - place.first >= WHOLE_PAGES;
+  const text = ayahs && uthmaniAyahs(surah.number, ayahs.first, long ? place.opening : ayahs.last);
   const { previous, next } = adjacentSurahs(surah.number);
   const title = t("Surah.name", { name: surah.nameArabic });
 
@@ -99,13 +96,14 @@ export async function SurahArticle({ surah, ayahs, goal }: Props) {
       {text && (
         <section aria-labelledby="surah-text" className="mt-10">
           <h2 id="surah-text" className="text-xl font-bold">
-            {ayahs
-              ? t("SurahPage.ayahsText")
-              : t(long ? "SurahPage.opening" : "SurahPage.text", { name: surah.nameArabic })}
+            {whole
+              ? t(long ? "SurahPage.opening" : "SurahPage.text", { name: surah.nameArabic })
+              : t("SurahPage.ayahsText")}
           </h2>
-          {/* One string, not an element for each ayah: the HTML carries it twice, once more for React. */}
-          <p className="mt-4 font-naskh text-2xl leading-[2.2]">
-            {text.map(({ ayah, text }) => `${text} ﴿${formatNumber(ayah)}﴾`).join(" ")}
+          {/* One string, not an element for each ayah: the HTML carries it twice, once more for React. In the mushaf's own
+              face alone: another one draws some of its tanween as other signs. It sets each number in its frame. */}
+          <p className="quran-font mt-4 text-2xl leading-[2.2]">
+            {text.map(({ ayah, text }) => `${text} ${formatNumber(ayah)}`).join(" ")}
           </p>
         </section>
       )}

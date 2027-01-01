@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 
 const linkClass = "inline-flex min-h-8 items-center hover:text-foreground hover:underline";
 
-/** The pages around the reader, for the foot of each page and for who meets the home page in words. */
+/** The pages around the reader, for the foot of each page. */
 export async function SiteLinks({ className = "" }: { className?: string }) {
   const t = await getTranslations();
   return (

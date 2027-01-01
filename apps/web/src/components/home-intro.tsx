@@ -1,7 +1,6 @@
 import { getTranslations } from "next-intl/server";
-import { SiteLinks } from "./site-links";
 
-/** What the site is and where to go on, in words, for the home page, which is otherwise the mushaf alone. */
+/** What the site is, in words, for the home page, which is otherwise the mushaf alone. */
 export async function HomeIntro() {
   const t = await getTranslations();
   return (
@@ -10,9 +9,8 @@ export async function HomeIntro() {
         {t("Home.heading")}
       </h1>
       <p className="mt-3 max-w-3xl leading-8 text-pretty text-muted-foreground">
-        {t("About.lead")}
+        {t("Home.intro")}
       </p>
-      <SiteLinks className="mt-4" />
     </div>
   );
 }

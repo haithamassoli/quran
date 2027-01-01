@@ -302,8 +302,8 @@ async function start(surah?: number): Promise<Start | null> {
 
 /**
  * The mushaf, over the whole window. [children] say in words what the address is about: in place of the mushaf on a
- * site without the pack, with [index] under them, else beside it for who cannot see what is drawn (`.reader-words` in
- * reader.css).
+ * site without the pack, with [index] under them, else for who gets the page before the mushaf is open, or never opens
+ * it (`.reader-words` in reader.css).
  */
 export function Reader({
   surah,
@@ -358,8 +358,12 @@ export function Reader({
           )}
         </div>
       )}
-      {/* In the server's HTML too: it is all that a crawler or a browser without scripts gets of the page. */}
-      <section className="reader-words">{children}</section>
+      {/* In the server's HTML: it is all that a crawler or a browser without scripts gets of the page. Not beside the
+          open mushaf, which has its own words: these would stay as the reader turns on, and would read out the ayahs
+          hidden while memorizing. */}
+      <section className="reader-words" hidden={Boolean(initial)}>
+        {children}
+      </section>
     </>
   );
 }

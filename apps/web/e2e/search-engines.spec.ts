@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { reader } from "./reader";
 
 // What a search engine or an assistant gets, which reads the HTML and often runs no script: the reader draws the mushaf
 // and would leave it nothing.
@@ -10,7 +11,10 @@ test.describe("without scripts", () => {
     await expect(page.getByRole("heading", { level: 1, name: /^آي وبيان/ })).toBeVisible();
     await expect(page.getByText("جارٍ فتح المصحف…")).toBeHidden();
 
-    await page.getByRole("main").getByRole("link", { name: "فهرس سور القرآن الكريم" }).click();
+    await page
+      .getByRole("contentinfo")
+      .getByRole("link", { name: "فهرس سور القرآن الكريم" })
+      .click();
     await expect(page).toHaveURL(/\/surah$/);
     const rows = page.getByRole("list", { name: "السور" }).getByRole("listitem");
     await expect(rows).toHaveCount(114);
@@ -38,6 +42,16 @@ test("the words beside the mushaf take no room, and no focus unseen", async ({ p
   await words.getByRole("link").first().focus();
   expect(await size()).toBeGreaterThan(100);
   await expect(words.getByRole("link").first()).toBeInViewport();
+});
+
+test("once the mushaf is open its words are the only ones", async ({ page }) => {
+  await reader(page);
+  await page.goto("/surah/1");
+  await expect(page.getByRole("heading", { level: 1, name: "المصحف · الصفحة ١" })).toBeVisible();
+  // Left beside it they would tell a screen reader of this surah on every later page, and the ayahs hidden while
+  // memorizing.
+  await expect(page.locator(".reader-words")).toBeHidden();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
 });
 
 test("the page about the app answers the questions it describes to search engines", async ({

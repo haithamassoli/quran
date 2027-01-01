@@ -1083,8 +1083,8 @@ body:has(.reader) > footer {
   display: none;
 }
 /*
- * What the address is about, in words (reader.tsx `Reader`): for screen readers and search engines, since the page
- * itself is drawn. Its links must not take the focus unseen, so it shows, under the reader, while one of them has it.
+ * What the address is about, in words (reader.tsx `Reader`), until the mushaf is open: for search engines and screen
+ * readers. Its links must not take the focus unseen, so it shows, under the reader, while one of them has it.
  * In the system's font, as `.sr-only`, not to load a face for it ahead of the mushaf.
  */
 .reader-words:not(:focus-within) {

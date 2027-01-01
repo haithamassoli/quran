@@ -65,12 +65,16 @@ export default async function SurahPage({ params }: Props) {
             position: surah.number,
             url: absoluteUrl(surahPath(surah.number)),
             inLanguage: "ar",
-            isPartOf: { "@type": "Book", name: "القرآن الكريم", inLanguage: "ar" },
+            isPartOf: { "@type": "Book", name: t("SurahPage.book"), inLanguage: "ar" },
           },
         ]}
       />
       <Reader key={surah.number} surah={surah.number}>
-        <SurahArticle surah={surah} goal={openPack()?.surahFacts()[surah.number - 1]?.goal} />
+        <SurahArticle
+          surah={surah}
+          ayahs={{ first: 1, last: surah.ayahCount }}
+          goal={openPack()?.surahFacts()[surah.number - 1]?.goal}
+        />
       </Reader>
     </>
   );
