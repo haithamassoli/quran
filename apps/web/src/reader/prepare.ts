@@ -58,6 +58,9 @@ export interface Ways {
   decode: (src: string) => Promise<void>;
 }
 
+/** Nobody waits for a page any more whose font has not come: its line images are not worth asking for. */
+export class LeftBehind extends Error {}
+
 /** Prepares `page` with its font when it can, with its line images otherwise; resolves once it can be drawn whole. */
 export async function preparePage(page: ReaderPage, ways: Ways) {
   const embedded = page.lines.some((line) => line.image);
@@ -75,7 +78,8 @@ export async function preparePage(page: ReaderPage, ways: Ways) {
   try {
     if (!embedded || (await ways.kept(page.page)))
       lines = layoutRuns(page, (await ways.font()).row);
-  } catch {
+  } catch (error) {
+    if (error instanceof LeftBehind) throw error;
     // The line images draw the page instead.
   }
   // With the font, only the lines it leaves to their images; without it, every line.

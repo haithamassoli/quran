@@ -49,13 +49,17 @@ import { Notices, notify } from "./notice";
 import { type Code, Coming, forget, forgetLeft, keepWish, useOpening } from "./opening";
 import { hintedPage } from "./page-hint";
 import { type PageSize, useEnlarges } from "./page-size";
+import type { Going } from "./pager";
 // Counts the pointers pressed from the start; the sheets that read it load later (pointers.ts).
 import "./pointers";
 import {
   Alone,
   askForLetters,
   Continuous,
+  hasImages,
+  leaveAwaited,
   loadAwaited,
+  loadedPage,
   loadPage,
   prefetchPage,
   prepareReturn,
@@ -105,11 +109,11 @@ import { TwoPages } from "./sheet";
 import { split, useSplit } from "./split";
 import { useSteady } from "./steady";
 import { takeQuranOnly, useTafsir } from "./study/choices";
-import { loadText } from "./study/page-text";
+import { loadText, pageText } from "./study/page-text";
 import { textSight } from "./study/recited";
 import type { Segment, StudyChoices } from "./study/tabs";
 import { TipCard, useCoarsePointer, useLearned, useTip } from "./tip";
-import { readingKey } from "./turns";
+import { LEAFED_MS, QUICK_MS, readingKey } from "./turns";
 import type { Ayah, Catalog, GoTo, Passage, ReaderPage, Word } from "./types";
 import { useVoiceFollow } from "./voice-follow";
 import { spreadQuery, useWindowShape } from "./window-shape";
@@ -663,6 +667,17 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   const [settled, settle] = useState(0);
   // The jumps that arrived, which the continuous view follows even to the page the reader already has.
   const [jumps, setJumps] = useState(0);
+  // The page the reader asked for while it is on its way, or that they turned to in the turning pages.
+  const [going, setGoing] = useState<Going>();
+  // The one asked for. The turning pages go to it at once (pager.tsx) and show its number there. The others keep the page
+  // they have, to read and press, until it comes: the number of the one on its way stands over it ([away]).
+  const asks = going && !going.turned ? going : undefined;
+  const heading = turns ? asks : undefined;
+  // One that did not come has its slide in the turning pages, and nothing elsewhere.
+  const awaits = going?.failed && !turns ? undefined : going;
+  const away = turns && Pager ? undefined : awaits?.page;
+  const slides = useRef<() => number>(null);
+  const lastTurn = useRef(Number.NEGATIVE_INFINITY);
   const touch = useRef({ x: 0, y: 0 });
   // Where the last press was, from the left edge of the window.
   const pressedAt = useRef(0);
@@ -826,6 +841,8 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   function listen(ayah: Pick<Ayah, "surah" | "ayah" | "page"> | undefined = page.ayahs[0]) {
     close();
     if (!ayah) return;
+    // The voice is on the page there is, not on one that did not come.
+    if (going?.failed) backToStood();
     voice.end();
     // The recitation takes the automatic scroll's place at the foot of the page (native ReaderPanels.listen): left
     // running, the scroll would hide the dock and go on turning pages.
@@ -991,10 +1008,27 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       if (key === undefined && by === "jump" && panelBeside()) forget();
       else close();
     }
-    const loaded =
+    // The scrolling views show the page they scrolled to themselves.
+    const turned = how === "jump" || (how === "scroll" && turns);
+    setGoing(turned ? { page: n, turned: how === "scroll" } : undefined);
+    const now = performance.now();
+    const leafs = turned && now - lastTurn.current < QUICK_MS;
+    if (turned) lastTurn.current = now;
+    const load = () =>
       mode === "practice"
         ? loadTurn(n, () => pending.current === target)
         : (drawsPage(mode) ? loadAwaited : loadText)(n);
+    // Of the pages a reader leafs past only the one they stop on is loaded: it would come after all the others. Its
+    // number shows meanwhile.
+    const practises = mode === "practice";
+    const known = drawsPage(mode) && !practises ? loadedPage(n) : pageText(n);
+    const passes = leafs && !(known && (!practises || hasImages(known)));
+    if (passes) leaveAwaited();
+    const loaded = passes
+      ? new Promise((resolve) => setTimeout(resolve, LEAFED_MS)).then(() =>
+          pending.current === target ? load() : Promise.reject(new Error("Turned past")),
+        )
+      : load();
     return loaded.then(
       (next) => {
         loading = false;
@@ -1006,13 +1040,19 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
         loading = false;
         // A later request replaced this one: its own outcome is what counts.
         if (signal?.aborted || pending.current !== target) return true;
+        const slid = how === "scroll" && turns;
+        // The slides have left it for another page, which they report once they rest.
+        const left = how === "jump" && turns && (slides.current?.() ?? n) !== n;
         if (how === "follow") backToStood();
         else {
           coming.current = undefined;
-          stood.current = target;
+          // The turning pages alone are at it: the other views go on from the page there is.
+          if (slid || left) pending.current = stood.current;
+          else stood.current = target;
           settle((value) => value + 1);
         }
-        if (how === "jump") setError(target);
+        setGoing(slid ? { page: n, turned: true, failed: true } : undefined);
+        if (how === "jump" && !left) setError(target);
         return false;
       },
     );
@@ -1035,6 +1075,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     write(by === "visit" && (n !== page.page || key !== selected) ? "push" : "turn");
     nameTab(next);
     setPage(next);
+    setGoing(undefined);
     enter(undefined);
     // Turned by the voice, or to a page asked for before what waits to open now.
     if (by !== "scroll") keepWish(n);
@@ -1050,8 +1091,11 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   }
   /** The page on its way is not wanted any more: the keys and the address go on from where the reader is. */
   function backToStood() {
-    // The pages stand where the reader scrolled them in the meantime.
+    // Where the reader scrolled the column in the meantime, and the pages stand.
     const rested = coming.current?.passed;
+    // The turning pages are at it already.
+    if (going && turns) setJumps((value) => value + 1);
+    setGoing(undefined);
     pending.current = stood.current;
     coming.current = undefined;
     settle((value) => value + 1);
@@ -1059,6 +1103,13 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   }
   const goTo: GoTo = (n, key) => void openPage(n, key, "jump");
   const visit: GoTo = (n, key) => void openPage(n, key, "visit");
+  /** Turns on, or back, from where the reader has turned to already, which need not be here yet. */
+  const turnPage = (by: 1 | -1) => {
+    // The turning pages may be on their way to one that they have not reported. One that the voice is turning to is not
+    // one the reader has turned to.
+    const from = coming.current?.how === "follow" ? stood : pending;
+    goTo(firstPage(slides.current?.() ?? from.current[0]) + by * step);
+  };
   // A mark on a tafsir, from the index, or a passage the search found: the page turns to its ayah, so that closing the
   // tafsir finds the reader there, and the study sheet opens on that tafsir once the page is in. By then the reader may
   // be writing a note in another sheet, which stays: also while an older catalog has the page looked up (page-of.ts).
@@ -1133,11 +1184,25 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   // on: the scroller goes to that page once it arrives.
   const scrolledTo = (n: number) => {
     // Back on the page the reader has, only a page scrolled to before and still on its way is to be called off.
-    if (coming.current?.asked) {
+    if (coming.current?.asked && !heading) {
       coming.current.passed = n === page.page ? undefined : n;
       return;
     }
-    if (n === page.page && coming.current?.how !== "scroll") return;
+    if (heading) {
+      if (heading.page === n) return;
+      // The turning pages were at the page asked for, and the reader turned on before it came.
+      coming.current = undefined;
+      pending.current = stood.current;
+      setGoing(undefined);
+      settle((value) => value + 1);
+    }
+    if (n === page.page && coming.current?.how !== "scroll") {
+      // Back from a page that did not come.
+      if (going?.failed) setGoing(undefined);
+      return;
+    }
+    // The page beside it came first.
+    if (coming.current?.how === "scroll" && pending.current[0] === n) return;
     // The other views say so while they scroll; the turning pages only here, at rest.
     forgetLeft();
     void openPage(n, undefined, "scroll");
@@ -1174,7 +1239,6 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       // Beside a panel the keys are the page's while the focus is not in the panel.
       const panel = panelBeside();
       if (
-        // The keys the turning pages took already (pager.tsx): the arrows, Home and End on the focused pages.
         e.defaultPrevented ||
         (overlay && !panel) ||
         taking ||
@@ -1196,8 +1260,6 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
         else show(true);
       }
       if (mode === "listening" || auto || portion) return;
-      // A page the voice is turning to is not one the reader has turned to.
-      const at = firstPage((coming.current?.how === "follow" ? stood : pending).current[0]);
       const turn = readingKey(e);
       const across = e.key === "ArrowLeft" || e.key === "ArrowRight";
       // A button or a link takes Space itself, and a scroller the keys that scroll it.
@@ -1225,7 +1287,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
         // The enlarged page and the text modes scroll with these keys; the arrows across turn their page.
         if ((isZoomed || !paged) && !across) return;
         e.preventDefault();
-        goTo(forward ? at + step : at - step);
+        turnPage(forward ? 1 : -1);
       }
       if (turn === "first" || turn === "last") {
         e.preventDefault();
@@ -1528,7 +1590,9 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     : overlay === undefined || (shape.spread && (sheet?.type === "ayah" || sheet?.type === "study"))
       ? onPage
       : null;
-  const slider = { page: page.page, catalog, goTo };
+  // The controls go on from the page the reader sees, its number alone if it is still on its way.
+  const at = awaits?.page ?? error?.[0] ?? page.page;
+  const slider = { page: at, catalog, goTo };
   const stacked = Boolean(session) && !shape.rails && visible && mode !== "practice";
   return (
     <div
@@ -1558,9 +1622,9 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
               rails={shape.rails}
               low={shape.low}
               visible={visible}
-              previous={first - step}
-              next={first + step}
-              arrows={!auto}
+              previous={firstPage(at) - step}
+              next={firstPage(at) + step}
+              onTurn={auto ? undefined : turnPage}
               actions={actions}
               mode={{
                 mode,
@@ -1605,6 +1669,8 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
           page={page}
           catalog={catalog}
           goTo={goTo}
+          at={at}
+          onTurn={turnPage}
           onExit={leaveSession}
           onIndex={() => open("index")}
           onSettings={() => open("settings")}
@@ -1642,7 +1708,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
               return;
             if (dx < 0 && touch.current.x > innerWidth - 32 && visible) open("index");
             // The turning pages follow the finger themselves (pager.tsx); the vertical ones scroll.
-            else if ((!paged && !column) || alone) goTo(first + (dx > 0 ? step : -step));
+            else if ((!paged && !column) || alone) turnPage(dx > 0 ? 1 : -1);
           }}
         >
           {mode === "tafsir" ? (
@@ -1712,7 +1778,10 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
                     {...mushaf}
                     step={step}
                     jump={jumps}
+                    going={heading}
+                    start={going?.page ?? page.page}
                     onTurn={scrolledTo}
+                    at={slides}
                   />
                   {/* The swipe from the right edge opens the index (the stage's touch handlers): over the pages,
                       which would turn with it, a strip takes that swipe while the bars show. */}
@@ -1724,6 +1793,11 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
             </>
           )}
         </div>
+      )}
+      {away !== undefined && (
+        <p aria-hidden="true" className="page-away">
+          {t("page", { page: formatNumber(away) })}
+        </p>
       )}
       {sizes}
       {voice.dialog}

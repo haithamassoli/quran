@@ -7,7 +7,7 @@ paths:
   - "apps/web/src/lib/{service-worker,metadata,policy}.ts"
   - "apps/web/src/components/{status-page,server-error,ipad-to-store,service-worker}.tsx"
   - "apps/web/src/components/{surah-index,surah-index-later,surah-article,json-ld}.tsx"
-  - "apps/web/src/reader/{offline,lasting,opening,outdated,boot,data,features,recover}.{ts,tsx}"
+  - "apps/web/src/reader/{offline,lasting,opening,outdated,boot,data,features,recover,pager,pages}.{ts,tsx}"
   - "apps/web/src/reader/share/{card,card-text,card-title}.ts"
 ---
 
@@ -65,6 +65,10 @@ The page answers before the code of its sheets and modes has come. What is tappe
 the top of the window and opens by itself. Another choice drops it, and so does scrolling its page out of sight. If it
 cannot come, a short message says so and the page stays in use.
 
+A turn itself never waits. With «أفقية» a page that has not come stands blank with its number. The other views keep the
+page they have, to read and press, and show the number of the one on its way over it. So a reader who turns quickly or
+holds a key down sees where they are and can go on. Most of the pages they leaf past are not loaded.
+
 A connection that drops while the page itself is loading leaves it without its code. A script in the HTML then waits
 for the site to answer and loads the page again ([recover.tsx](../../apps/web/src/reader/recover.tsx)). It stops after
 a few reloads or some minutes without success, and it never reloads a reader that has started, nor a page that is not
@@ -106,6 +110,8 @@ page shows its facts and the links to its neighbours. Fresh checkouts and CI run
 - Disconnect for a few seconds in the middle of the download: it goes on without a tap.
 - Offline without the download: the page is at the address asked for, and «أعد المحاولة» loads that one.
 - A slow connection: tap a word or a mode in the first seconds, then tap another.
+- A slow connection with «أفقية»: swipe many times in a row. Every page shows or says its number, and the last one comes
+  soon after you stop. The same with the left arrow held down, there and in every other mode.
 - A slow connection on a second visit, with a deployment between the two: the page opens at once, and the visit after it
   has the new one.
 - A first visit on a slow connection that drops for a moment before the page is there: it opens by itself.
