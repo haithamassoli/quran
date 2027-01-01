@@ -62,15 +62,19 @@ internal class NextFileTest {
     private fun play(
         clip: RecitationClip,
         onEnded: () -> Unit = {},
-    ) = player.play(
-        clip,
-        onStarted = { heard += "started" },
-        onEnded = {
-            heard += "ended"
-            onEnded()
-        },
-        onError = { heard += "failed $it" },
-    )
+    ) {
+        // As the controller does. Without it the player's stop() takes nothing to be playing, and releases nothing.
+        player.prepare("", "", 1)
+        player.play(
+            clip,
+            onStarted = { heard += "started" },
+            onEnded = {
+                heard += "ended"
+                onEnded()
+            },
+            onError = { heard += "failed $it" },
+        )
+    }
 
     private fun until(
         limit: Duration = 20.seconds,
@@ -116,7 +120,8 @@ internal class NextFileTest {
         until { heard.size == 3 }
         assertEquals(listOf("started", "ended", "started"), heard)
         until { host.asked("next").size > asked }
-        assertTrue(host.asked("next").drop(asked).all { it > 0 }, "${host.asked("next")}")
+        val rest = host.asked("next").drop(asked)
+        assertTrue(rest.isNotEmpty() && rest.all { it > 0 }, "${host.asked("next")}")
     }
 
     @Test
