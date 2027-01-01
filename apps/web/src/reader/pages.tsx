@@ -226,7 +226,10 @@ export function loadInTurn(
   reached: (group: number) => void,
   left: AbortSignal,
 ) {
-  const run = (async () => {
+  const gone = new Promise<void>((resolve) => {
+    left.addEventListener("abort", () => resolve(), { once: true });
+  });
+  const load = async () => {
     const asked: Promise<PromiseSettledResult<ReaderPage>[]>[] = [];
     let together = false;
     for (const [i, group] of groups.entries()) {
@@ -241,7 +244,10 @@ export function loadInTurn(
       );
     }
     await Promise.all(asked);
-  })();
+  };
+  // A page on a dead connection may take minutes to fail: a reader who has left it behind does not wait for it, and
+  // neither does what is loaded after the pages.
+  const run = Promise.race([load(), gone]);
   inTurn.add(run);
   void run.finally(() => inTurn.delete(run));
   return run;

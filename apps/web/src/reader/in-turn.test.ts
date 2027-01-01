@@ -95,3 +95,16 @@ it("no longer waits for one page after another where a font did not come", async
   await finish(12);
   expect(pages.pagesComing()).toBe(false);
 });
+
+it("forgets a page that never comes once the reader has left and newer pages took its place", async () => {
+  const left = new AbortController();
+  void pages.loadInTurn([[10], [11]], () => {}, left.signal);
+  await idle();
+  left.abort();
+  // As many as the reader keeps.
+  for (let page = 20; page < 32; page++) {
+    void pages.loadPage(page);
+    await finish(page);
+  }
+  expect(pages.pagesComing()).toBe(false);
+});
