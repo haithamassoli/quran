@@ -16,7 +16,15 @@ import { offlineCache, readData, takeEarly } from "./data";
 import { LINES_AFTER_MS } from "./late";
 import { Mushaf } from "./mushaf";
 import { askedFirst, forgetLeft } from "./opening";
-import { decodeImage, isPrepared, lineImage, preparedLines, preparePage, within } from "./prepare";
+import {
+  askAnew,
+  decodeImage,
+  isPrepared,
+  lineImage,
+  preparedLines,
+  preparePage,
+  within,
+} from "./prepare";
 import { cachedPlainPage, loadPlainPage, plainFontKept } from "./qcf";
 import type { ReaderPage } from "./types";
 
@@ -80,11 +88,11 @@ function installedHint(number: number) {
 }
 
 /** Every line image of [page] decoded. */
-const decodeImages = (page: ReaderPage, priority?: RequestPriority) =>
+const decodeImages = (page: ReaderPage, priority?: RequestPriority, came?: () => void) =>
   Promise.all(
     page.lines
       .filter((line) => !line.empty)
-      .map((line) => decodeImage(lineImage(page, line), priority)),
+      .map((line) => decodeImage(lineImage(page, line), priority).then(came)),
   );
 
 /** Rejects once every line image of [page] is decoded, so that they draw it; never settles if one fails. */
@@ -222,6 +230,13 @@ const decoded = new WeakSet<ReaderPage>();
 const hasImages = (page: ReaderPage) =>
   decoded.has(page) || (isPrepared(page) && !preparedLines(page));
 const decodedLines = new WeakMap<ReaderPage, Promise<void>>();
+// No image for this long most often means that the connection is gone, which a browser may not notice for minutes.
+const STALL_MS = 30_000;
+/**
+ * The images that stalled, still on their way: the connection may be that slow, and nothing tells how much of an image
+ * has come. So they may draw the page until it is asked for again.
+ */
+const stalled = new WeakMap<ReaderPage, Promise<void>>();
 export function decodeLines(page: ReaderPage, priority?: RequestPriority) {
   // The race of the page the reader opens on ([prepare]) is over: these images would win it from the font of the first
   // page seen in reading.
@@ -229,8 +244,30 @@ export function decodeLines(page: ReaderPage, priority?: RequestPriority) {
   if (hasImages(page)) return Promise.resolve();
   let pending = decodedLines.get(page);
   if (!pending) {
-    pending = decodeImages(page, priority).then(() => {
-      decoded.add(page);
+    if (stalled.delete(page)) askAnew(page);
+    pending = new Promise((resolve, reject) => {
+      let timer: ReturnType<typeof setTimeout>;
+      let over = false;
+      const end = () => {
+        over = true;
+        clearTimeout(timer);
+      };
+      const wait = () => {
+        clearTimeout(timer);
+        if (over) return;
+        timer = setTimeout(() => {
+          end();
+          stalled.set(page, images);
+          reject(new Error("The line images stalled"));
+        }, STALL_MS);
+      };
+      wait();
+      const images: Promise<void> = decodeImages(page, priority, wait).then(() => {
+        // The page is drawn from the address asked for last.
+        if (over && stalled.get(page) !== images) throw new Error("Asked for again");
+        decoded.add(page);
+      });
+      images.then(resolve, reject).finally(end);
     });
     // A failure is not kept: a retry fetches again.
     pending.catch(() => decodedLines.delete(page));
@@ -255,6 +292,19 @@ export function useLineImages(page: ReaderPage) {
       current = false;
     };
   }, [page, failed]);
+  // Those that stalled may still come by themselves. «استمع وردّد» over this page asks for them again, so each time this
+  // is drawn, as when that closes, it looks for the request to follow.
+  useEffect(() => {
+    if (!failed) return;
+    let current = true;
+    (decodedLines.get(page) ?? stalled.get(page))?.then(
+      () => current && setResult({ page, failed: false }),
+      () => {},
+    );
+    return () => {
+      current = false;
+    };
+  });
   return {
     ready: hasImages(page) || settled?.failed === false,
     failed,

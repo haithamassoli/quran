@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { linesAhead, loadLines, loadTurn } from "./lines";
 import { loadPage } from "./pages";
 
@@ -62,6 +62,64 @@ it.each([
   const turn = loadTurn(number);
   await rest(2500);
   expect((await turn).page).toBe(number);
+});
+
+describe("images that stall", () => {
+  let come: Record<string, () => void>;
+  beforeEach(() => {
+    come = {};
+    answer = (url) => {
+      const line = /(\d)\.png/.exec(url)?.[1];
+      if (!line) return Promise.resolve();
+      return new Promise<void>((resolve) => {
+        come[line] = resolve;
+      });
+    };
+  });
+
+  it("are given up 30 s after the last one that came, and asked for anew the next time", async () => {
+    let failed = false;
+    const lines = loadLines(31).catch(() => {
+      failed = true;
+    });
+    await rest(29_000);
+    come["1"]?.();
+    await rest(29_000);
+    expect(failed).toBe(false);
+    await rest(1500);
+    await lines;
+    expect(failed).toBe(true);
+    const late = come["2"];
+    let drawn = false;
+    void loadLines(31);
+    await rest(0);
+    // At an address of their own: a browser would have the same one join the requests that hang.
+    const anew = ["/api/mushaf/lines/31/1.png?1 auto", "/api/mushaf/lines/31/2.png?1 auto"];
+    expect(asked).toEqual([...all(31), ...anew]);
+    // The page is drawn from there, so what comes from the old one does not make it ready.
+    late?.();
+    await rest(0);
+    void loadLines(31).then(() => {
+      drawn = true;
+    });
+    await rest(0);
+    expect(drawn).toBe(false);
+    come["1"]?.();
+    come["2"]?.();
+    await rest(0);
+    expect(drawn).toBe(true);
+  });
+
+  it("draw the page when they come after all", async () => {
+    const lines = loadLines(32).catch(() => {});
+    await rest(30_000);
+    await lines;
+    come["1"]?.();
+    come["2"]?.();
+    await rest(0);
+    await loadLines(32);
+    expect(asked).toEqual(all(32));
+  });
 });
 
 it("says that a page did not come", async () => {

@@ -28,9 +28,18 @@ export function preparedLines(page: ReaderPage) {
   return plainLines.get(page);
 }
 
+/** How often the line images of a page were asked for in vain. */
+const tries = new WeakMap<ReaderPage, number>();
+/**
+ * Gives the line images of `page` another address, for when the requests for them hang: whoever asked for the same one
+ * would only join those, in Safari even after the images have let go of them.
+ */
+export const askAnew = (page: ReaderPage) => tries.set(page, (tries.get(page) ?? 0) + 1);
+
 /** The line image of `line` on `page`: embedded in an installed page, from the pack otherwise. */
 export const lineImage = (page: ReaderPage, line: { line: number; image?: string }) =>
-  line.image ?? `/api/mushaf/lines/${page.page}/${line.line}.png`;
+  line.image ??
+  `/api/mushaf/lines/${page.page}/${line.line}.png${tries.has(page) ? `?${tries.get(page)}` : ""}`;
 
 /** Decodes an image as the line masks fetch it, with the same CORS mode as CSS. */
 export async function decodeImage(src: string, priority?: RequestPriority) {
