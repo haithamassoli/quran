@@ -1,0 +1,140 @@
+import { beforeEach, expect, it, vi } from "vitest";
+import type { ReaderPage } from "./types";
+
+const { asked, fontless, settle } = vi.hoisted(() => ({
+  asked: [] as string[],
+  fontless: new Set<number>(),
+  settle: new Map<number, { come: () => void; fail: () => void }>(),
+}));
+vi.mock("./qcf", () => ({
+  cachedPlainPage: () => ({}),
+  loadPlainPage: (page: number, priority: string) => {
+    asked.push(`${page} ${priority}`);
+    return Promise.resolve({});
+  },
+  plainFontKept: () => Promise.resolve(true),
+}));
+vi.mock("./data", () => ({
+  readData: (path: string) => Promise.resolve({ page: Number(path.split("/")[1]), lines: [] }),
+  takeEarly: () => undefined,
+}));
+vi.mock("./prepare", async (original) => ({
+  ...(await original<typeof import("./prepare")>()),
+  preparedLines: (page: ReaderPage) => (fontless.has(page.page) ? undefined : []),
+  preparePage: (page: ReaderPage) =>
+    new Promise((come, fail) => {
+      settle.set(page.page, { come: () => come(page), fail: () => fail(new Error("No page")) });
+    }),
+}));
+
+/** Lets everything that waits for nothing else run. */
+const idle = () => new Promise((resolve) => setTimeout(resolve));
+const finish = async (page: number, how: "come" | "fail" = "come") => {
+  await idle();
+  settle.get(page)?.[how]();
+  await idle();
+};
+
+let pages: typeof import("./pages");
+beforeEach(async () => {
+  asked.length = 0;
+  fontless.clear();
+  settle.clear();
+  vi.resetModules();
+  pages = await import("./pages");
+});
+
+it("asks for a group of pages once the one before it is here or has failed", async () => {
+  const reached: number[] = [];
+  void pages.loadInTurn(
+    [[10, 11], [12], [9], [14]],
+    (group) => reached.push(group),
+    new AbortController().signal,
+  );
+  await finish(10);
+  expect(asked).toEqual(["10 auto", "11 auto"]);
+  await finish(11);
+  expect(asked.slice(2)).toEqual(["12 auto"]);
+  await finish(12, "fail");
+  expect(asked.slice(3)).toEqual(["9 auto"]);
+  await finish(9);
+  expect(asked.slice(4)).toEqual(["14 low"]);
+  expect(reached).toEqual([0, 1, 2, 3]);
+});
+
+it("asks for nothing more once the reader has left", async () => {
+  const left = new AbortController();
+  void pages.loadInTurn([[10], [11]], () => {}, left.signal);
+  await idle();
+  left.abort();
+  await finish(10);
+  expect(asked).toEqual(["10 auto"]);
+  expect(pages.pagesComing()).toBe(false);
+});
+
+it("has a reader who waits for a page turn to it before the next group is asked for", async () => {
+  const left = new AbortController();
+  void pages.loadInTurn([[10], [11], [9]], () => {}, left.signal);
+  await finish(10);
+  void pages.loadAwaited(11);
+  await finish(11);
+  // Drawn some time after the page is here.
+  left.abort();
+  await idle();
+  expect(asked).toEqual(["10 auto", "11 auto"]);
+});
+
+it("goes on to the next group when the turn that waited is not drawn after all", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout"] });
+  try {
+    void pages.loadInTurn([[10], [11], [9]], () => {}, new AbortController().signal);
+    void pages.loadAwaited(11);
+    for (const page of [10, 11]) {
+      await vi.advanceTimersByTimeAsync(0);
+      settle.get(page)?.come();
+    }
+    await vi.advanceTimersByTimeAsync(400);
+    expect(asked).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(asked[2]).toBe("9 auto");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("counts the pages that wait for their turn as coming, for what is loaded after the pages", async () => {
+  void pages.loadInTurn([[10], [11]], () => {}, new AbortController().signal);
+  let settled = false;
+  await idle();
+  void pages.pagesSettled().then(() => {
+    settled = true;
+  });
+  await finish(10);
+  expect([settled, pages.pagesComing()]).toEqual([false, true]);
+  await finish(11);
+  expect([settled, pages.pagesComing()]).toEqual([true, false]);
+});
+
+it("no longer waits for one page after another where a font did not come", async () => {
+  fontless.add(10);
+  void pages.loadInTurn([[10], [11], [9], [12]], () => {}, new AbortController().signal);
+  await finish(10);
+  expect(asked).toEqual(["10 auto", "11 auto", "9 auto", "12 low"]);
+  for (const page of [11, 9]) await finish(page);
+  expect(pages.pagesComing()).toBe(true);
+  await finish(12);
+  expect(pages.pagesComing()).toBe(false);
+});
+
+it("forgets a page that never comes once the reader has left and newer pages took its place", async () => {
+  const left = new AbortController();
+  void pages.loadInTurn([[10], [11]], () => {}, left.signal);
+  await idle();
+  left.abort();
+  // As many as the reader keeps.
+  for (let page = 20; page < 32; page++) {
+    void pages.loadPage(page);
+    await finish(page);
+  }
+  expect(pages.pagesComing()).toBe(false);
+});

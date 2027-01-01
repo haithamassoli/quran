@@ -55,6 +55,7 @@ import {
   Alone,
   askForLetters,
   Continuous,
+  loadAwaited,
   loadPage,
   prefetchPage,
   prepareReturn,
@@ -993,7 +994,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     const loaded =
       mode === "practice"
         ? loadTurn(n, () => pending.current === target)
-        : (drawsPage(mode) ? loadPage : loadText)(n);
+        : (drawsPage(mode) ? loadAwaited : loadText)(n);
     return loaded.then(
       (next) => {
         loading = false;

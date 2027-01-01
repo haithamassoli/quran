@@ -1680,6 +1680,65 @@ test.describe("on a phone", () => {
   });
 });
 
+for (const [motion, vertical] of [
+  ["scroll", "1"],
+  ["turn", "0"],
+])
+  test(`the page to go on to has the connection before the others around, where the pages ${motion}`, async ({
+    page,
+  }) => {
+    await page.addInitScript((value) => localStorage.setItem("reader-vertical", value), vertical);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await reader(page);
+    // Pages that have to do without their fonts do not wait for each other.
+    await page.route("**/api/tajweed/1", (route) => route.fulfill({ body: pageFontIndex }));
+    await page.route("https://verses.quran.foundation/**", (route) =>
+      route.fulfill({
+        contentType: "font/ttf",
+        headers: { "Access-Control-Allow-Origin": "*" },
+        body: pageFont,
+      }),
+    );
+    const asked: number[] = [];
+    page.on("request", (request) => {
+      const number = /\/api\/mushaf\/page\/(\d+)$/.exec(request.url())?.[1];
+      if (number) asked.push(Number(number));
+    });
+    const next = await hold(page, 6);
+    const behind = await hold(page, 11);
+    await page.goto("/page/5");
+    await expect.poll(() => asked).toEqual([5, 6]);
+    next.release();
+    // The one behind, then the one after the next.
+    await expect.poll(() => asked.slice(0, 4)).toEqual([5, 6, 4, 7]);
+
+    // A reader who came back a page goes on that way.
+    asked.length = 0;
+    await page.goto("/page/13");
+    await expect.poll(() => asked.slice(0, 4)).toEqual([13, 14, 12, 15]);
+    if (motion === "turn") await page.keyboard.press("ArrowRight");
+    else
+      await page.locator("[data-continuous]").evaluate((pages) => {
+        const slot = pages.querySelector<HTMLElement>(".continuous-slot")?.offsetHeight ?? 0;
+        pages.scrollBy({ top: -slot, behavior: "instant" });
+      });
+    await expect.poll(() => asked.slice(-2)).toEqual([15, 11]);
+    await expect(page.locator(".reader-stage [data-page='12']")).toBeInViewport();
+    expect(asked).not.toContain(10);
+    behind.release();
+    await expect.poll(() => asked.includes(10)).toBe(true);
+
+    // One who turns before the next page is there has the one after it next, not the one they leave behind.
+    const awaited = await hold(page, 9);
+    await page.goto("/page/8");
+    await expect.poll(() => awaited.asked()).toBe(1);
+    asked.length = 0;
+    await page.keyboard.press("ArrowLeft");
+    awaited.release();
+    await expect(page.locator(".reader-stage [data-page='9']")).toBeInViewport();
+    await expect.poll(() => asked[0]).toBe(10);
+  });
+
 for (const [browser, popovers] of [
   ["", true],
   [" in Safari 16, which has no popovers", false],

@@ -203,17 +203,96 @@ export function loadPage(number: number) {
   return request(number, "auto");
 }
 
+/** [loadPage] for a reader who turns to page [number], and waits for it: see [loadInTurn]. */
+export function loadAwaited(number: number) {
+  awaited = number;
+  return loadPage(number);
+}
+
 /** Warms page [number] (its data and its font) at a low priority, for a page the reader is likely to turn to. */
 export function prefetchPage(number: number) {
   if (Number.isInteger(number) && number >= 1 && number <= 604)
     request(number, "low").catch(() => {});
 }
 
-/** Settles when every page asked for so far is complete or has failed. */
-export const pagesSettled = () => Promise.allSettled(cache.values());
+/** The [loadInTurn] on their way: they have pages to ask for that [cache] does not know yet. */
+const inTurn = new Set<Promise<void>>();
 
-/** Whether a page is on its way. */
-export const pagesComing = () => cache.size > ready.size;
+/** Settles when every page asked for so far is complete or has failed, those that wait for their turn included. */
+export const pagesSettled = () => Promise.allSettled([...cache.values(), ...inTurn]);
+
+/** Whether a page is on its way, or waits for its turn. */
+export const pagesComing = () => cache.size > ready.size || inTurn.size > 0;
+
+// The page that the reader turned to last, or waits to turn to, and longer than such a turn takes to be drawn once the
+// page is here. It may not be drawn at all: the reader may have gone elsewhere meanwhile.
+let awaited = 0;
+const TURN_MS = 500;
+
+// The groups that a view mounts: the page read, and one on each side. Those after them are only warmed.
+const MOUNTED = 3;
+
+/**
+ * Loads [groups] of pages one after another, each once the one before it is here or has failed, until the reader has
+ * [left]. [reached] is told each group as it is asked for.
+ *
+ * Asked for together they share a slow connection, and the page the reader turns to next comes as late as the last. Once
+ * a page had to do without its font, the others no longer wait: where the host of the fonts does not answer, each of them
+ * would take [FONT_WAIT_MS] after the other.
+ */
+export function loadInTurn(
+  groups: number[][],
+  reached: (group: number) => void,
+  left: AbortSignal,
+) {
+  const gone = new Promise<void>((resolve) => {
+    left.addEventListener("abort", () => resolve(), { once: true });
+  });
+  const load = async () => {
+    const asked: Promise<PromiseSettledResult<ReaderPage>[]>[] = [];
+    let together = false;
+    for (const [i, group] of groups.entries()) {
+      if (left.aborted) break;
+      reached(i);
+      const priority = i < MOUNTED ? "auto" : "low";
+      const pages = Promise.allSettled(group.map((number) => request(number, priority)));
+      asked.push(pages);
+      if (together) continue;
+      together = (await pages).some(
+        (page) => page.status === "fulfilled" && !preparedLines(page.value),
+      );
+      // A reader who waited for this page is about to leave. What comes next is not the page behind them, which the one
+      // after would have to share the connection with.
+      if (i && group.includes(awaited)) await within(gone, TURN_MS).catch(() => {});
+    }
+    await Promise.all(asked);
+  };
+  // A page on a dead connection may take minutes to fail: a reader who has left it behind does not wait for it, and
+  // neither does what is loaded after the pages.
+  const run = Promise.race([load(), gone]);
+  inTurn.add(run);
+  void run.finally(() => inTurn.delete(run));
+  return run;
+}
+
+/**
+ * [loadInTurn] for the pages around the one read, the likeliest first, while [on]. Answers whether a page has had its
+ * turn, and a [Slot] may load it.
+ */
+export function useInTurn(groups: number[][], on: boolean) {
+  const order = JSON.stringify(
+    groups.map((group) => group.filter((number) => number >= 1 && number <= 604)),
+  );
+  const [at, set] = useState({ order, group: -1 });
+  useEffect(() => {
+    if (!on) return;
+    const left = new AbortController();
+    void loadInTurn(JSON.parse(order), (group) => set({ order, group }), left.signal);
+    return () => left.abort();
+  }, [order, on]);
+  const reached = at.order === order ? at.group : -1;
+  return (number: number) => groups.slice(0, reached + 1).some((group) => group.includes(number));
+}
 
 /** Page [number] if it is complete already, without waiting. */
 export function loadedPage(number: number) {
@@ -678,8 +757,8 @@ const SETTLE_MS = 150;
  * instead of drawing all three again. A fling past many pages loads none of them: the slots show their numbers, and
  * the page reached is reported to the reader, and loaded, once the scroll slows down. Otherwise a fling over a
  * hundred pages would queue a hundred pages of line images ahead of the one the reader stops on. Once it settles,
- * the page after the next one in the direction of travel is loaded in advance, so a reader's own pace never meets
- * a page that is still loading.
+ * the pages around are loaded in turn ([useInTurn]): the next one in the direction of travel, the one behind, and the
+ * one after the next, so a reader's own pace never meets a page that is still loading.
  *
  * The automatic scroll moves the same scroller, one animation frame at a time, so the slots, the three mounted pages
  * and the page reported to the reader stay exactly what a reader's own scrolling gives. Its position is kept as a
@@ -723,6 +802,8 @@ export function Continuous({
   // resize is measured: the scroll that reports it is not the reader's, and leaves this place alone.
   const place = useRef({ at: page.page - 1, page: page.page, height: 0 });
   const [center, set] = useState(page.page);
+  // The reader scrolled to [center] from the page after it, and is likely to go on that way.
+  const [back, turnBack] = useState(false);
   // The pages in view, partly or whole: the others are inert, so the keyboard never reaches, and scrolls to, a page
   // above or below the window. A page partly in view keeps its words for the pointer and the keyboard alike.
   const [inView, setInView] = useState<[number, number]>([page.page, page.page]);
@@ -732,7 +813,6 @@ export function Continuous({
   const [flinging, fling] = useState(false);
   const sample = useRef({ top: 0, time: 0 });
   const settle = useRef(0);
-  const direction = useRef(1);
   useEffect(() => () => clearTimeout(settle.current), []);
   const report = useEffectEvent((n: number) => {
     if (n === reported.current) return;
@@ -743,11 +823,11 @@ export function Continuous({
   useEffect(() => {
     if (!flinging) report(center);
   }, [center, flinging]);
-  useEffect(() => {
-    if (flinging || !around) return;
-    const ahead = center + 2 * direction.current;
-    if (ahead >= 1 && ahead <= 604) loadPage(ahead).catch(() => {});
-  }, [center, flinging, around]);
+  const on = back ? -1 : 1;
+  const mayLoad = useInTurn(
+    [[center], [center + on], [center - on], [center + 2 * on]],
+    around && !flinging,
+  );
   useAutoScroll(ref, auto, slot);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -790,6 +870,9 @@ export function Continuous({
     // The page this view reported arrives late, the reader having scrolled on meanwhile: only a page asked for
     // elsewhere (the slider, the index, a link) moves the scroller, back to it too where it had scrolled on in it.
     if (!el || (!asked && (page.page === target.current || page.page === reported.current))) return;
+    // From there the reader goes on forward. After a key's turn back too the pages it passed are here already, and the
+    // one behind is the first to load.
+    turnBack(false);
     target.current = page.page;
     reported.current = page.page;
     el.scrollTop = (page.page - 1) * slot.current;
@@ -848,7 +931,6 @@ export function Continuous({
           const last = sample.current;
           if (now - last.time >= SAMPLE_MS) {
             const moved = el.scrollTop - last.top;
-            if (moved) direction.current = Math.sign(moved);
             sample.current = { top: el.scrollTop, time: now };
             if (Math.abs(moved) / (now - last.time) > slot.current / FLING_PAGE_MS) {
               clearTimeout(settle.current);
@@ -860,6 +942,7 @@ export function Continuous({
           place.current.page = n;
           if (lo !== inView[0] || hi !== inView[1]) setInView([lo, hi]);
           if (n !== target.current) {
+            turnBack(n < target.current);
             target.current = n;
             set(n);
           }
@@ -895,7 +978,7 @@ export function Continuous({
                 <Slot
                   number={n}
                   page={page}
-                  load={!flinging && (around || n === center)}
+                  load={!flinging && (n === center || mayLoad(n))}
                   onLoaded={() => {
                     // Its ayah is still to be brought into sight, which this view does as it is drawn.
                     if (n === landing.current) drawn();
