@@ -194,6 +194,10 @@ export async function loadTilawa(
     // The pieces of what is whole now, and those of a version that nobody came back for.
     if (cache) void sweepPieces(cache).catch(() => {});
     return engine;
+  } catch (error) {
+    // What is still coming would go on by itself, and the next start would wait for it.
+    controller.abort(error);
+    throw error;
   } finally {
     over = true;
     signal?.removeEventListener("abort", stop);

@@ -153,7 +153,7 @@ async function open(browser = safari) {
 const readUrl = globalThis.fetch;
 /** What the SDK gets for each file, and where ONNX Runtime starts from: a name when it is the right file. */
 type Got = Record<string, string>;
-function start({ checks = false, signal = new AbortController().signal } = {}) {
+function start({ checks = false, breaks = false, signal = new AbortController().signal } = {}) {
   const got: Got = {};
   const percents: number[] = [];
   const whose = (bytes: Uint8Array | null) =>
@@ -173,6 +173,7 @@ function start({ checks = false, signal = new AbortController().signal } = {}) {
         got.runtime = wasm.startsWith("blob:")
           ? whose(new Uint8Array(await (await readUrl(wasm)).arrayBuffer()))
           : wasm;
+        if (breaks) throw new Error("The engine does not start");
         if (options.wordVerifier !== false)
           got.verifier = await storage.get(files.verifier.key).then(whose, () => "none");
       })(),
@@ -375,6 +376,17 @@ describe("a download", () => {
     const silent = { silent: 0 };
     answers = { runtime: [{ silent: mb }, silent, silent, silent] };
     expect((await fails()).took).toBeLessThan(70_000);
+  });
+
+  it("stops what is still coming when the engine does not start", async () => {
+    answers = { verifier: [{ silent: 600_000 }] };
+    await fails({ checks: true, breaks: true });
+    asked = [];
+    // The next tap would wait for it, and goes on with it instead.
+    const { got, took } = await load({ checks: true });
+    expect(got).toEqual({ ...everything, verifier: "right" });
+    expect(took).toBeLessThan(5_000);
+    expect(asked).toEqual(["verifier 600000-"]);
   });
 
   it("says at once that there is no connection", async () => {
