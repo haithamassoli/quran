@@ -34,5 +34,6 @@ Upload what the new version asks for *before* you raise it. Tilawa has its versi
      --content-type <type> --cache-control 'public, max-age=31536000, immutable'
    ```
 
-4. Start a recitation in a browser that has no models yet and look at its requests. Without the word verifier the web
+4. Start a recitation in a browser that has no models yet and look at its requests, with «مستوى التحقّق» above «سهل»:
+   lower, the web asks for no word verifier, which the notes on the pronunciation need. Without the word verifier the web
    SDK goes on, and says nothing. Do the same in a new install on each platform whose version changed.
