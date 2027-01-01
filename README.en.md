@@ -95,7 +95,7 @@ The full-size App Store images, with the header and the search results image, ar
 - **Practice from memory** — Hide the text and reveal it one word or verse at a time. Tap a blank for a two-second hint or double-tap to mark a word for later review.
 - **Recitation check** — Recite aloud and the app follows your place and flags words to review. The audio is processed on your device.
 - **Follow my recitation** — Recite aloud from the page and the app highlights the word you are on and turns the pages with you, with the same model on your device.
-- **Listen** — 169 recitations, 161 of Hafs and eight of Warsh, with search by name, shuffled surahs or reciters, a sleep timer, calm backgrounds, and surahs you pick or full recitations downloaded for offline listening, or listen inside the mushaf as the recited ayah is highlighted.
+- **Listen** — about 300 recitations, most of Hafs and others of Warsh, Qalun, ad-Duri, as-Susi, Shu'bah, al-Bazzi, Qunbul, Khalaf and Ibn Jammaz, with search by name, shuffled surahs or reciters, a sleep timer, calm backgrounds, and surahs you pick or full recitations downloaded for offline listening, or listen inside the mushaf as the recited ayah is highlighted.
 - **Prayer and adhkar** — Prayer times for your city or your device's location, with the main calculation methods, adjustments and iqama times, adhan and adhkar reminders, a tasbih counter and home-screen widgets.
 - **Account and sync** — Sign in with Apple or Google, if you like, to find your marks, notes, memorization and daily portion on all your devices. Everything works without an account, offline too.
 - **Themes** — Light and dark, on white or black if you like, and nine themes that colour the mushaf and the app.

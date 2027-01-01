@@ -10,6 +10,7 @@ import {
   repeatMovedTo,
   surahAudioUrl,
   surahCount,
+  voiceForSurah,
 } from "@/lib/quran";
 import { pageOf } from "../page-of";
 import { recall, remember } from "../settings";
@@ -25,7 +26,7 @@ import {
   surahTiming,
 } from "./audio";
 import { hasArrived, openAhead, opensAhead, opensBefore } from "./next-surah";
-import { findReciter, recitedSurahs, recitesRepeat, surahIn, voiceFor } from "./reciters";
+import { findReciter, recitedSurahs, recitesRepeat, surahIn } from "./reciters";
 import { inRepeat, inRound, reachOf, sameAyahs } from "./repeat";
 
 /** What is drawn by lot when a surah ends (shared/core `ListeningShuffle`); `off` keeps the order of the mushaf. */
@@ -624,7 +625,7 @@ export class Player {
     // The mushaf is recited in its own order.
     this.keepShuffle("off");
     this.leaveSurahFor(surah);
-    this.move(surah, ayah, true, "reader", page, voiceFor(this.state.reader, surah));
+    this.move(surah, ayah, true, "reader", page, voiceForSurah(this.state.reader, surah));
   }
 
   /**
@@ -638,7 +639,7 @@ export class Player {
     this.update({
       surah,
       ayah,
-      reader: voiceFor(findReciter(reader ?? "")?.id ?? this.state.reader, surah),
+      reader: voiceForSurah(findReciter(reader ?? "")?.id ?? this.state.reader, surah),
       excerpt: undefined,
       repeat: undefined,
       repeated: undefined,
@@ -729,7 +730,7 @@ export class Player {
     if (!this.catalog.surahs[surah - 1]) return;
     this.continuous = false;
     this.drawnFrom = [];
-    const reader = voiceFor(this.state.reader, surah);
+    const reader = voiceForSurah(this.state.reader, surah);
     this.leaveSurahFor(surah);
     this.move(surah, this.resumeAt(surah), true, "reader", undefined, reader);
   }

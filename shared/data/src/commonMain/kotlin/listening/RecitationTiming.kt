@@ -4,27 +4,25 @@ import com.haithamassoli.aywabayan.core.practice.AyahSpan
 import com.haithamassoli.aywabayan.core.practice.SurahTiming
 import com.haithamassoli.aywabayan.core.practice.ayahSpans
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.longOrNull
 import okio.IOException
 
 /**
  * Reads the timings of one surah file into one [AyahSpan] per ayah. Wahy's own alignment
- * (`{"ayas":[[ayah,start],…],"start":…,"end":…}`) gives where each ayah starts; Quran.com's
- * (`{"ayas":[[ayah,start,end,…],…]}`) and MP3Quran's (`[{"ayah":…,"start_time":…,"end_time":…},…]`, where ayah 0 is
- * the opening) also give where the last one ends.
+ * (`{"ayas":[[ayah,start],…],"start":…,"end":…}`) gives where each ayah starts; the others also give where the last
+ * one ends: Quran.com's (`{"ayas":[[ayah,start,end,…],…]}`), MP3Quran's (`{"data":{"ayahs":[[ayah,start,end],…]}}`, or
+ * `[{"ayah":…,"start_time":…,"end_time":…},…]` from its former API and on devices that kept it) and Itqan's
+ * (`{"results":[{"ayahs_timings":[{"ayah_key":"1:1","start_ms":…,"end_ms":…},…]}]}`).
+ *
+ * MP3Quran and Itqan list what is heard in order: the opening as ayah 0 or -1, and an ayah again where the reciter goes
+ * back to it. An ayah then starts where it is first heard, and what is repeated of the ones before is heard with it.
  *
  * Wahy's alignment skips an ayah here and there, most often the last of a surah. A skipped ayah is heard within the
  * one before it, so both get that one stretch. A response that numbers the ayahs out of order, misses the first one
- * or more than [MAX_MISSING], is refused, so a stretch never plays the wrong ayah.
+ * (but see [timedRows]) or more than [MAX_MISSING], is refused, so a stretch never plays the wrong ayah.
  *
  * @param openings the ayah of the mushaf that each timed ayah opens, null for one that begins inside an ayah of the
- * mushaf (`timedAyahs` in core): a recitation of Warsh is timed by another count. An ayah of the mushaf that opens
- * none is heard like a skipped one.
+ * mushaf (`timedAyahs` in core): a recitation of Warsh, for one, is timed by another count. An ayah of the mushaf that
+ * opens none is heard like a skipped one.
  */
 internal fun parseTiming(
     timing: SurahTiming,
@@ -34,7 +32,7 @@ internal fun parseTiming(
 ): List<AyahSpan> {
     val root =
         runCatching { Json.parseToJsonElement(text) }.getOrElse { throw IOException("Unreadable timing", it) }
-    val timed = if (timing is SurahTiming.Mp3Quran) mp3QuranRows(root) else rows(root)
+    val timed = timedRows(timing, root)
     if (!fits(timed, openings.size)) throw IOException("Timing does not match the surah")
     val ayas = timed.inMushaf(openings)
     val numbers = ayas.map { it[0] }
@@ -46,7 +44,7 @@ internal fun parseTiming(
             }
 
             // The last timed ayah's own end would cut off a last ayah the timing skipped: run to the file's end then.
-            is SurahTiming.QuranCom, is SurahTiming.Mp3Quran -> {
+            is SurahTiming.QuranCom, is SurahTiming.Mp3Quran, is SurahTiming.Itqan -> {
                 ayahSpans(starts, null, timed.last().getOrNull(2).takeIf { timed.last()[0] == openings.size.toLong() })
             }
         }
@@ -55,22 +53,9 @@ internal fun parseTiming(
     return (1..ayahCount).map { ayah -> (byAyah[ayah.toLong()] ?: last).also { last = it } }
 }
 
-/** Wahy's and Quran.com's rows: the numbers at the start of each. */
-private fun rows(root: JsonElement): List<List<Long>> =
-    ((root as? JsonObject)?.get("ayas") as? JsonArray)?.map { (it as? JsonArray)?.numbers().orEmpty() }.orEmpty()
-
-/** MP3Quran's rows in the same form, without the opening. A row that lacks a number is empty, and so refused. */
-private fun mp3QuranRows(root: JsonElement): List<List<Long>> =
-    (root as? JsonArray)
-        ?.map { row ->
-            val names = listOf("ayah", "start_time", "end_time")
-            names.mapNotNull { row.long(it) }.takeIf { it.size == names.size }.orEmpty()
-        }?.filter { it.firstOrNull() != 0L }
-        .orEmpty()
-
 /**
- * The timed ayahs under the numbers of the mushaf, without those that begin inside one of its ayahs. Warsh does not
- * count the basmala of al-Fatihah: it is what is heard before the first ayah.
+ * The timed ayahs under the numbers of the mushaf, without those that begin inside one of its ayahs. Most counts
+ * leave out the basmala of al-Fatihah: it is what is heard before the first ayah.
  */
 private fun List<List<Long>>.inMushaf(openings: List<Int?>): List<List<Long>> {
     val ayas = mapNotNull { row -> openings[row[0].toInt() - 1]?.let { listOf(it.toLong(), row[1]) } }
@@ -97,10 +82,3 @@ private fun fits(
 
 /** More than this many ayahs of a surah without a time of their own is an alignment of something else. */
 private const val MAX_MISSING = 3
-
-private fun JsonArray.numbers(): List<Long>? =
-    takeWhile { it is JsonPrimitive }
-        .map { it.jsonPrimitive.longOrNull ?: return null }
-        .takeIf { it.size >= 2 }
-
-private fun JsonElement.long(name: String) = ((this as? JsonObject)?.get(name) as? JsonPrimitive)?.longOrNull

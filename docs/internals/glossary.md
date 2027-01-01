@@ -40,7 +40,8 @@ Words of the code that no screen shows:
 - **unit** (`MushafUnit`): the part of one page that belongs to one surah, 668 in all. It is what `hifz` schedules.
 - **pack**: the read-only databases, line images, ornaments and fonts that `tools/quran-data` builds.
 - **line mask**: the image of one printed line without a colour; the theme gives it one.
-- **place** of an ayah: its number among the 6,236. Two ways of counting exist (`AyahNumbering`), for Hafs and Warsh.
+- **place** of an ayah: its number among the 6,236. A recitation of another riwaya may count otherwise
+  (`AyahNumbering`), and several riwayat share a count (`Riwaya`).
 - **note**: in a recitation, a remark on a word, never a thing the reader wrote (those are `saved` or `annotations`).
 - **slip**: one changed sound in a word (`Slip`), or a jump from a passage to its twin (`SimilarSlip`).
 - **reciter**: «القارئ» in `listening` and `practice/Reciters.kt`, but the engine that hears the *reader* in

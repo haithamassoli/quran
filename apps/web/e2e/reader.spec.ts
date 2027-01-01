@@ -973,7 +973,7 @@ test("listen repeats the selected recording then offers recitation without openi
   await trainingPage(page);
   await openTool(page, "استمع وردّد");
   const reciters = page.getByRole("combobox", { name: "القارئ" });
-  await expect(reciters.locator("option")).toHaveCount(169);
+  await expect(reciters.locator("option")).toHaveCount(195);
   await reciters.selectOption("minshawi");
   await button(page, "كل آية: أقل").click();
   await button(page, "مهلة الترديد: أقل").click({ clickCount: 2 });

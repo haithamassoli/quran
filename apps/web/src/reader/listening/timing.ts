@@ -2,19 +2,24 @@ import { type AyahSpan, spansFromStarts, type TimingKind } from "@/lib/quran";
 
 /**
  * Reads the timings of one surah file into one span per ayah, by the rules of the native reader
- * (shared/data/src/commonMain/kotlin/listening/RecitationTiming.kt, `parseTiming`): change both together.
+ * (shared/data/src/commonMain/kotlin/listening, `parseTiming` and `timedRows`): change both together.
  *
- * Wahy's own alignment (`wahy`: `{"ayas":[[ayah,start],…],"start":…,"end":…}`) gives where each ayah starts; Quran.com's
- * (`qurancom`: `{"ayas":[[ayah,start,end,…],…]}`) and MP3Quran's (`mp3quran`:
- * `[{"ayah":…,"start_time":…,"end_time":…},…]`, where ayah 0 is the opening) also give where the last one ends.
+ * Wahy's own alignment (`wahy`: `{"ayas":[[ayah,start],…],"start":…,"end":…}`) gives where each ayah starts; the
+ * others also give where the last one ends: Quran.com's (`qurancom`: `{"ayas":[[ayah,start,end,…],…]}`), MP3Quran's
+ * (`mp3quran`: `{"data":{"ayahs":[[ayah,start,end],…]}}`, or `[{"ayah":…,"start_time":…,"end_time":…},…]` from its
+ * former API and in browsers that kept it) and Itqan's (`itqan`:
+ * `{"results":[{"ayahs_timings":[{"ayah_key":"1:1","start_ms":…,"end_ms":…},…]}]}`).
+ *
+ * MP3Quran and Itqan list what is heard in order: the opening as ayah 0 or -1, and an ayah again where the reciter goes
+ * back to it. An ayah then starts where it is first heard, and what is repeated of the ones before is heard with it.
  *
  * Wahy's alignment skips an ayah here and there, most often the last of a surah. A skipped ayah is heard within the
  * one before it, so both get that one stretch. A response that numbers the ayahs out of order, misses the first one
- * or more than [maxMissing], is refused, so a stretch never plays the wrong ayah.
+ * (but see `withOpeningAyah`) or more than [maxMissing], is refused, so a stretch never plays the wrong ayah.
  *
  * [openings] is the ayah of the mushaf that each timed ayah opens, 0 for one that begins inside an ayah of the mushaf
- * (`timedAyahs`): a recitation of Warsh is timed by another count. An ayah of the mushaf that opens none is heard
- * like a skipped one.
+ * (`timedAyahs`): a recitation of Warsh, for one, is timed by another count. An ayah of the mushaf that opens none is
+ * heard like a skipped one.
  */
 export function parseTiming(
   kind: TimingKind,
@@ -28,7 +33,7 @@ export function parseTiming(
   } catch (error) {
     throw new Error("Unreadable timing", { cause: error });
   }
-  const timed = kind === "mp3quran" ? mp3QuranRows(root) : rows(root);
+  const timed = timedRows(kind, root);
   if (!fits(timed, openings.length)) throw new Error("Timing does not match the surah");
   const ayas = inMushaf(timed, openings);
   if (!ayas.length) throw new Error("Timing does not match the surah");
@@ -51,28 +56,64 @@ export function parseTiming(
   return result;
 }
 
-/** Wahy's and Quran.com's rows: the numbers at the start of each. */
-function rows(root: unknown): number[][] {
-  const ayas = field(root, "ayas");
-  return Array.isArray(ayas)
-    ? ayas.map((row) => (Array.isArray(row) ? (numbers(row) ?? []) : []))
+function timedRows(kind: TimingKind, root: unknown): number[][] {
+  if (kind === "mp3quran") return withOpeningAyah(asFirstHeard(mp3QuranRows(root)));
+  return kind === "itqan" ? asFirstHeard(itqanRows(root)) : numberRows(field(root, "ayas"));
+}
+
+/** Rows that are lists: the numbers at the start of each. A row that lacks one is empty, and so refused. */
+function numberRows(rows: unknown): number[][] {
+  return Array.isArray(rows)
+    ? rows.map((row) => (Array.isArray(row) ? (numbers(row) ?? []) : []))
     : [];
 }
 
-/** MP3Quran's rows in the same form, without the opening. A row that lacks a number is empty, and so refused. */
+/** MP3Quran's rows in the same form. */
 function mp3QuranRows(root: unknown): number[][] {
-  if (!Array.isArray(root)) return [];
-  return root
-    .map((row) => {
-      const read = ["ayah", "start_time", "end_time"].map((name) => whole(field(row, name)));
-      return read.every((value) => value !== null) ? read : [];
-    })
-    .filter((row) => row[0] !== 0);
+  return Array.isArray(root)
+    ? root.map((row) => wholes(row, "ayah", "start_time", "end_time"))
+    : numberRows(field(field(root, "data"), "ayahs"));
+}
+
+function itqanRows(root: unknown): number[][] {
+  const results = field(root, "results");
+  const rows =
+    Array.isArray(results) && results.length === 1 ? field(results[0], "ayahs_timings") : null;
+  if (!Array.isArray(rows)) return [];
+  return rows.map((row) => {
+    const ayah = whole(String(field(row, "ayah_key")).split(":")[1]);
+    const times = wholes(row, "start_ms", "end_ms");
+    return ayah === null || !times.length ? [] : [ayah, ...times];
+  });
 }
 
 /**
- * The timed ayahs under the numbers of the mushaf, without those that begin inside one of its ayahs. Warsh does not
- * count the basmala of al-Fatihah: it is what is heard before the first ayah.
+ * Each ayah once, where it is first heard, without the opening. The last ends where the recitation does, which is later
+ * than its first time when the reciter went back. A row that goes back to an ayah not heard yet stays, and is refused.
+ */
+function asFirstHeard(rows: number[][]): number[][] {
+  if (rows.some((row) => !row.length)) return rows;
+  const heard = new Set<number>();
+  const recited = rows.filter(([ayah = 0]) => ayah > 0);
+  const first = recited.filter(([ayah = 0]) => !heard.has(ayah) && heard.add(ayah));
+  const end = recited.at(-1)?.[2];
+  const last = first.at(-1);
+  return last && end !== undefined ? [...first.slice(0, -1), [...last.slice(0, 2), end]] : first;
+}
+
+/**
+ * MP3Quran leaves out a first ayah it does not hear: in al-Fatihah the basmala, from a reciter who does not say it
+ * aloud. What comes before the second ayah can only be the first and the opening, so both are heard from the beginning
+ * of the file.
+ */
+function withOpeningAyah(rows: number[][]): number[][] {
+  const [first, ...rest] = rows;
+  return first?.[0] === 2 ? [[1, 0], [2, 0, ...first.slice(2)], ...rest] : rows;
+}
+
+/**
+ * The timed ayahs under the numbers of the mushaf, without those that begin inside one of its ayahs. Most counts
+ * leave out the basmala of al-Fatihah: it is what is heard before the first ayah.
  */
 function inMushaf(timed: number[][], openings: number[]): number[][] {
   const ayas = timed.flatMap(([number = 0, start = 0]) => {
@@ -126,6 +167,12 @@ function whole(value: unknown): number | null {
     return Number.isSafeInteger(parsed) ? parsed : null;
   }
   return null;
+}
+
+/** The whole numbers under [names], or none when one is missing. */
+function wholes(value: unknown, ...names: string[]): number[] {
+  const read = names.map((name) => whole(field(value, name))).filter((number) => number !== null);
+  return read.length === names.length ? read : [];
 }
 
 /** A field of a JSON object, or undefined for anything that is not one. */

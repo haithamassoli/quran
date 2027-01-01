@@ -30,7 +30,8 @@ One recitation, heard in two places: «وضع الاستماع», a screen of it
   Choosing the surah being heard does not start it over.
 - After al-Nas the recitation stops, unless it is shuffled.
 - In the system's controls, on headphones and in the car, previous and next skip whole surahs.
-- A recitation of Warsh is moved to the ayah count of the mushaf, so two ayahs may be heard as one.
+- A recitation of another riwaya is moved to the ayah count of the mushaf, so two ayahs may be heard as one. The text
+  stays that of Hafs.
 
 ## «التكرار»
 
@@ -52,7 +53,8 @@ One search goes through all three, and a list without a match points to the one 
 - **A reciter who recorded only some surahs** says how many. His list, the slider of surahs and the shuffle hold those
   alone. When he takes over in a surah he does not have, he starts at the next one he has, and the row says which.
 - The mushaf never leaves the reader without a voice: a surah asked for there that the reciter did not record is heard
-  in a whole recitation, his own if there is one, which stays the voice until another is chosen. A recitation that runs on by itself in the mushaf stops at the gap.
+  in a whole recitation, his own in that riwaya or else in Hafs, if any, which stays until another is chosen. A
+  recitation that runs on by itself in the mushaf stops at the gap.
 - **Favourites** are reciters and selected recitations with a star. They are in the backup and synced with the account.
   One that loses its star stays in the list until the reader leaves it, so a slip can be undone.
 - **A selected recitation** is one file, often part of a surah. Its ayahs are followed as elsewhere, also where the
@@ -66,8 +68,8 @@ One search goes through all three, and a list without a match points to the one 
 
 - A shuffle draws at once, when a surah ends and when the same choice is tapped again. It is kept across launches.
 - It never draws what was just heard, nor a reciter of another riwaya: a listener to Hafs does not get Warsh by lot.
-- With «قارئ عشوائي» a surah that ended starts over in another voice.
-- Next draws again; previous goes back to what was heard before the draw.
+- With «قارئ عشوائي» a surah that ended starts over in another voice, or another follows if the riwaya has none.
+- Next draws again; previous goes back to before the draw.
 - «استماع» and «استمع من هنا» go back to «بالترتيب».
 
 ## «مؤقّت النوم»
@@ -94,13 +96,12 @@ One search goes through all three, and a list without a match points to the one 
 - The list goes along with the voice until the reader scrolls the recited ayah out of sight. From then on nothing moves
   it, neither the voice nor turning the device, until «عُد إلى موضع التلاوة», another choice of what is heard, or
   scrolling back to the recited ayah.
-- A phone held upright puts a small bar in the place of the controls while they scroll, or the recited ayah is out of
-  sight.
+- A phone held upright puts a small bar in place of the controls while they scroll or the ayah is out of sight.
 - With «تكرار» open, a press sets the end of the passage nearest to that ayah.
 - Left alone while the voice is heard, everything but the ayah fades. The next touch only wakes the screen, even over
   the hidden pause button. It never rests in a pause, away from the recited ayah, under a sheet or with the keyboard on
   a control, nor, on the phones, with a screen reader.
-- Folding or turning the device keeps the ayah and an open sheet.
+- Folding or turning keeps ayah and sheet.
 - A link to this screen waits silently on its ayah, and the reader's own place stays saved until they play.
 
 ## Check
@@ -111,12 +112,12 @@ One search goes through all three, and a list without a match points to the one 
 - Scroll away from the voice, on a phone upright and on its side: the next ayah moves nothing.
 - Repeat the last ayah of a surah twice with the phone locked: it is heard twice, and the next surah does not start.
 - Let a surah end in the listening mode, then in the mushaf: the next one starts where it was left, then at ayah 1.
-- Shuffle, press next twice, then previous twice: what was heard comes back.
-- محمد رفعت (three surahs) after al-Baqara, and a selected recitation in which ayahs return, such as الحاقة
+- Shuffle, press next twice, then previous twice: what was heard returns.
+- محمد رفعت (partial) after al-Baqara, and a selected recitation in which ayahs return, such as الحاقة
   of مصطفى إسماعيل: the marked ayah is the one heard, also after a step back.
 - «القارئ» on a phone, upright and on its side: open a reciter with several selected recitations, star one and a
   reciter, restart the app, and play both from «المفضلة».
-- Flight mode: a downloaded surah plays, another fails and can be tried again.
+- Flight mode: a downloaded surah plays, another fails and can be retried.
 - Safari: reload halfway through downloading al-Baqara. It goes on from there.
-- Lock the phone at the end of a streamed surah: the next one starts.
-- Search surahs, voices and downloads on a phone and a tablet on their side: the keyboard stays, matches above it.
+- Lock the phone as a streamed surah ends: the next starts.
+- Search surahs, voices and downloads on a phone and a tablet on their side: matches stay above the keyboard.

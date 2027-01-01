@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { recitationUrl, surahAudioUrl, surahTimingUrl } from "@/lib/quran";
+import { formerTimingUrl, recitationUrl, surahAudioUrl, surahTimingUrl } from "@/lib/quran";
 import type { Catalog } from "../types";
 import {
   downloadComplete,
@@ -42,14 +42,17 @@ describe("a reciter's download", () => {
   });
 
   it("is complete with all that a voice of only some surahs recorded", async () => {
-    // Muhammad Refaat recorded the last three of these.
-    const surahs = [1, 72, 73, 98].map((surah) => ({ surah, count: 5 }));
-    const kept = [72, 73];
+    // Saleh Al Talib recorded the last three of these.
+    const surahs = [2, 25, 34, 38].map((surah) => ({ surah, count: 5 }));
+    const kept = [25, 34];
     const urls = (name: string) =>
       kept.map((surah) =>
         name.startsWith("aywabayan-timing")
-          ? surahTimingUrl("muhammad-refaat", surah)
-          : surahAudioUrl("muhammad-refaat", surah),
+          ? // The first is from before MP3Quran's timings moved, and is as good.
+            surah === 25
+            ? formerTimingUrl("saleh-talib", surah)
+            : surahTimingUrl("saleh-talib", surah)
+          : surahAudioUrl("saleh-talib", surah),
       );
     vi.stubGlobal("caches", {
       has: async () => true,
@@ -58,9 +61,9 @@ describe("a reciter's download", () => {
       }),
     });
     const whole = { surahs } as Catalog;
-    expect(await downloadComplete("muhammad-refaat", whole)).toBe(false);
-    kept.push(98);
-    expect(await downloadComplete("muhammad-refaat", whole)).toBe(true);
+    expect(await downloadComplete("saleh-talib", whole)).toBe(false);
+    kept.push(38);
+    expect(await downloadComplete("saleh-talib", whole)).toBe(true);
   });
 
   it("fetches only what a surah misses, and deletes a surah without touching the others", async () => {

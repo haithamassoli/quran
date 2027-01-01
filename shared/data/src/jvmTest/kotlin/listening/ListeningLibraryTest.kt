@@ -415,10 +415,41 @@ class ListeningLibraryTest {
         val text =
             """[{"ayah":0,"start_time":0,"end_time":3503},{"ayah":1,"start_time":3920,"end_time":6061,"x":null},""" +
                 """{"ayah":2,"start_time":6460,"end_time":8140}]"""
-        val spans = parseTiming(SurahTiming.Mp3Quran(107), text, 2).map { it.start to it.end }
+        val spans = parseTiming(SurahTiming.Mp3Quran("muhammad-luhaidan/r1"), text, 2).map { it.start to it.end }
         assertEquals(listOf(0L to 6_460L, 6_460L to 8_140L), spans)
         val broken = text.replace(""","end_time":8140""", "")
-        assertFailsWith<IOException> { parseTiming(SurahTiming.Mp3Quran(107), broken, 2) }
+        assertFailsWith<IOException> { parseTiming(SurahTiming.Mp3Quran("muhammad-luhaidan/r1"), broken, 2) }
+    }
+
+    @Test
+    fun whatTheReciterRepeatsIsHeardWithTheAyahsAroundIt() {
+        val timing = SurahTiming.Mp3Quran("tareq-daawob/r1")
+        // The isti'adha, the basmala, and the second ayah once more after the third.
+        val rows = "[-1,0,900],[0,900,2000],[1,2100,3000],[2,3000,4000],[3,4000,5000],[2,5000,6000],[3,6000,7000]"
+
+        fun spans(
+            rows: String,
+            ayahs: Int,
+        ) = parseTiming(timing, """{"data":{"surah":1,"ayahs":[$rows]},"meta":{}}""", ayahs).map { it.start to it.end }
+        assertEquals(listOf(0L to 3_000L, 3_000L to 4_000L, 4_000L to 7_000L), spans(rows, 3))
+        assertEquals(4_000L to 8_000L, spans("$rows,[4,8000,9000]", 4)[2])
+        // An ayah heard for the first time after a later one is not a repetition.
+        assertFailsWith<IOException> { spans("[1,0,1000],[3,1000,2000],[2,2000,3000]", 3) }
+        // Without the basmala aloud the first ayah timed is the second: both are heard from the beginning.
+        assertEquals(listOf(0L to 2_000L, 0L to 2_000L, 2_000L to 3_000L), spans("[2,900,2000],[3,2000,3000]", 3))
+    }
+
+    @Test
+    fun itqanTimesEachAyahByItsKey() {
+        val timing = SurahTiming.Itqan(37, "1.1", "with-fx")
+        val rows =
+            """{"ayah_key":"112:1","start_ms":11910,"end_ms":14670,"duration_ms":2760},""" +
+                """{"ayah_key":"112:2","start_ms":14670,"end_ms":17363}"""
+        val text = """{"results":[{"surah_number":112,"ayahs_timings":[$rows]}],"count":1}"""
+        val spans = parseTiming(timing, text, 2).map { it.start to it.end }
+        assertEquals(listOf(0L to 14_670L, 14_670L to 17_363L), spans)
+        assertFailsWith<IOException> { parseTiming(timing, text.replace("\"112:2\"", "null"), 2) }
+        assertFailsWith<IOException> { parseTiming(timing, """{"results":[]}""", 2) }
     }
 
     @Test
@@ -428,9 +459,9 @@ class ListeningLibraryTest {
             surah: Int,
         ): List<Pair<Long, Long?>> {
             val text = starts.withIndex().joinToString(",", """{"ayas":[""", "]}") { (i, at) -> "[${i + 1},$at]" }
-            val timing = SurahTiming.Wahy(79, AyahNumbering.WARSH)
+            val timing = SurahTiming.Wahy(79)
             val ayahs = Surahs.all[surah - 1].ayahCount
-            return parseTiming(timing, text, ayahs, timing.numbering.mushafAyahs(surah)).map { it.start to it.end }
+            return parseTiming(timing, text, ayahs, AyahNumbering.WARSH.mushafAyahs(surah)).map { it.start to it.end }
         }
         // The basmala is what comes before the first ayah, and the last ayah of Hafs holds two of Warsh.
         val fatihah = spans(listOf(1_000, 2_000, 3_000, 4_000, 5_000, 6_000, 7_000), 1)
@@ -438,8 +469,8 @@ class ListeningLibraryTest {
         assertEquals(6_000L to null, fatihah.last())
         // MP3Quran also times the end, which the last ayah takes from the one of Warsh inside it.
         val timed = (1..7).joinToString(",", "[", "]") { """{"ayah":$it,"start_time":${it}000,"end_time":${it}900}""" }
-        val kouchi = SurahTiming.Mp3Quran(16, AyahNumbering.WARSH)
-        val end = parseTiming(kouchi, timed, 7, kouchi.numbering.mushafAyahs(1)).last()
+        val kouchi = SurahTiming.Mp3Quran("laayoun-kouchi/r1")
+        val end = parseTiming(kouchi, timed, 7, AyahNumbering.WARSH.mushafAyahs(1)).last()
         assertEquals(6_000L to 7_900L, end.start to end.end)
         // Without a time of its own it is heard with the first.
         assertEquals(List(2) { 0L to 2_000L }, spans(listOf(0) + (2..7).map { it * 1_000 }, 1).take(2))
