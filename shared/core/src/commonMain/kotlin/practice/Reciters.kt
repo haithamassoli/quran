@@ -28,8 +28,9 @@ package com.haithamassoli.aywabayan.core.practice
  * whose files no source has with timings that fit; of MP3Quran's, whoever has fewer than two surahs that pass (Haroon
  * Baqai, Abdullah Al-Mishal, Rachid Belalia's Warsh, Deeban's Khalaf and the Malay reciters with a few surahs); and of
  * Itqan's, Moftah Al-Sultany and Saber Abdulhakam, which it does not time, and Abdulrahman As-Suwayid, whom MP3Quran has
- * more of. A second recording of a voice in the same riwaya is left out too, unless it is known as another: the
- * mujawwad, the teaching ones, and the second murattal of Al-Minshawi. Two ayahs of Parhizgar at EveryAyah are cut short.
+ * more of. Another recording of a voice in the same riwaya is left out too, MP3Quran's mujawwad and teaching ones
+ * included, but for those of Wahy's catalog and the second murattal of Al-Minshawi. Two ayahs of Parhizgar at EveryAyah
+ * are cut short.
  *
  * Every surah file and its timings were checked against the ayah count when an entry was added; a few ayahs without a
  * time of their own are played with the ayah before (see [RecitationAudio.PerSurah]). Sizes are the sum of the surah
@@ -1077,6 +1078,14 @@ private val catalog: List<Reciter> =
             recording = "المرتّل الثاني",
         ),
         mp3Quran(
+            "muhammad-abdullah-ibn-kathir",
+            "محمد عبد الحكيم سعيد العبد الله",
+            17_013_401,
+            folder = "muhammad-abdullah/r1",
+            partial = surahs("1 62 75 81-82 85-114"),
+            riwaya = Riwaya.IBN_KATHIR,
+        ),
+        mp3Quran(
             "muhammad-abdullah-duri-kisai",
             "محمد عبد الحكيم سعيد العبد الله",
             1_582_733_160,
@@ -1201,9 +1210,9 @@ private val catalog: List<Reciter> =
         mp3Quran(
             "marwan-akri-qalun",
             "مروان العكري",
-            368_338_045,
+            371_125_806,
             folder = "marwan-akri/r1",
-            partial = surahs("1 32 44 49-54 58-105 109-114"),
+            partial = surahs("1 32 44 49-54 58-114"),
             riwaya = Riwaya.QALUN,
         ),
         Reciter(

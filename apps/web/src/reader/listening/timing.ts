@@ -15,7 +15,7 @@ import { type AyahSpan, spansFromStarts, type TimingKind } from "@/lib/quran";
  *
  * Wahy's alignment skips an ayah here and there, most often the last of a surah. A skipped ayah is heard within the
  * one before it, so both get that one stretch. A response that numbers the ayahs out of order, misses the first one
- * or more than [maxMissing], is refused, so a stretch never plays the wrong ayah.
+ * (but see ) or more than [maxMissing], is refused, so a stretch never plays the wrong ayah.
  *
  * [openings] is the ayah of the mushaf that each timed ayah opens, 0 for one that begins inside an ayah of the mushaf
  * (`timedAyahs`): a recitation of Warsh, for one, is timed by another count. An ayah of the mushaf that opens none is
@@ -102,8 +102,9 @@ function asFirstHeard(rows: number[][]): number[][] {
 }
 
 /**
- * MP3Quran numbers the first ayah it hears, which is the second of al-Fatihah from a reciter who does not say the
- * basmala aloud. Both are then what is heard from the beginning of the file.
+ * MP3Quran leaves out a first ayah it does not hear: in al-Fatihah the basmala, from a reciter who does not say it
+ * aloud. What comes before the second ayah can only be the first and the opening, so both are heard from the beginning
+ * of the file.
  */
 function withOpeningAyah(rows: number[][]): number[][] {
   const [first, ...rest] = rows;

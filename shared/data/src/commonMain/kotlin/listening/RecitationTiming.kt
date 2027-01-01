@@ -24,7 +24,7 @@ import okio.IOException
  *
  * Wahy's alignment skips an ayah here and there, most often the last of a surah. A skipped ayah is heard within the
  * one before it, so both get that one stretch. A response that numbers the ayahs out of order, misses the first one
- * or more than [MAX_MISSING], is refused, so a stretch never plays the wrong ayah.
+ * (but see [withOpeningAyah]) or more than [MAX_MISSING], is refused, so a stretch never plays the wrong ayah.
  *
  * @param openings the ayah of the mushaf that each timed ayah opens, null for one that begins inside an ayah of the
  * mushaf (`timedAyahs` in core): a recitation of Warsh, for one, is timed by another count. An ayah of the mushaf that
@@ -78,7 +78,12 @@ private fun mp3QuranRows(root: JsonElement): List<List<Long>> =
 private fun itqanRows(root: JsonElement): List<List<Long>> =
     (((root["results"] as? JsonArray)?.singleOrNull())["ayahs_timings"] as? JsonArray)
         ?.map { row ->
-            val ayah = (row["ayah_key"] as? JsonPrimitive)?.content?.substringAfter(':')?.toLongOrNull()
+            val ayah =
+                (row["ayah_key"] as? JsonPrimitive)
+                    ?.content
+                    ?.split(':')
+                    ?.getOrNull(1)
+                    ?.toLongOrNull()
             val times = row.longs("start_ms", "end_ms")
             if (ayah == null || times.isEmpty()) emptyList() else listOf(ayah) + times
         }.orEmpty()
@@ -97,8 +102,9 @@ private fun List<List<Long>>.asFirstHeard(): List<List<Long>> {
 }
 
 /**
- * MP3Quran numbers the first ayah it hears, which is the second of al-Fatihah from a reciter who does not say the
- * basmala aloud. Both are then what is heard from the beginning of the file.
+ * MP3Quran leaves out a first ayah it does not hear: in al-Fatihah the basmala, from a reciter who does not say it
+ * aloud. What comes before the second ayah can only be the first and the opening, so both are heard from the beginning
+ * of the file.
  */
 private fun List<List<Long>>.withOpeningAyah(): List<List<Long>> {
     val first = firstOrNull()?.takeIf { it.firstOrNull() == 2L } ?: return this

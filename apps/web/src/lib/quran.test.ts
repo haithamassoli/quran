@@ -70,9 +70,9 @@ describe("hasSearchTerm", () => {
 });
 
 describe("reciterCatalog", () => {
-  it("lists the 294 voices with the six the apps started with first", () => {
+  it("lists the 295 voices with the six the apps started with first", () => {
     const all = reciterCatalog();
-    expect(all).toHaveLength(294);
+    expect(all).toHaveLength(295);
     expect(all.slice(0, 6).map(({ id, name }) => [id, name])).toEqual([
       ["husary", "محمود خليل الحصري"],
       ["minshawi", "محمد صدّيق المنشاوي"],

@@ -111,7 +111,7 @@ class ReciterTest {
     fun aVoiceOfAnotherRiwayaSaysSoInItsTag() {
         for (reciter in Reciters.all) {
             val recording = reciter.recording.orEmpty()
-            assertEquals(reciter.riwaya != Riwaya.HAFS, "رواية" in recording, reciter.id)
+            assertEquals(reciter.riwaya != Riwaya.HAFS, "رواية" in recording || "قراءة" in recording, reciter.id)
             assertTrue(recording.startsWith(reciter.riwaya.recording.orEmpty()), reciter.id)
         }
     }
@@ -126,18 +126,18 @@ class ReciterTest {
     @Test
     fun theAyahsOfTheOtherCountsAreMovedToTheCountOfTheMushaf() {
         val totals =
-            mapOf(AyahNumbering.DURI to 6_217, AyahNumbering.SUSI to 6_218, AyahNumbering.MAKKI to 6_220)
+            mapOf(AyahNumbering.MADANI_FIRST to 6_217, AyahNumbering.SUSI to 6_218, AyahNumbering.MAKKI to 6_220)
         for ((numbering, total) in totals) {
             val opened = (1..TOTAL_SURAHS).map { numbering.mushafAyahs(it) }
             assertEquals(total, opened.sumOf { it.size }, numbering.name)
             for (ayahs in opened.map { it.filterNotNull() }) assertEquals(ayahs.distinct().sorted(), ayahs)
         }
-        // The Meccan count has the basmala of al-Fatihah, and the Basran ones do not.
+        // The Meccan count has the basmala of al-Fatihah, and the Madinan one does not.
         assertEquals(1, AyahNumbering.MAKKI.mushafAyahs(1).first())
-        assertEquals(2, AyahNumbering.DURI.mushafAyahs(1).first())
-        // «قد جاءنا نذير» is where as-Susi's count leaves that of ad-Duri.
+        assertEquals(2, AyahNumbering.MADANI_FIRST.mushafAyahs(1).first())
+        // «قد جاءنا نذير» is where as-Susi's count leaves the Madinan one.
         assertEquals(listOf(9, null, 10), AyahNumbering.SUSI.mushafAyahs(67).slice(8..10))
-        assertEquals((1..30).toList(), AyahNumbering.DURI.mushafAyahs(67))
+        assertEquals((1..30).toList(), AyahNumbering.MADANI_FIRST.mushafAyahs(67))
     }
 
     @Test

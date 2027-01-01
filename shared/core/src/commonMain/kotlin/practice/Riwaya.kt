@@ -16,11 +16,14 @@ enum class Riwaya(
     QALUN(AyahNumbering.WARSH, "رواية قالون"),
     BAZZI(AyahNumbering.MAKKI, "رواية البزي"),
     QUNBUL(AyahNumbering.MAKKI, "رواية قنبل"),
-    DURI_ABU_AMR(AyahNumbering.DURI, "رواية الدوري عن أبي عمرو"),
+
+    /** Both riwayat of Ibn Kathir together, al-Bazzi's and Qunbul's, as its one voice recites them. */
+    IBN_KATHIR(AyahNumbering.MAKKI, "قراءة ابن كثير"),
+    DURI_ABU_AMR(AyahNumbering.MADANI_FIRST, "رواية الدوري عن أبي عمرو"),
     SUSI(AyahNumbering.SUSI, "رواية السوسي"),
     KHALAF(AyahNumbering.HAFS, "رواية خلف عن حمزة"),
     DURI_KISAI(AyahNumbering.HAFS, "رواية الدوري عن الكسائي"),
 
-    /** Counted as [AyahNumbering.DURI] only in the few surahs of the one voice there is: al-Fatihah and short ones. */
-    IBN_JAMMAZ(AyahNumbering.DURI, "رواية ابن جمّاز"),
+    /** MP3Quran publishes no count of it. This one fits the few short surahs its one voice has. */
+    IBN_JAMMAZ(AyahNumbering.MADANI_FIRST, "رواية ابن جمّاز"),
 }

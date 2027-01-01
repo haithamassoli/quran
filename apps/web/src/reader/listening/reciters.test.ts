@@ -25,7 +25,7 @@ describe("searchReciters", () => {
     // The tag is part of the name, so the recitations of Warsh are found together.
     expect(searchReciters("ورش")).toHaveLength(17);
     expect(searchReciters("صديق المنشاوي")).toHaveLength(3);
-    expect(searchReciters("   ")).toHaveLength(294);
+    expect(searchReciters("   ")).toHaveLength(295);
     expect(searchReciters("zzz")).toEqual([]);
   });
 });

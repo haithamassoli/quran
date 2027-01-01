@@ -10,10 +10,10 @@ enum class AyahNumbering {
     /** The later Madinan count of the mushafs of Warsh and Qalun: 6,214 ayahs, and not at the same words in 59 surahs. */
     WARSH,
 
-    /** The count of Abu Amr's mushafs in the riwaya of ad-Duri: 6,217 ayahs. */
-    DURI,
+    /** The earlier Madinan count, which MP3Quran's recitations of ad-Duri from Abu Amr follow: 6,217 ayahs. */
+    MADANI_FIRST,
 
-    /** That of [DURI] with «قد جاءنا نذير» in al-Mulk as an ayah, as MP3Quran's text of as-Susi has it. */
+    /** That of [MADANI_FIRST] with «قد جاءنا نذير» in al-Mulk as an ayah, as MP3Quran's text of as-Susi has it. */
     SUSI,
 
     /** The Meccan count of the mushafs of Ibn Kathir: 6,220 ayahs. It counts the basmala of al-Fatihah, as Hafs does. */
@@ -65,7 +65,7 @@ private const val WARSH_SHIFTS =
  * As [WARSH_SHIFTS], from MP3Quran's texts of these riwayat, which it gives by their own count and by that of Hafs.
  * Made the same way, its text of Warsh gives the table above.
  */
-private const val DURI_SHIFTS =
+private const val MADANI_FIRST_SHIFTS =
     """
     1:1/7 2:2,198,220/219,257 3:2,49/4,92 4:45/ 5:/1,15 6:67/1,73,161 7:2,30/38,137 8:/42 9:/70 11:55,119/86
     13:24/5,16 14:25/1,5,9 17:108/ 18:33,85,86,90,93,104/86 19:2/75 20:2,42,79,89,93,107/39,86,88,123,131 21:67/
@@ -90,8 +90,8 @@ private const val MAKKI_SHIFTS =
 private val shifts: Map<AyahNumbering, Map<Int, NumberingShift>> by lazy {
     mapOf(
         AyahNumbering.WARSH to shifts(WARSH_SHIFTS),
-        AyahNumbering.DURI to shifts(DURI_SHIFTS),
-        AyahNumbering.SUSI to shifts("$DURI_SHIFTS $SUSI_SHIFT"),
+        AyahNumbering.MADANI_FIRST to shifts(MADANI_FIRST_SHIFTS),
+        AyahNumbering.SUSI to shifts("$MADANI_FIRST_SHIFTS $SUSI_SHIFT"),
         AyahNumbering.MAKKI to shifts(MAKKI_SHIFTS),
     )
 }

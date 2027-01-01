@@ -27,10 +27,10 @@ export function needsProxy(url: string) {
 
 /**
  * The timings of one surah file, always through `/api/recitation/timing`: Wahy and Itqan allow no other origin. MP3Quran
- * does, but takes the same way so that there is one.
+ * does, but takes the same way so that there is one. `v` tells the route that this page reads MP3Quran's present form.
  */
 export function timingRequest(reciter: string, surah: number) {
-  return `/api/recitation/timing/${encodeURIComponent(reciter)}/${surah}`;
+  return `/api/recitation/timing/${encodeURIComponent(reciter)}/${surah}?v=4`;
 }
 
 /** A surah file to fetch into Cache Storage: its own URL, or the proxy for a host without CORS. */

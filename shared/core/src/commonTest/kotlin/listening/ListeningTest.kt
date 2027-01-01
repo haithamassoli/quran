@@ -70,6 +70,21 @@ class ListeningTest {
     }
 
     @Test
+    fun everyVoiceCanBeShuffledAlsoTheOnlyOneOfItsRiwaya() {
+        val random = Random(0)
+        for (reciter in Reciters.all) {
+            for (surah in reciter.surahs) {
+                val heard = SurahInVoice(surah, reciter)
+                for (shuffle in ListeningShuffle.entries - ListeningShuffle.OFF) {
+                    val next = shuffle.after(heard, random)
+                    assertTrue(next != heard && next.reciter.recites(next.surah), reciter.id)
+                    assertEquals(reciter.riwaya, next.reciter.riwaya, reciter.id)
+                }
+            }
+        }
+    }
+
+    @Test
     fun aVoiceWithSomeSurahsGoesOnToItsOwnAndIsDrawnForNoOther() {
         val partial = Reciters.require("saleh-talib")
         val after = { surah: Int -> ListeningShuffle.OFF.after(SurahInVoice(surah, partial)).surah }
