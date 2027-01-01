@@ -27,8 +27,10 @@ import {
   memo,
   type PointerEvent,
   type ReactNode,
+  type Ref,
   useDeferredValue,
   useEffect,
+  useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
@@ -108,6 +110,7 @@ export function Pager({
   jump,
   going,
   onTurn,
+  at,
   ...props
 }: PageProps & {
   page: ReaderPage;
@@ -118,6 +121,8 @@ export function Pager({
   going?: Going;
   /** The slides came to rest on the view that starts with page [n]. */
   onTurn: (n: number) => void;
+  /** Takes what tells the first page of the view the slides are at, or go to. */
+  at: Ref<() => number>;
 }) {
   const t = useFirstTranslations("Reader");
   const views = Math.ceil(PAGES / step);
@@ -166,6 +171,7 @@ export function Pager({
     clearTimeout(leafed.current);
     leafed.current = window.setTimeout(() => leaf(false), LEAFED_MS);
   };
+  useImperativeHandle(at, () => () => firstOf(heading.current ?? middle.current, step), [step]);
   /** Sends the slides to view [i]. */
   const go = (i: number) => {
     const now = performance.now();

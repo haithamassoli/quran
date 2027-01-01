@@ -56,6 +56,7 @@ import {
   Alone,
   askForLetters,
   Continuous,
+  leaveAwaited,
   loadAwaited,
   loadedPage,
   loadPage,
@@ -670,6 +671,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   // The one that the slides go to at once (pager.tsx). None where the reader has chosen «عمودية» since: that goes to a
   // page once it is here.
   const heading = turns && going && !going.turned ? going : undefined;
+  const slides = useRef<() => number>(null);
   const lastTurn = useRef(Number.NEGATIVE_INFINITY);
   const touch = useRef({ x: 0, y: 0 });
   // Where the last press was, from the left edge of the window.
@@ -1009,12 +1011,13 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
         : (drawsPage(mode) ? loadAwaited : loadText)(n);
     // Of the pages a reader leafs past only the one they stop on is loaded: it would come after all the others. The
     // turning pages show its number meanwhile.
-    const loaded =
-      leafs && !loadedPage(n)
-        ? new Promise((resolve) => setTimeout(resolve, LEAFED_MS)).then(() =>
-            pending.current === target ? load() : Promise.reject(new Error("Turned past")),
-          )
-        : load();
+    const passes = leafs && !loadedPage(n);
+    if (passes) leaveAwaited();
+    const loaded = passes
+      ? new Promise((resolve) => setTimeout(resolve, LEAFED_MS)).then(() =>
+          pending.current === target ? load() : Promise.reject(new Error("Turned past")),
+        )
+      : load();
     return loaded.then(
       (next) => {
         loading = false;
@@ -1229,7 +1232,10 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       }
       if (mode === "listening" || auto || portion) return;
       // A page the voice is turning to is not one the reader has turned to.
-      const at = firstPage((coming.current?.how === "follow" ? stood : pending).current[0]);
+      // The turning pages may be on their way to one that they have not reported yet.
+      const at =
+        slides.current?.() ??
+        firstPage((coming.current?.how === "follow" ? stood : pending).current[0]);
       const turn = readingKey(e);
       const across = e.key === "ArrowLeft" || e.key === "ArrowRight";
       // A button or a link takes Space itself, and a scroller the keys that scroll it.
@@ -1748,6 +1754,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
                     jump={jumps}
                     going={heading}
                     onTurn={scrolledTo}
+                    at={slides}
                   />
                   {/* The swipe from the right edge opens the index (the stage's touch handlers): over the pages,
                       which would turn with it, a strip takes that swipe while the bars show. */}

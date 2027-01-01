@@ -716,6 +716,21 @@ test.describe("the turning pages, turned one after another", () => {
     await expect(page.locator(".pager-viewport")).toBeFocused();
   });
 
+  test("by the wheel and then a key go on from where the wheel sent them", async ({ page }) => {
+    await turning(page);
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await reader(page);
+    await page.goto("/page/50");
+    await expect(page.locator(".pager [data-page='51'] .word").first()).toBeAttached();
+    // Both before the slides have come to rest.
+    await page.locator(".pager-viewport").evaluate((pages) => {
+      pages.dispatchEvent(new WheelEvent("wheel", { deltaY: 120, bubbles: true }));
+      pages.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+    });
+    await expect.poll(() => middle(page)).toBe(52);
+    await expect(page).toHaveURL(/\/page\/52(\?|$)/);
+  });
+
   test("go on from the page a wheel turned to, before it is here", async ({ page }) => {
     await turning(page);
     await page.setViewportSize({ width: 820, height: 1180 });

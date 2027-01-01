@@ -240,6 +240,11 @@ export function loadAwaited(number: number) {
   return request(number, "auto");
 }
 
+/** The reader leafs on from the page they waited for, and the one they stop on is not asked for yet. */
+export function leaveAwaited() {
+  awaited = 0;
+}
+
 /** Warms page [number] (its data and its font) at a low priority, for a page the reader is likely to turn to. */
 export function prefetchPage(number: number) {
   if (Number.isInteger(number) && number >= 1 && number <= 604)
@@ -316,6 +321,10 @@ export function useInTurn(groups: number[][], on: boolean) {
     groups.map((group) => group.filter((number) => number >= 1 && number <= 604)),
   );
   const [at, set] = useState({ order, group: -1 });
+  // Also while nothing new is loaded, for a reader who leafs on: see [fontInTime].
+  useEffect(() => {
+    nearby = new Set(JSON.parse(order).flat());
+  }, [order]);
   useEffect(() => {
     if (!on) return;
     const left = new AbortController();
