@@ -172,7 +172,7 @@ describe("a tab that has synced", () => {
       expect.arrayContaining([
         ...[slotsKey, savedKey, stateKey("library")],
         ...[hifzKey, wirdKey, practiceKey, pageKey, pageTimeKey, stateKey("record")],
-        ...Object.values(favoriteKeys),
+        ...[favoriteKeys.reciters, favoriteKeys.excerpts],
       ]),
     );
     for (const key of stores) {

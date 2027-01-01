@@ -26,6 +26,8 @@ import com.haithamassoli.aywabayan.data.listening.LISTENING_PREFERENCES
 import com.haithamassoli.aywabayan.data.listening.ListeningPreferences
 import com.haithamassoli.aywabayan.data.listening.dropUnreadableListening
 import com.haithamassoli.aywabayan.data.listening.favoritesOf
+import com.haithamassoli.aywabayan.data.radio.radioOf
+import com.haithamassoli.aywabayan.data.radio.setRadio
 import com.haithamassoli.aywabayan.data.settings.BLACK_BACKGROUND
 import com.haithamassoli.aywabayan.data.settings.COMPACT_SPREAD
 import com.haithamassoli.aywabayan.data.settings.CREAM_BACKGROUND
@@ -123,6 +125,8 @@ internal fun MutablePreferences.applyBackup(
     } else {
         this[LISTENING_PREFERENCES] = Json.encodeToString(listening)
     }
+    // As with the voices: a file made before «الإذاعة» leaves the stars of the device.
+    backup.listening.favoriteRadio?.let { setRadio(radioOf(this).copy(favorites = it.toSet())) }
 }
 
 private fun <T> MutablePreferences.setOrRemove(

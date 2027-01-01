@@ -27,7 +27,7 @@ object BackupIds {
     /** A book's slug, [IRAB_SOURCE] or [NOZOOL_SOURCE]. */
     fun isSource(id: String): Boolean = id == IRAB_SOURCE || id == NOZOOL_SOURCE || isBookSlug(id)
 
-    /** The id of a reciter or of a selected recitation. */
+    /** The id of a reciter, of a selected recitation or of a program of «الإذاعة». */
     fun isReciter(id: String): Boolean = id.length <= BackupLimits.MAX_NAME && RECITER.matches(id)
 
     /** A Unix time in milliseconds that JavaScript's `Date` holds too. */

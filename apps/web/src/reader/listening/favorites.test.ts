@@ -39,6 +39,7 @@ it("keeps every star of the visit where the browser cannot save them", async () 
   expect(currentFavorites()).toEqual({
     reciters: ["husary", "alafasy"],
     excerpts: ["abkar-20-37"],
+    radio: [],
   });
 });
 

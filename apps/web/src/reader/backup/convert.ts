@@ -315,6 +315,7 @@ export function collect(
       // `null` in a file made before a voice could be starred.
       favoriteReciters: readFavorites(get(favoriteKeys.reciters)) as string[] | null,
       favoriteExcerpts: readFavorites(get(favoriteKeys.excerpts)) as string[] | null,
+      favoriteRadio: readFavorites(get(favoriteKeys.radio)) as string[] | null,
     },
     display: {
       theme: get("theme") ?? "system",
@@ -423,6 +424,7 @@ export function restore(backup: Backup, undoing = false) {
   for (const [kind, ids] of [
     ["reciters", listening.favoriteReciters],
     ["excerpts", listening.favoriteExcerpts],
+    ["radio", listening.favoriteRadio],
   ] as const)
     if (ids) local[favoriteKeys[kind]] = JSON.stringify(ids);
   for (const s of surahs) local[`listening-ayah-${s}`] = listening.positions[s]?.toString() ?? null;

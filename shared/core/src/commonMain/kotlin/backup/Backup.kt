@@ -330,6 +330,8 @@ data class ListeningBackup(
     /** The starred reciters and selected recitations; `null` in a file made before they could be starred. */
     val favoriteReciters: List<String>? = null,
     val favoriteExcerpts: List<String>? = null,
+    /** The starred programs of «الإذاعة»; `null` in a file made before it. */
+    val favoriteRadio: List<String>? = null,
 )
 
 @Serializable

@@ -72,6 +72,7 @@ const damageable: Record<string, () => Mended | undefined> = {
   [savedKey]: mendedList(savedKey, validSaved),
   [favoriteKeys.reciters]: mendedList(favoriteKeys.reciters, isVoiceId),
   [favoriteKeys.excerpts]: mendedList(favoriteKeys.excerpts, isVoiceId),
+  [favoriteKeys.radio]: mendedList(favoriteKeys.radio, isVoiceId),
   [practiceKey]: mended(practiceKey, (text) => {
     const { preferences, whole } = readPractice(text);
     return { text: JSON.stringify(preferences), whole };
