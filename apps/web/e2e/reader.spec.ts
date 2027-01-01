@@ -1649,6 +1649,16 @@ for (const [motion, vertical] of [
     expect(asked).not.toContain(10);
     behind.release();
     await expect.poll(() => asked.includes(10)).toBe(true);
+
+    // One who turns before the next page is there has the one after it next, not the one they leave behind.
+    const awaited = await hold(page, 9);
+    await page.goto("/page/8");
+    await expect.poll(() => awaited.asked()).toBe(1);
+    asked.length = 0;
+    await page.keyboard.press("ArrowLeft");
+    awaited.release();
+    await expect(page.locator(".reader-stage [data-page='9']")).toBeInViewport();
+    await expect.poll(() => asked[0]).toBe(10);
   });
 
 for (const [browser, popovers] of [

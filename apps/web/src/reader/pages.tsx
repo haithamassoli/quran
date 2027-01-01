@@ -195,6 +195,12 @@ export function loadPage(number: number) {
   return request(number, "auto");
 }
 
+/** [loadPage] for a reader who turns to page [number], and waits for it: see [loadInTurn]. */
+export function loadAwaited(number: number) {
+  awaited = number;
+  return loadPage(number);
+}
+
 /** Warms page [number] (its data and its font) at a low priority, for a page the reader is likely to turn to. */
 export function prefetchPage(number: number) {
   if (Number.isInteger(number) && number >= 1 && number <= 604)
@@ -209,6 +215,11 @@ export const pagesSettled = () => Promise.allSettled([...cache.values(), ...inTu
 
 /** Whether a page is on its way, or waits for its turn. */
 export const pagesComing = () => cache.size > ready.size || inTurn.size > 0;
+
+// The page that the reader turned to last, or waits to turn to, and longer than such a turn takes to be drawn once the
+// page is here. It may not be drawn at all: the reader may have gone elsewhere meanwhile.
+let awaited = 0;
+const TURN_MS = 500;
 
 // The groups that a view mounts: the page read, and one on each side. Those after them are only warmed.
 const MOUNTED = 3;
@@ -242,6 +253,9 @@ export function loadInTurn(
       together = (await pages).some(
         (page) => page.status === "fulfilled" && !preparedLines(page.value),
       );
+      // A reader who waited for this page is about to leave. What comes next is not the page behind them, which the one
+      // after would have to share the connection with.
+      if (i && group.includes(awaited)) await within(gone, TURN_MS).catch(() => {});
     }
     await Promise.all(asked);
   };

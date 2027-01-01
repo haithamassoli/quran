@@ -72,6 +72,36 @@ it("asks for nothing more once the reader has left", async () => {
   expect(pages.pagesComing()).toBe(false);
 });
 
+it("has a reader who waits for a page turn to it before the next group is asked for", async () => {
+  const left = new AbortController();
+  void pages.loadInTurn([[10], [11], [9]], () => {}, left.signal);
+  await finish(10);
+  void pages.loadAwaited(11);
+  await finish(11);
+  // Drawn some time after the page is here.
+  left.abort();
+  await idle();
+  expect(asked).toEqual(["10 auto", "11 auto"]);
+});
+
+it("goes on to the next group when the turn that waited is not drawn after all", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout"] });
+  try {
+    void pages.loadInTurn([[10], [11], [9]], () => {}, new AbortController().signal);
+    void pages.loadAwaited(11);
+    for (const page of [10, 11]) {
+      await vi.advanceTimersByTimeAsync(0);
+      settle.get(page)?.come();
+    }
+    await vi.advanceTimersByTimeAsync(400);
+    expect(asked).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(asked[2]).toBe("9 auto");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("counts the pages that wait for their turn as coming, for what is loaded after the pages", async () => {
   void pages.loadInTurn([[10], [11]], () => {}, new AbortController().signal);
   let settled = false;
