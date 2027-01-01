@@ -12,7 +12,7 @@
  * `--on-primary-container` are its tonal colours of a chosen mode, the mode button and a selected menu item. The
  * tertiary ones ask for a second look without being an error, as the head of a recitation's review with notes.
  * `--gilt` is the ornament colour (surah medallions, title frame). It is
- * decorative only and never carries text.
+ * decorative only and never carries text. `--logo-gold` is the gold in the logo, the same in every «السمة».
  */
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
@@ -45,6 +45,7 @@
   --input: #baa48a;
   --ring: #007330;
   --gilt: #ad865a;
+  --logo-gold: #ad865a;
   --radius: 0.5rem;
 }
 
@@ -75,6 +76,7 @@
   --input: #606162;
   --ring: #00b8b8;
   --gilt: #9399a4;
+  --logo-gold: #e2c27a;
 }
 
 @theme inline {
@@ -96,6 +98,7 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-gilt: var(--gilt);
+  --color-logo-gold: var(--logo-gold);
 
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
