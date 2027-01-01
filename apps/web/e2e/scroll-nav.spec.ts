@@ -352,3 +352,36 @@ test("voice follow requests the mic only on start, retries and ends when hidden"
   await expect(end).toHaveCount(0);
   await expect(entry).toBeVisible();
 });
+
+// The download before the first take lasts for minutes on a slow connection, and nobody touches the phone meanwhile.
+for (const [what, address, open, begin, end] of [
+  ["voice follow", "/#page-1", "تتبّع قراءتي", "بدء التتبّع", "إنهاء تتبّع قراءتي"],
+  ["a recitation", "/page/1?mode=practice", "سمّع", "بدء التسميع", "إلغاء"],
+] as const) {
+  test(`${what} keeps the screen on from the tap on, until it ends`, async ({ page }) => {
+    // A page without words has nothing to recite.
+    await mushaf(page);
+    await page.addInitScript(() => {
+      const held = { asked: 0, now: 0 };
+      Object.assign(window, { held });
+      const request = async () => {
+        held.asked++;
+        held.now++;
+        return { release: async () => void held.now-- };
+      };
+      Object.defineProperty(navigator, "wakeLock", { value: { request }, configurable: true });
+      // Neither ready nor refused, as while the files arrive.
+      navigator.mediaDevices.getUserMedia = () => new Promise(() => {});
+    });
+    await page.goto(address);
+    const held = () =>
+      page.evaluate(() => (window as unknown as { held: { asked: number; now: number } }).held);
+    await button(page, open).click();
+    await expect(button(page, begin)).toBeEnabled();
+    expect(await held()).toEqual({ asked: 0, now: 0 });
+    await button(page, begin).click();
+    await expect.poll(held).toEqual({ asked: 1, now: 1 });
+    await button(page, end).click();
+    await expect.poll(held).toEqual({ asked: 1, now: 0 });
+  });
+}

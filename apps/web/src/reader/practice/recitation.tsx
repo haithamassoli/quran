@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { checkClasses, recitationMadd, recitationSlip } from "@/lib/quran";
+import { useAwake } from "../awake";
 import { type Graded, recordTake, TakeGrades } from "../hifz/grades";
 import type { Recitation as Recorded } from "../hifz/model";
 import { takePairs } from "../hifz/pairs";
@@ -167,13 +168,7 @@ export function Recitation({
     return () => document.removeEventListener("visibilitychange", interrupt);
   }, [phase, error, onClose]);
 
-  // A reader recites without touching the page, and a page the screen hides has its microphone taken away. Where the
-  // browser has no such lock the screen dims as always.
-  useEffect(() => {
-    if (phase !== "listening" || error) return;
-    const lock = navigator.wakeLock?.request("screen").catch(() => undefined);
-    return () => void lock?.then((held) => held?.release());
-  }, [phase, error]);
+  useAwake((phase === "preparing" || phase === "listening") && !error);
 
   // A note takes the place of the ayah in the bar for a few seconds; its line stays under the word.
   useEffect(() => {
