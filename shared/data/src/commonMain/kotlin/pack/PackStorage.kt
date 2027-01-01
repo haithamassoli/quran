@@ -27,27 +27,30 @@ internal interface DatabaseStore {
 /** A [DatabaseStore] that the databases have to be copied into from the [BundledPack]. */
 internal interface WritableDatabaseStore : DatabaseStore {
     /**
-     * Forgets the installed manifest, so that an install interrupted from here on (crash, full disk) is
-     * detected and redone on the next start instead of opening a half-copied database, then deletes the
-     * installed copies of the [stale] databases about to be replaced.
+     * Deletes the installed copies of the [stale] databases about to be replaced, and leaves [kept] as the installed
+     * manifest: the databases that stay, or `null` when none does. An install interrupted from here on (crash, full
+     * disk) is then redone on the next start for what is not in the manifest, instead of opening a half-copied database.
      *
-     * Without the manifest an old copy is never opened again, so keeping it during the copy would only make an
-     * update need room for the old and the new database at once (about 300 MB instead of 150 MB for the study
-     * database).
+     * An old copy is never opened again, so keeping it during the copy would only make an update need room for the old
+     * and the new database at once.
      */
-    suspend fun beginInstall(stale: List<PackDatabase>)
+    suspend fun beginInstall(
+        stale: List<PackDatabase>,
+        kept: String?,
+    )
 
     /**
-     * Copies bundled [file] into the store: streamed to a temporary file, flushed to disk, then renamed into
-     * place so a reader never sees a partial file. [onProgress] receives the bytes copied so far.
+     * Copies bundled [file], of [bytes] bytes, into the store: streamed to a temporary file, flushed to disk, then
+     * renamed into place so a reader never sees a partial file. [onProgress] receives the bytes copied so far.
      *
      * @return the number of bytes copied.
      */
     suspend fun install(
         file: PackDatabase,
+        bytes: Long,
         onProgress: (bytesCopied: Long) -> Unit,
     ): Long
 
-    /** Atomically stores [manifest] as the installed manifest; the install is complete from here on. */
+    /** Atomically stores [manifest] as the installed manifest: the databases it lists are complete from here on. */
     suspend fun commit(manifest: String)
 }

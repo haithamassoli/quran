@@ -32,10 +32,10 @@ class FileDatabaseStoreTest {
     @Test
     fun installStreamsTheBundledFileWithProgress() =
         runTest {
-            store.beginInstall(stale = listOf(PackDatabase.CORE))
+            store.beginInstall(stale = listOf(PackDatabase.CORE), kept = null)
             val progress = mutableListOf<Long>()
 
-            val copied = store.install(PackDatabase.CORE) { progress += it }
+            val copied = store.install(PackDatabase.CORE, core.size.toLong()) { progress += it }
 
             assertEquals(core.size.toLong(), copied)
             assertContentEquals(core, File(store.path(PackDatabase.CORE)).readBytes())
@@ -49,24 +49,24 @@ class FileDatabaseStoreTest {
     @Test
     fun commitStoresTheManifestAndBeginInstallForgetsIt() =
         runTest {
-            store.beginInstall(stale = listOf(PackDatabase.CORE))
+            store.beginInstall(stale = listOf(PackDatabase.CORE), kept = null)
             assertNull(store.installedManifest())
 
             store.commit("""{"schema_version":1}""")
             assertEquals("""{"schema_version":1}""", store.installedManifest())
 
-            store.beginInstall(stale = listOf(PackDatabase.CORE))
+            store.beginInstall(stale = listOf(PackDatabase.CORE), kept = null)
             assertNull(store.installedManifest())
         }
 
     @Test
     fun aFailedCopyKeepsThePreviousFileAndLeavesNoTemporaryFile() =
         runTest {
-            store.beginInstall(stale = listOf(PackDatabase.CORE))
-            store.install(PackDatabase.CORE) {}
+            store.beginInstall(stale = listOf(PackDatabase.CORE), kept = null)
+            store.install(PackDatabase.CORE, core.size.toLong()) {}
             bundled = { failingAfter(bytes = 300_000) }
 
-            assertFailsWith<IOException> { store.install(PackDatabase.CORE) {} }
+            assertFailsWith<IOException> { store.install(PackDatabase.CORE, core.size.toLong()) {} }
 
             assertContentEquals(core, File(store.path(PackDatabase.CORE)).readBytes())
             assertEquals(listOf(PackDatabase.CORE.fileName), directory.list()?.toList())
@@ -81,12 +81,42 @@ class FileDatabaseStoreTest {
             File(directory, PackDatabase.STUDY.fileName).writeBytes(ByteArray(10))
             store.commit("""{"schema_version":1}""")
 
-            store.beginInstall(stale = listOf(PackDatabase.CORE))
+            store.beginInstall(stale = listOf(PackDatabase.CORE), kept = null)
 
             assertNull(store.installedManifest())
             assertNull(store.installedSize(PackDatabase.CORE))
             assertEquals(10L, store.installedSize(PackDatabase.STUDY))
             assertEquals(listOf(PackDatabase.STUDY.fileName), directory.list()?.toList())
+        }
+
+    /** What stays is on record all along, so a process that ends in the copy does not copy it again. */
+    @Test
+    fun beginInstallLeavesTheManifestOfWhatStays() =
+        runTest {
+            store.beginInstall(stale = PackDatabase.entries, kept = null)
+            store.commit("""{"schema_version":1}""")
+
+            store.beginInstall(stale = listOf(PackDatabase.STUDY), kept = """{"schema_version":2}""")
+
+            assertEquals("""{"schema_version":2}""", store.installedManifest())
+        }
+
+    /** The reader may be in the app: a copy that cannot fit must not take the last room from their bookmarks. */
+    @Test
+    fun aCopyThatDoesNotFitWritesNothing() =
+        runTest {
+            var free = core.size - 1L
+            var opened = 0
+            bundled = { ByteArrayInputStream(core).also { opened++ } }
+            val full = FileDatabaseStore(directory, freeBytes = { free }) { bundled(it) }
+            full.beginInstall(stale = listOf(PackDatabase.CORE), kept = null)
+
+            assertFailsWith<PackException> { full.install(PackDatabase.CORE, core.size.toLong()) {} }
+            assertEquals(0, opened)
+
+            // A disk that does not tell is tried.
+            free = 0
+            assertEquals(core.size.toLong(), full.install(PackDatabase.CORE, core.size.toLong()) {})
         }
 
     /** A stream that delivers [bytes] bytes and then fails, like a read error in the middle of a copy. */

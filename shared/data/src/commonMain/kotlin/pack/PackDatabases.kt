@@ -4,7 +4,7 @@ import com.haithamassoli.aywabayan.data.sqlite.ReadOnlyDatabase
 
 /**
  * The read-only connections to the pack databases, shared by the repositories. Each one is opened on its first
- * query, after [pack] has reported [DataPackState.Ready], so a query made during the install waits for it.
+ * query, after [pack] has put that database in place, so a query made during its copy waits for it.
  */
 internal class PackDatabases(
     pack: InstallingDataPack,

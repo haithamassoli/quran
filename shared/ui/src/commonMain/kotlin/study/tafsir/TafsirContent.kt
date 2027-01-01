@@ -114,7 +114,7 @@ internal fun TafsirContent(
     ) { padding ->
         when (state) {
             TafsirUiState.Loading -> {
-                Loading(padding)
+                TafsirsLoading(padding)
             }
 
             TafsirUiState.Unavailable -> {

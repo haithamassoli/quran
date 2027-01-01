@@ -45,8 +45,9 @@ import kotlin.time.Duration.Companion.milliseconds
 /**
  * Shows [content] once the data pack is [DataPackState.Ready], and a full-screen status on the mushaf
  * background until then: progress while it is checked or copied, an explanation when this build has no pack,
- * and the error with a retry button when installing failed. Every screen reads the pack databases, so none
- * of them can be shown earlier.
+ * and the error with a retry button when installing failed. Every screen reads the database of the pages, so none
+ * of them can be shown earlier. What only the studies and the tafsirs read may come later
+ * ([com.haithamassoli.aywabayan.ui.study.StudyLoading]).
  */
 @Composable
 internal fun PackGate(

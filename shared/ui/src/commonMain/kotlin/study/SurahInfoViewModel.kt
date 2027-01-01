@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
+import com.haithamassoli.aywabayan.data.pack.DataPack
+import com.haithamassoli.aywabayan.data.pack.DataPackState
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import kotlinx.coroutines.async
@@ -29,6 +31,7 @@ internal class SurahInfoViewModel(
     surah: Int,
     studyRepository: StudyRepository,
     mushafRepository: MushafRepository,
+    pack: DataPack,
     logger: Logger,
 ) : ViewModel() {
     private val shown = MutableStateFlow<SurahInfoUiState?>(null)
@@ -39,12 +42,14 @@ internal class SurahInfoViewModel(
         viewModelScope.launch {
             val study = async { log.loadOrNull("study of surah $surah") { studyRepository.surah(surah) } }
             val entry = log.loadOrNull("surah $surah") { mushafRepository.surahs().firstOrNull { it.number == surah } }
+            val known = SurahInfoUiState(entry?.titleCodePoint, entry?.startPage, revelationOrder = null, goal = null)
+            // While that database is copied, or when it could not be, the card opens without it and is completed later.
+            if (pack.study.value != DataPackState.Ready) shown.value = known
+            val read = study.await()
             shown.value =
-                SurahInfoUiState(
-                    titleCodePoint = entry?.titleCodePoint,
-                    startPage = entry?.startPage,
-                    revelationOrder = study.await()?.statistics?.revelationOrder,
-                    goal = study.await()?.goals?.takeIf { it.isNotBlank() },
+                known.copy(
+                    revelationOrder = read?.statistics?.revelationOrder,
+                    goal = read?.goals?.takeIf { it.isNotBlank() },
                 )
         }
     }

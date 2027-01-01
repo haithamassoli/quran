@@ -642,6 +642,7 @@ val studyModule: Module =
                 surah = surah,
                 studyRepository = get(),
                 mushafRepository = get(),
+                pack = get(),
                 logger = get(),
             )
         }

@@ -16,7 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -50,6 +49,7 @@ import com.haithamassoli.aywabayan.ui.resources.study_tab_benefits
 import com.haithamassoli.aywabayan.ui.resources.study_unavailable
 import com.haithamassoli.aywabayan.ui.study.SheetHeader
 import com.haithamassoli.aywabayan.ui.study.SheetHeaderTitle
+import com.haithamassoli.aywabayan.ui.study.StudyLoading
 import com.haithamassoli.aywabayan.ui.study.StudyPanelSheet
 import com.haithamassoli.aywabayan.ui.study.StudyTabRow
 import com.haithamassoli.aywabayan.ui.study.StudyTextBlock
@@ -206,9 +206,7 @@ internal fun <T> SegmentBody(
 ) {
     when (loadable) {
         Loadable.Loading -> {
-            Box(Modifier.fillMaxWidth().padding(top = 48.dp), contentAlignment = Alignment.TopCenter) {
-                LoadingIndicator(color = AyWaBayanThemeTokens.colors.tint)
-            }
+            StudyLoading(Modifier.fillMaxWidth().padding(top = 48.dp))
         }
 
         Loadable.Unavailable -> {

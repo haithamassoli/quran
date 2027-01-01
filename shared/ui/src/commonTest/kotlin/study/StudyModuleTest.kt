@@ -5,6 +5,7 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkRepository
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
+import com.haithamassoli.aywabayan.data.pack.DataPack
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.data.study.DownloadedTafsirRepository
 import com.haithamassoli.aywabayan.data.study.StudyRepository
@@ -17,6 +18,7 @@ import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirPickerViewModel
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirReadingViewModel
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirViewModel
 import com.haithamassoli.aywabayan.ui.testing.FakeBookmarkRepository
+import com.haithamassoli.aywabayan.ui.testing.FakeDataPack
 import com.haithamassoli.aywabayan.ui.testing.FakeDownloadedTafsirRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeMushafRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeSettingsRepository
@@ -42,6 +44,7 @@ internal class StudyModuleTest : MainDispatcherTest() {
                     single<BookmarkRepository> { FakeBookmarkRepository() }
                     single<MushafRepository> { FakeMushafRepository() }
                     single<SettingsRepository> { FakeSettingsRepository() }
+                    single<DataPack> { FakeDataPack() }
                 },
                 studyModule,
             )
