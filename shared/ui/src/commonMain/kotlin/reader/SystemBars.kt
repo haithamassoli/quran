@@ -13,10 +13,34 @@ import androidx.compose.ui.unit.dp
 /**
  * Shows or hides the status and navigation bars together with the reader's own bars, so the page is read
  * full screen (Ayah's `systemUiHelper`). Hidden bars come back transiently with a swipe from the edge.
- * The bars are shown again when the reader leaves the composition.
+ * The bars are shown again when the reader leaves the composition, unless another screen still says otherwise
+ * ([SystemBarsWishes]).
  */
 @Composable
 internal expect fun SystemBarsVisibilityEffect(visible: Boolean)
+
+/**
+ * What the screens in the composition want of the system's bars. While one screen gives way to the next both are there,
+ * and the one that leaves goes last: it must not bring back the bars that the new one has just hidden.
+ */
+internal class SystemBarsWishes {
+    private val wishes = LinkedHashMap<Any, Boolean>()
+
+    /** [screen] wants the bars [visible]; the last to say so is followed. */
+    fun say(
+        screen: Any,
+        visible: Boolean,
+    ) {
+        wishes.remove(screen)
+        wishes[screen] = visible
+    }
+
+    /** [screen] is gone. Returns whether the bars are to be seen now. */
+    fun leave(screen: Any): Boolean {
+        wishes.remove(screen)
+        return wishes.values.lastOrNull() ?: true
+    }
+}
 
 /**
  * The status bar inset, kept while [SystemBarsVisibilityEffect] hides the bar, so the reader's top bar keeps

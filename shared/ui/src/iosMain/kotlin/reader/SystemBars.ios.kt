@@ -12,6 +12,7 @@ import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -53,6 +54,8 @@ internal class SystemBarsHost(
     private var shownStatusBars by mutableStateOf(WindowInsets(0, 0, 0, 0))
     private var shownNavigationBars by mutableStateOf(WindowInsets(0, 0, 0, 0))
     private var windowSize: IntSize? = null
+
+    val wishes = SystemBarsWishes()
 
     /** The status bar insets to keep at least, while the bars are hidden or coming back. */
     val heldStatusBars: WindowInsets? get() = if (holding) shownStatusBars else null
@@ -170,10 +173,14 @@ internal val LocalSystemBarsHost: ProvidableCompositionLocal<SystemBarsHost?> = 
 @Composable
 internal actual fun SystemBarsVisibilityEffect(visible: Boolean) {
     val host = LocalSystemBarsHost.current ?: return
+    val screen = remember { Any() }
     DisposableEffect(host) {
-        onDispose { host.setVisible(true) }
+        onDispose { host.setVisible(host.wishes.leave(screen)) }
     }
-    LaunchedEffect(host, visible) { host.setVisible(visible) }
+    LaunchedEffect(host, visible) {
+        host.wishes.say(screen, visible)
+        host.setVisible(visible)
+    }
 }
 
 internal actual val WindowInsets.Companion.stableStatusBars: WindowInsets
