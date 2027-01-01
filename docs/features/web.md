@@ -43,6 +43,8 @@ There are two layers, and only a production build has either. The same service w
   [offline.tsx](../../apps/web/src/reader/offline.tsx) and raise the version of the shell there. Without that, older
   downloads go on without it and nobody is told. The worker hands out only the paths it names (`sw.js`); anything else
   is taken from the cache by the code that needs it (`data.ts`).
+- Safari's own cache does not answer a request that the worker sees and lets pass. An address whose answer a reader needs
+  again on the next visit has to be named in `browserKeeps` of `sw.js`, or Safari loads it every time.
 - The cache keeps its name, so that an older download still opens. Only a change of the pages' own format needs
   another name, in `sw.js`, `data.ts` and `boot.tsx` together.
 
