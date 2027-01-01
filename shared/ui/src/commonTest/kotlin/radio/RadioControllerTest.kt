@@ -212,6 +212,50 @@ class RadioControllerTest {
             assertEquals(SleepTimer.OFF, radio.now.timer)
         }
 
+    /** A call has paused it when the time is up: the player must forget to go on after the call. */
+    @Test
+    fun theTimerAlsoEndsWhatTheSystemPaused() =
+        runTest {
+            val radio = controller()
+            radio.play(RadioPrograms.of(RadioSection.TABARI).first())
+            player.events.heard()
+            radio.setTimer(SleepTimer.MINUTES_15)
+            radio.pause()
+            player.last = ""
+            advanceTimeBy(15.1.minutes)
+            assertEquals("hold", player.last)
+
+            radio.play(RadioPrograms.first)
+            player.events.heard()
+            radio.setTimer(SleepTimer.MINUTES_15)
+            radio.pause()
+            player.last = ""
+            advanceTimeBy(15.1.minutes)
+            assertEquals("release", player.last)
+        }
+
+    /** A connection that brings too little to play never says that it failed. */
+    @Test
+    fun whatNeverSoundsIsGivenUp() =
+        runTest {
+            val radio = controller()
+            radio.play()
+            advanceTimeBy(20.seconds)
+            player.events.waiting()
+            assertTrue(radio.now.loading)
+            advanceTimeBy(10.1.seconds)
+            assertEquals(RadioFailure.CONNECTION, radio.now.failure)
+
+            radio.play()
+            player.events.heard()
+            advanceTimeBy(5.minutes)
+            assertTrue(radio.now.heard)
+            player.events.waiting()
+            radio.pause()
+            advanceTimeBy(1.minutes)
+            assertNull(radio.now.failure)
+        }
+
     /** Only what was really heard is offered next time, and never a picture, which needs the player. */
     @Test
     fun theLastOneHeardIsOfferedNextTime() =

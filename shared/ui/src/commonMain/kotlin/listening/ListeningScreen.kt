@@ -123,7 +123,7 @@ internal fun ListeningScreen(
     val veil = rememberVeil(rest)
     val verses = rememberVerses(state.key.surah)
     val shape = LocalWindowShape.current
-    val origin = contentOrigin()
+    val origin = contentOrigin(ContentPadding)
     Box(Modifier.fillMaxSize().wakes(rest)) {
         ListeningBackdrop(
             state.background,
@@ -195,15 +195,15 @@ private fun InSight(controller: ListeningController) {
 }
 
 /**
- * Where the screen's content starts in the window, inside [sceneInsets] and its own padding: the screen fills the
- * window, whose coordinates the fold is given in.
+ * Where the screen's content starts in the window, inside [sceneInsets] and its own [padding] at the top: the screen
+ * fills the window, whose coordinates the fold is given in.
  */
 @Composable
-private fun contentOrigin(): DpOffset {
+internal fun contentOrigin(padding: Dp): DpOffset {
     val insets = sceneInsets()
     val direction = LocalLayoutDirection.current
     return with(LocalDensity.current) {
-        DpOffset(insets.getLeft(this, direction).toDp(), insets.getTop(this).toDp() + ContentPadding)
+        DpOffset(insets.getLeft(this, direction).toDp(), insets.getTop(this).toDp() + padding)
     }
 }
 

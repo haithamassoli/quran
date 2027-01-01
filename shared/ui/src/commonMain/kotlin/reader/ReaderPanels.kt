@@ -22,6 +22,7 @@ import com.haithamassoli.aywabayan.ui.hifz.rememberHifzSession
 import com.haithamassoli.aywabayan.ui.listening.PlaybackTurn
 import com.haithamassoli.aywabayan.ui.wird.WirdDoor
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
@@ -225,6 +226,7 @@ internal class SessionControls(
 /**
  * A headset, the lock screen or the notification can resume the paused recitation behind the reader's back. The
  * scroll would hide its controls and run under it, and the microphone would hear the reciter and turn the pages too.
+ * «الإذاعة» comes back the same way. It leaves the page alone, and so the scroll.
  */
 @Composable
 internal fun rememberReaderSessions(
@@ -235,6 +237,8 @@ internal fun rememberReaderSessions(
     val turn = koinInject<PlaybackTurn>()
     val sessions = remember(scroll, listening, voice) { ReaderSessions(scroll, listening, voice, turn) }
     LaunchedEffect(sessions) { snapshotFlow { listening.playing }.collect { if (it) sessions.yieldToRecitation() } }
+    // The first is how often one began before.
+    LaunchedEffect(turn, voice) { turn.taken.drop(1).collect { voice.end() } }
     return sessions
 }
 

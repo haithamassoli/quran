@@ -110,7 +110,12 @@ internal fun RadioListScreen(
             head = {
                 Column {
                     RadioHeader(listing.title(), doors.back)
-                    if (searching || all.size >= MANY) SearchField(field, focused = searching)
+                    // Not taken from under what was typed when a star fewer makes the list short.
+                    if (searching || all.size >= MANY ||
+                        field.text.isNotEmpty()
+                    ) {
+                        SearchField(field, focused = searching)
+                    }
                 }
             },
             foot = mini.takeIf { state.begun },
@@ -264,7 +269,11 @@ private fun Star(
     ) {
         Icon(
             painterResource(if (starred) Res.drawable.ic_star else Res.drawable.ic_star_outline),
-            stringResource(if (starred) Res.string.listening_unstar else Res.string.listening_star, program.name),
+            // The parts of one surah and the recitations of one reciter share their name.
+            stringResource(
+                if (starred) Res.string.listening_unstar else Res.string.listening_star,
+                "${program.name}، ${program.detail}",
+            ),
             tint = if (starred) MaterialTheme.colorScheme.tertiary else LocalContentColor.current,
         )
     }

@@ -2,6 +2,8 @@ package com.haithamassoli.aywabayan.ui.radio
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -38,6 +41,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,6 +57,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -72,9 +79,12 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.listening.ChoiceGrid
 import com.haithamassoli.aywabayan.ui.listening.Equalizer
 import com.haithamassoli.aywabayan.ui.listening.GroupWidth
+import com.haithamassoli.aywabayan.ui.listening.ListeningArrangement
 import com.haithamassoli.aywabayan.ui.listening.NamedChoice
 import com.haithamassoli.aywabayan.ui.listening.SleepTimer
+import com.haithamassoli.aywabayan.ui.listening.contentOrigin
 import com.haithamassoli.aywabayan.ui.listening.label
+import com.haithamassoli.aywabayan.ui.listening.listeningArrangement
 import com.haithamassoli.aywabayan.ui.listening.minutesLeft
 import com.haithamassoli.aywabayan.ui.listening.rememberRemainingMinutes
 import com.haithamassoli.aywabayan.ui.listening.sceneButtonColors
@@ -124,55 +134,90 @@ internal fun RadioPlayerScreen(back: () -> Unit) {
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { controller.leavePicture() }
     DisposableEffect(controller) { onDispose { controller.leavePicture() } }
     val shape = LocalWindowShape.current
-    val palette = state.program.section.palette
-    RadioScene(palette) {
-        Column(Modifier.fillMaxSize().windowInsetsPadding(sceneFloor()).padding(horizontal = 12.dp)) {
-            val header = @Composable { RadioHeader(stringResource(state.program.section.label), back) }
-            // On its side a phone has no height to spare for a header over what plays.
-            if (!shape.sideways) header()
-            val stage = @Composable { modifier: Modifier -> RadioStage(state, controller, modifier) }
-            val controls = @Composable { modifier: Modifier ->
-                RadioControls(state, controller, { timing = true }, modifier)
+    val origin = contentOrigin(0.dp)
+    RadioScene(state.program.section.palette) {
+        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(sceneFloor())) {
+            val pieces =
+                RadioPieces(
+                    header = {
+                        RadioHeader(
+                            stringResource(state.program.section.label),
+                            back,
+                            Modifier.padding(horizontal = 12.dp),
+                        )
+                    },
+                    stage = { RadioStage(state, controller, it) },
+                    controls = { RadioControls(state, controller, { timing = true }, it) },
+                )
+            val arrangement = listeningArrangement(shape, DpRect(origin, DpSize(maxWidth, maxHeight)))
+            Arranged(pieces, arrangement, maxWidth, maxHeight)
+        }
+        if (timing) TimerSheet(state, controller) { timing = false }
+    }
+}
+
+private class RadioPieces(
+    val header: @Composable () -> Unit,
+    val stage: @Composable (Modifier) -> Unit,
+    val controls: @Composable (Modifier) -> Unit,
+)
+
+/** Where the listening mode has its ayah, its header and its controls ([ListeningArrangement]). */
+@Composable
+private fun BoxScope.Arranged(
+    pieces: RadioPieces,
+    arrangement: ListeningArrangement,
+    width: Dp,
+    height: Dp,
+) {
+    val scroll = rememberScrollState()
+    when (arrangement) {
+        is ListeningArrangement.Sideways -> {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).fillMaxHeight()) {
+                    pieces.header()
+                    pieces.stage(Modifier.weight(1f).fillMaxWidth())
+                }
+                pieces.controls(Modifier.weight(1f).verticalScroll(scroll))
             }
-            val fold = shape.halves
-            when {
-                shape.sideways -> {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f).fillMaxHeight()) {
-                            header()
-                            stage(Modifier.weight(1f).fillMaxWidth())
-                        }
-                        controls(Modifier.weight(1f).verticalScroll(rememberScrollState()))
-                    }
-                }
+        }
 
-                shape.panes != null -> {
-                    val hinge = shape.panes.rightStart - shape.panes.leftEnd
-                    Row(
-                        Modifier.weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(hinge),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        // On the right, where the recitation has its own too.
-                        controls(Modifier.weight(1f).verticalScroll(rememberScrollState()))
-                        stage(Modifier.weight(1f).fillMaxHeight())
-                    }
-                }
-
-                fold != null -> {
-                    stage(Modifier.weight(1f).fillMaxWidth())
-                    controls(
-                        Modifier.height(shape.size.height - fold.bottomStart).verticalScroll(rememberScrollState()),
-                    )
-                }
-
-                else -> {
-                    stage(Modifier.weight(1f).fillMaxWidth())
-                    controls(Modifier)
+        is ListeningArrangement.Panes -> {
+            pieces.stage(
+                Modifier.align(AbsoluteAlignment.CenterLeft).width(arrangement.stageEnd).fillMaxHeight(),
+            )
+            Column(
+                Modifier.align(AbsoluteAlignment.TopRight).width(width - arrangement.controlsStart).fillMaxHeight(),
+            ) {
+                pieces.header()
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    pieces.controls(Modifier.verticalScroll(scroll))
                 }
             }
         }
-        if (timing) TimerSheet(state, controller) { timing = false }
+
+        is ListeningArrangement.Stacked -> {
+            Column(Modifier.align(Alignment.TopCenter).height(arrangement.stageEnd.coerceAtLeast(0.dp))) {
+                pieces.header()
+                pieces.stage(Modifier.weight(1f).fillMaxWidth())
+            }
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .height((height - arrangement.controlsStart).coerceAtLeast(0.dp)),
+                contentAlignment = Alignment.Center,
+            ) { pieces.controls(Modifier.verticalScroll(scroll)) }
+        }
+
+        is ListeningArrangement.Single -> {
+            Column {
+                pieces.header()
+                pieces.stage(Modifier.weight(1f).fillMaxWidth())
+                // In half of a split screen, or with large text, they scroll rather than push the picture out.
+                val room = (height - StageRoom).coerceAtLeast(height * LEAST_CONTROLS)
+                pieces.controls(Modifier.heightIn(max = room).verticalScroll(scroll))
+            }
+        }
     }
 }
 
@@ -481,3 +526,7 @@ private const val HOUR = 3600
 private val CoverSize = 360.dp
 private val PlayHeight = 88.dp
 private val StepHeight = 72.dp
+
+/** The header and the least of a picture, over the controls. */
+private val StageRoom = 200.dp
+private const val LEAST_CONTROLS = 0.45f

@@ -47,7 +47,13 @@ internal class StoredRadioLibrary(
 ) : RadioLibrary {
     private val http by http
 
-    override val saved: Flow<RadioPreferences> = settings.readPreferences().map(::radioOf).distinctUntilChanged()
+    // Told apart before they are read: the place of a recitation is saved there with every ayah.
+    override val saved: Flow<RadioPreferences> =
+        settings
+            .readPreferences()
+            .map { it[RADIO_PREFERENCES] }
+            .distinctUntilChanged()
+            .map(::radioOf)
 
     override suspend fun update(change: (RadioPreferences) -> RadioPreferences) {
         settings.edit { it.setRadio(change(radioOf(it))) }
@@ -79,9 +85,11 @@ private val Lenient = Json { ignoreUnknownKeys = true }
 internal val RADIO_PREFERENCES = stringPreferencesKey("radio")
 
 /** Choices that cannot be read are as none: the last station, and stars only this device has. */
-internal fun radioOf(preferences: Preferences): RadioPreferences =
+internal fun radioOf(preferences: Preferences): RadioPreferences = radioOf(preferences[RADIO_PREFERENCES])
+
+private fun radioOf(saved: String?): RadioPreferences =
     try {
-        preferences[RADIO_PREFERENCES]?.let { Lenient.decodeFromString<RadioPreferences>(it) }
+        saved?.let { Lenient.decodeFromString<RadioPreferences>(it) }
     } catch (_: SerializationException) {
         null
     } ?: RadioPreferences()

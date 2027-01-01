@@ -95,6 +95,9 @@ internal class RadioController(
     private var tries = 0
     private var heardSince: TimeMark? = null
     private var retry: Job? = null
+
+    /** Runs while it is asked to play and nothing is heard. */
+    private var patience: Job? = null
     private var deadline: TimeMark? = null
     private var timing: Job? = null
 
@@ -139,6 +142,7 @@ internal class RadioController(
             player.hold()
         } else {
             forgetOpen()
+            patience?.cancel()
             player.release()
         }
         current = current.copy(playing = false, loading = false, held = held)
@@ -146,6 +150,7 @@ internal class RadioController(
 
     override fun giveWay() {
         forgetOpen()
+        patience?.cancel()
         player.stop()
         current = current.copy(playing = false, loading = false, held = false)
     }
@@ -210,8 +215,17 @@ internal class RadioController(
                 delay(length)
                 deadline = null
                 current = current.copy(timer = SleepTimer.OFF)
-                pause()
+                silence()
             }
+    }
+
+    /** Also what the system has paused for a call: it would play again once that is over. */
+    private fun silence() {
+        when {
+            current.playing -> pause()
+            current.held -> player.hold()
+            current.begun -> player.release()
+        }
     }
 
     fun remainingMinutes(): Int? =
@@ -239,7 +253,22 @@ internal class RadioController(
                 now = null,
                 ratio = null,
             )
+        patience?.cancel()
+        expectSound()
         open()
+    }
+
+    /**
+     * Gives it up once nothing was heard for [PATIENCE]. Not left to the next failure: a connection that brings a little
+     * now and then never fails, and never sounds.
+     */
+    private fun expectSound() {
+        if (patience?.isActive == true) return
+        patience =
+            scope.launch {
+                delay(PATIENCE)
+                fail(RadioFailure.CONNECTION)
+            }
     }
 
     private fun open() {
@@ -271,6 +300,7 @@ internal class RadioController(
         if (since.elapsedNow() > PATIENCE) return fail(RadioFailure.CONNECTION)
         forgetOpen()
         current = current.copy(loading = true)
+        expectSound()
         val wait = (1 shl tries++).coerceAtMost(LONGEST_WAIT).seconds
         retry =
             scope.launch {
@@ -286,6 +316,7 @@ internal class RadioController(
 
         override fun heard() {
             if (!valid) return
+            patience?.cancel()
             if (heardSince == null) heardSince = timeSource.markNow()
             current = current.copy(loading = false)
             val program = current.program
@@ -294,7 +325,9 @@ internal class RadioController(
         }
 
         override fun waiting() {
-            if (valid && current.playing) current = current.copy(loading = true)
+            if (!valid || !current.playing) return
+            current = current.copy(loading = true)
+            expectSound()
         }
 
         override fun ended() {
@@ -307,6 +340,7 @@ internal class RadioController(
                 begin(next)
             } else {
                 generation++
+                patience?.cancel()
                 player.release()
                 current = current.copy(playing = false, loading = false, held = false)
             }

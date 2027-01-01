@@ -213,6 +213,8 @@ private class ExoRadioPlayer(
         session?.whenForeground { ready ->
             asked = true
             if (ready) exo?.play() else events?.failed(RadioFailure.BUSY)
+            // Paused on its way to another place, it says nothing new of that.
+            if (ready && exo?.playbackState == Player.STATE_BUFFERING) events?.waiting()
         }
     }
 
@@ -285,14 +287,28 @@ private class ExoRadioPlayer(
                 reaching.acquire(REACHING_MILLIS)
                 events?.ended()
             }
+
+            // Loaded during a call, it waits for that and not for the network. Else it is heard once it plays.
+            Player.STATE_READY -> {
+                if (waitsForSpeaker) events?.heard()
+            }
+
+            // A failure comes with its error.
+            Player.STATE_IDLE -> {
+                Unit
+            }
         }
     }
 
-    /** Another sound has the speaker for a while: the controls go on reporting playback, which keeps the service. */
+    /** Another sound has the speaker for a while, and it goes on after that. What is paused is told of it too. */
+    private val waitsForSpeaker
+        get() =
+            exo?.let { it.playWhenReady && it.playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE } ==
+                true
+
+    /** The controls go on reporting playback, which keeps the service. */
     override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
-        if (playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE) {
-            publish(PlaybackState.STATE_PLAYING, speed = 0f)
-        }
+        if (waitsForSpeaker) publish(PlaybackState.STATE_PLAYING, speed = 0f)
     }
 
     /** The system stopped it: the headphones are gone, or another app took the speaker for good. */
@@ -309,6 +325,15 @@ private class ExoRadioPlayer(
             // Also how a request for the speaker is refused during a call.
             Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS -> {
                 if (asked) events?.failed(RadioFailure.BUSY) else remote.pause()
+            }
+
+            // Asked for here, or reported by [onPlaybackStateChanged].
+            Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST,
+            Player.PLAY_WHEN_READY_CHANGE_REASON_REMOTE,
+            Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM,
+            Player.PLAY_WHEN_READY_CHANGE_REASON_SUPPRESSED_TOO_LONG,
+            -> {
+                Unit
             }
         }
     }
