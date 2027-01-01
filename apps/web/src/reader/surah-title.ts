@@ -44,6 +44,13 @@ function readyTitle(catalog: Catalog, surah: number): SurahTitle {
   return ready ? { text: glyph, calligraphy: true } : plainTitle(catalog, surah);
 }
 
+/** Whether [loadTitle] would have to wait for the title font, 229 KB. */
+export function titleWaits(catalog: Catalog, surah: number): boolean {
+  return (
+    !!document.fonts && !!titleGlyph(catalog, surah) && !readyTitle(catalog, surah).calligraphy
+  );
+}
+
 /** The title of [surah], the plain name first when the title font is not loaded yet. */
 export function useSurahTitle(catalog: Catalog, surah: number): SurahTitle {
   const [loaded, setLoaded] = useState<{ surah: number; title: SurahTitle }>();
