@@ -11,6 +11,7 @@ import com.haithamassoli.aywabayan.core.listening.SurahInVoice
 import com.haithamassoli.aywabayan.core.listening.after
 import com.haithamassoli.aywabayan.core.listening.listeningSky
 import com.haithamassoli.aywabayan.core.listening.listeningStep
+import com.haithamassoli.aywabayan.core.practice.RecitationAudio
 import com.haithamassoli.aywabayan.core.practice.Reciter
 import com.haithamassoli.aywabayan.core.practice.Reciters
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
@@ -30,6 +31,7 @@ import kotlinx.datetime.offsetAt
 import kotlinx.datetime.toLocalDateTime
 import kotlin.math.ceil
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.DurationUnit
 import kotlin.time.TimeMark
@@ -67,6 +69,9 @@ internal class ListeningController(
      * by the time that stretch ends.
      */
     private var upcoming: List<Pair<AyahKey, RecitationClip>> = emptyList()
+
+    /** The surah after the one being heard, as last looked up by [comingUp]. */
+    private var ahead: Ahead? = null
 
     /** The stretch the player is on. */
     private var heard: RecitationClip? = null
@@ -174,6 +179,10 @@ internal class ListeningController(
     private fun restart(start: Boolean) {
         val excerpt = current.excerpt
         if (excerpt == null) switch(current.key, start) else hear(excerpt, start)
+    }
+
+    override fun startOver() {
+        if (current.playing) restart(start = true)
     }
 
     override fun giveUpLoading() {
@@ -549,6 +558,7 @@ internal class ListeningController(
         loading?.cancel()
         prefetch?.cancel()
         upcoming = emptyList()
+        ahead = null
         heard = null
         following = null
         resumable = false
@@ -752,6 +762,32 @@ internal class ListeningController(
             }
     }
 
+    /**
+     * Only a surah of a voice with a file per surah, and only when it surely follows: nothing with an excerpt or a
+     * repeat, before a timer that is over by then, or where the recitation ends. Asked before the last ayah is reached,
+     * which may be shorter than the opening of a file takes.
+     */
+    override fun comingUp(left: Duration): RecitationClip? {
+        val last = AyahKey(current.key.surah, current.key.surahInfo.ayahCount)
+        val next = if (runsOn(left)) step(last) else null
+        if (next == null || next.stop || voiceAfter(last).audio !is RecitationAudio.PerSurah) return null
+        val voice = voiceAfter(last)
+        val known = ahead?.takeIf { it.key == next.key && it.voice == voice }
+        if (known == null) {
+            val asked = Ahead(next.key, voice)
+            ahead = asked
+            scope.launch { asked.clip = attempt { library.clip(voice.id, next.key) } }
+        }
+        return ahead?.clip?.takeIf { it.source.startsWith("https://") }
+    }
+
+    /** Neither an excerpt nor a repeat, and no timer that is over in [left]. */
+    private fun runsOn(left: Duration): Boolean {
+        val timed = deadline?.let { it.elapsedNow() + left >= Duration.ZERO } == true
+        val plain = current.excerpt == null && current.repeat == null
+        return resumable && plain && !timed
+    }
+
     private fun ended(token: Int) {
         val excerpt = current.excerpt
         if (excerpt == null) ayahEnded(token) else markEnded(excerpt, token)
@@ -896,6 +932,14 @@ private data class Next(
     val repeat: ListeningRepeat? = null,
     val again: Boolean = false,
 )
+
+/** What [ListeningController.comingUp] looks up; [clip] is there once it was found. */
+private class Ahead(
+    val key: AyahKey,
+    val voice: Reciter,
+) {
+    var clip: RecitationClip? = null
+}
 
 /** @property continuous it follows the printed mushaf, see [ListeningController.playFrom]. */
 private data class Place(
