@@ -32,8 +32,11 @@ const ENOUGH = 200 + 10;
  * text that is clipped away too, without the spaces. The header and the foot are `display: none`, which does not count.
  */
 function characters(words: ReactNode) {
+  // React writes every "<" of a text as an entity: each one here begins a tag, and the text goes on after its end.
   const text = renderToStaticMarkup(words)
-    .replace(/<[^>]+>/g, "")
+    .split("<")
+    .map((part) => part.slice(part.indexOf(">") + 1))
+    .join("")
     .replace(/&[^;]+;/g, "?");
   return (t("Site.skipToContent") + t("Reader.loading") + text).replace(/\s/g, "").length;
 }
