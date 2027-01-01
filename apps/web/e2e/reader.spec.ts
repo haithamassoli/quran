@@ -670,6 +670,14 @@ test("swiping on before the pages rest draws the page passed, and the number of 
   await expect(page).not.toHaveURL(/30/);
   await pages.dispatchEvent("touchend");
   await expect(page).toHaveURL(/\/page\/30(\?|$)/);
+
+  // A tap on a page that has still not come shows and hides the bars, as one on any other.
+  await pass(20);
+  await expect.poll(twentieth.asked).toBe(1);
+  const bar = page.locator(".reader-top");
+  const hidden = await bar.evaluate((el: HTMLElement) => el.inert);
+  await page.mouse.click(195, 500);
+  await expect(bar).toHaveJSProperty("inert", !hidden);
 });
 
 async function trainingPage(page: Page) {
