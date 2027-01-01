@@ -860,19 +860,24 @@ test("memorization says that the images of a page stalled, asks for them again, 
   await page.goto("/page/1?mode=practice");
   const shown = (n: number) => page.locator(`.practice-stage [data-page="${n}"]`);
   await expect(shown(1)).toBeVisible();
-  const stall = async (asked: number) => {
+  const stall = async (n: number, asked: number) => {
     await expect.poll(() => waiting.length).toBe(asked);
+    // The page opens without them. Moved on in one go, the clock would be past the 30 s before it does, and the page
+    // would ask anew.
+    await page.clock.runFor(3000);
+    await expect(page).toHaveURL(new RegExp(`/page/${n}(\\?|$)`));
     await page.clock.runFor(31_000);
     await expect(page.getByText("تعذّر تحميل الصفحة")).toBeVisible();
+    expect(waiting).toHaveLength(asked);
   };
   await page.keyboard.press("ArrowLeft");
-  await stall(1);
+  await stall(2, 1);
   await button(page, "إعادة المحاولة").click();
   await expect.poll(() => waiting.length).toBe(2);
   await waiting[1]?.fallback();
   await expect(shown(2)).toBeVisible();
   await page.keyboard.press("ArrowLeft");
-  await stall(3);
+  await stall(3, 3);
   await waiting[2]?.fallback();
   await expect(shown(3)).toBeVisible();
 });
@@ -888,12 +893,12 @@ test("a page of memorization whose images stalled takes those that «استمع 
     waiting.push(route);
   });
   await page.setViewportSize({ width: 820, height: 1180 });
-  await page.goto("/page/1?mode=practice");
+  // An image that the page's own script asks for and that does not come holds back `load`.
+  await page.goto("/page/1?mode=practice", { waitUntil: "commit" });
+  await expect(button(page, "أدوات الحفظ")).toBeVisible();
+  await page.clock.runFor(31_000);
   const error = page.getByText("تعذّر تحميل الصفحة");
-  await expect(async () => {
-    await page.clock.runFor(31_000);
-    await expect(error).toBeVisible({ timeout: 500 });
-  }).toPass();
+  await expect(error).toBeVisible();
   waiting.length = 0;
   await openTool(page, "استمع وردّد");
   const screen = page.getByRole("dialog", { name: "استمع وردّد" });
