@@ -2,7 +2,7 @@ import { type AyahSpan, spansFromStarts, type TimingKind } from "@/lib/quran";
 
 /**
  * Reads the timings of one surah file into one span per ayah, by the rules of the native reader
- * (shared/data/src/commonMain/kotlin/listening/RecitationTiming.kt, `parseTiming`): change both together.
+ * (shared/data/src/commonMain/kotlin/listening, `parseTiming` and `timedRows`): change both together.
  *
  * Wahy's own alignment (`wahy`: `{"ayas":[[ayah,start],…],"start":…,"end":…}`) gives where each ayah starts; the
  * others also give where the last one ends: Quran.com's (`qurancom`: `{"ayas":[[ayah,start,end,…],…]}`), MP3Quran's
