@@ -7,7 +7,7 @@ paths:
   - "shared/core/src/commonMain/kotlin/practice/{Review,RepeatStep}.kt"
   - "shared/data/src/commonMain/kotlin/settings/{MemorizationPreferences,PracticeReport}.kt"
   - "apps/web/src/reader/practice/{index,gestures,exercise,marks,tools,weak,listen,repeat,passage,settings,progress}.{ts,tsx}"
-  - "apps/web/src/reader/{settings-memorization,ink}.tsx"
+  - "apps/web/src/reader/{settings-memorization,ink,lines}.{ts,tsx}"
 ---
 
 # The memorization mode

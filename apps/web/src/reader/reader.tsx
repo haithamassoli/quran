@@ -30,6 +30,7 @@ import {
 } from "./features";
 import { greeting, NEWS } from "./greeting";
 import type { Portion } from "./hifz/portion";
+import { loadTurn } from "./lines";
 import { useListenMorph } from "./listen-morph";
 import { useFollowRecitation } from "./listening/follow";
 import type { Player, RecitationState } from "./listening/player";
@@ -262,7 +263,8 @@ async function start(surah?: number): Promise<Start | null> {
   const mode = opensIn();
   // The listening screen shows the text of the page alone, and the page only once the reader leaves it.
   const listens = mode === "listening";
-  const page = await (drawsPage(mode) && !listens ? loadPage : loadText)(
+  const load = mode === "practice" ? loadTurn : drawsPage(mode) && !listens ? loadPage : loadText;
+  const page = await load(
     number && Number.isInteger(number) && number >= 1 && number <= 604 ? number : 1,
   );
   askForLetters(showsText(mode) || listens ? "Hafs" : "Markers");
@@ -988,7 +990,11 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       if (key === undefined && by === "jump" && panelBeside()) forget();
       else close();
     }
-    return (drawsPage(mode) ? loadPage : loadText)(n).then(
+    const loaded =
+      mode === "practice"
+        ? loadTurn(n, () => pending.current === target)
+        : (drawsPage(mode) ? loadPage : loadText)(n);
+    return loaded.then(
       (next) => {
         loading = false;
         if (signal?.aborted || pending.current !== target) return true;
