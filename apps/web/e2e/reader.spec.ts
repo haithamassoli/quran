@@ -877,6 +877,36 @@ test("memorization says that the images of a page stalled, asks for them again, 
   await expect(shown(3)).toBeVisible();
 });
 
+test("a page of memorization whose images stalled takes those that «استمع وردّد» then got", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await savesData(page);
+  await reader(page);
+  const waiting: Route[] = [];
+  await page.route(/\/lines\/1\/8\.png/, (route) => {
+    waiting.push(route);
+  });
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await page.goto("/page/1?mode=practice");
+  const error = page.getByText("تعذّر تحميل الصفحة");
+  await expect(async () => {
+    await page.clock.runFor(31_000);
+    await expect(error).toBeVisible({ timeout: 500 });
+  }).toPass();
+  waiting.length = 0;
+  await openTool(page, "استمع وردّد");
+  const screen = page.getByRole("dialog", { name: "استمع وردّد" });
+  await expect.poll(() => waiting.length).toBe(1);
+  // Closed before they are there.
+  await page.keyboard.press("Escape");
+  await expect(screen).toHaveCount(0);
+  await expect(error).toBeVisible();
+  await waiting[0]?.fallback();
+  await expect(page.locator('.practice-stage [data-page="1"]')).toBeVisible();
+  await expect(error).toHaveCount(0);
+});
+
 test("the lines and the numbers that tell an ayah's length can be hidden", async ({ page }) => {
   await reader(page);
   await enterPractice(page);

@@ -282,17 +282,29 @@ export function useLineImages(page: ReaderPage) {
   const settled = result?.page === page ? result : undefined;
   const failed = settled?.failed === true;
   useEffect(() => {
+    if (failed) return;
     let current = true;
-    const settle = (failed: boolean) => () => {
-      if (current) setResult({ page, failed });
-    };
-    // Those that stalled may still come by themselves.
-    if (failed) stalled.get(page)?.then(settle(false), () => {});
-    else decodeLines(page).then(settle(false), settle(true));
+    decodeLines(page).then(
+      () => current && setResult({ page, failed: false }),
+      () => current && setResult({ page, failed: true }),
+    );
     return () => {
       current = false;
     };
   }, [page, failed]);
+  // Those that stalled may still come by themselves. «استمع وردّد» over this page asks for them again, so each time this
+  // is drawn, as when that closes, it looks for the request to follow.
+  useEffect(() => {
+    if (!failed) return;
+    let current = true;
+    (decodedLines.get(page) ?? stalled.get(page))?.then(
+      () => current && setResult({ page, failed: false }),
+      () => {},
+    );
+    return () => {
+      current = false;
+    };
+  });
   return {
     ready: hasImages(page) || settled?.failed === false,
     failed,
