@@ -358,7 +358,7 @@ function SectionRows({
 function About() {
   const t = useTranslations();
   return (
-    // Focusable from script only: the search of Settings leads to it, and it holds no control.
+    // Focusable from script only: the search of Settings leads to it, and not to the link in it.
     <div className="settings-row column gap-3 py-4" data-setting="ABOUT" tabIndex={-1}>
       <div className="flex items-center gap-4">
         {/* biome-ignore lint/performance/noImgElement: a fixed 56 px SVG, which next/image would not shrink. */}
@@ -366,6 +366,10 @@ function About() {
         <span className="text-xl font-semibold">{t("Site.name")}</span>
       </div>
       <p>{t("Reader.aboutText")}</p>
+      {/* In a tab of its own, so that the reader keeps its place and whatever runs over it. */}
+      <a href="/about" target="_blank" rel="noopener" className="text-primary underline">
+        {t("GetApp.features")}
+      </a>
     </div>
   );
 }

@@ -51,15 +51,19 @@ export async function openGraph({
   };
 }
 
-/** The metadata of a page of text at [path], whose title and description are in its own messages. */
+/**
+ * The metadata of a page of text at [path], whose title and description are in its own messages. A page that people
+ * search for has a longer [searched] title for the results, which a shared link does not need.
+ */
 export async function textPageMetadata(
-  namespace: "DeleteAccount" | "GetApp" | "Privacy",
+  namespace: "About" | "DeleteAccount" | "GetApp" | "Privacy" | "SurahList",
   path: string,
+  searched?: string,
 ): Promise<Metadata> {
   const t = await getTranslations(namespace);
   const [title, description] = [t("title"), t("description")];
   return {
-    title,
+    title: searched ?? title,
     description,
     alternates: { canonical: path },
     openGraph: await openGraph({ title, description, url: path }),
@@ -105,7 +109,8 @@ export async function placeMetadata(link: FoundLink | undefined, text?: string):
   const description =
     text ?? t("PlacePage.description", { title: place.kind === "ayahs" ? name : title, name });
   return {
-    title,
+    // The results show what the page of a surah has; a shared link and its card have the name alone.
+    title: place.kind === "surah" ? t("SurahPage.metaTitle", { name: surah.nameArabic }) : title,
     description,
     alternates: { canonical: surahPath(surah.number) },
     openGraph: await openGraph({ title, description, url: link.path, card: link.path }),

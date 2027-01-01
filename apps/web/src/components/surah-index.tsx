@@ -8,14 +8,12 @@
 import { Button } from "@aywabayan/ui/components/button";
 import { Input } from "@aywabayan/ui/components/input";
 import { Search, X } from "lucide-react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useId, useRef, useState } from "react";
-import { counted, formatNumber } from "@/lib/format";
-import { surahPath } from "@/lib/links";
+import { counted } from "@/lib/format";
 import type { Surah } from "@/lib/quran";
 import { typedDirection } from "@/lib/typed-direction";
-import { Star } from "./star";
+import { SurahRow } from "./surah-row";
 
 type SurahSearch = Pick<
   typeof import("@/lib/quran/search"),
@@ -136,27 +134,5 @@ export function SurahIndex({ surahs }: SurahIndexProps) {
         </ol>
       )}
     </div>
-  );
-}
-
-function SurahRow({ surah }: { surah: Surah }) {
-  const t = useTranslations("Surah");
-  const ayahs = t("ayahs", counted(surah.ayahCount));
-  const revelation = t(`revelation.${surah.revelationPlace}`);
-
-  return (
-    <Link
-      href={surahPath(surah.number)}
-      className="group -mx-2 flex items-center gap-4 rounded-md px-2 py-3 transition-colors hover:bg-muted"
-    >
-      <Star className="transition-colors group-hover:text-primary">
-        {formatNumber(surah.number)}
-      </Star>
-      <span className="min-w-0 flex-1">
-        <span className="block text-xl leading-[1.5] font-medium">{surah.nameArabic}</span>
-        <span className="block text-sm text-muted-foreground">{revelation}</span>
-      </span>
-      <span className="shrink-0 text-sm text-muted-foreground">{ayahs}</span>
-    </Link>
   );
 }
