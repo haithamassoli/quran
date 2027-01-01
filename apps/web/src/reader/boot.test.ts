@@ -164,3 +164,23 @@ describe.each([
     expect(preloaded).toEqual([]);
   });
 });
+
+describe("a visit in memorization", () => {
+  it.each([
+    ["by its address", "/page/1?mode=practice", {}],
+    ["left open by the last visit", "/", { "reader-session": "practice" }],
+  ])("asks for the images it draws and for no font, %s", async (_, address, kept) => {
+    stored = kept;
+    visit(address);
+    await vi.advanceTimersByTimeAsync(LINES_AFTER_MS);
+    expect(asked()).toEqual([ornament, ...all]);
+    expect(fetched).toEqual(["/api/mushaf/catalog", "/api/mushaf/page/1"]);
+  });
+
+  it("leaves an installed page to the images inside it", async () => {
+    vi.stubGlobal("window", { caches: { match: async () => new Response() } });
+    visit("/page/1?mode=practice");
+    await vi.advanceTimersByTimeAsync(LINES_AFTER_MS);
+    expect(asked()).toEqual([ornament]);
+  });
+});
