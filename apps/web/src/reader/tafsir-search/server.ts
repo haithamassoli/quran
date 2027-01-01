@@ -31,6 +31,15 @@ export class PackTafsirSearch {
         const file = readFileSync(join(root, folder, name));
         return new Int8Array(file.buffer, file.byteOffset, file.length);
       };
+      // The engine builds the names of the subjects itself without this file, or when it is not of these subjects: a
+      // slower first answer, and the same one.
+      const names = () => {
+        try {
+          return bytes("topic-names.index");
+        } catch {
+          return null;
+        }
+      };
       const manifest: Manifest = JSON.parse(text("manifest.json"));
       if (manifest.format !== tafsirIndexFormat()) throw new Error("another format");
       if (manifest.studyBytes !== statSync(join(root, "quran-study.db")).size)
@@ -39,6 +48,7 @@ export class PackTafsirSearch {
         text("dictionary.txt"),
         text("topics.tsv"),
         bytes("topics.index"),
+        names(),
       );
       for (const book of manifest.books) engine.addSource(String(book), bytes(`${book}.index`));
       const pages = new Map(

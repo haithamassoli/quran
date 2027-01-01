@@ -87,7 +87,11 @@ async function reach(
   heard = () => {},
 ): Promise<Answer> {
   try {
-    const response = await fetch(url, { ...init, credentials: "omit", cache: "no-store", signal });
+    // With `no-store` Chromium and Firefox also forget the server's leave to be asked from this site (CORS), and ask for
+    // it before every sync, a round trip each. A browser takes no answer to a POST from its cache anyway. A GET brings
+    // the token of the sync: an old one would be refused, and the session would end with it.
+    const cache = init.method === "POST" ? "default" : "no-store";
+    const response = await fetch(url, { ...init, credentials: "omit", cache, signal });
     const parts = response.body?.pipeThrough(
       new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
         transform(part, on) {

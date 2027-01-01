@@ -1,6 +1,6 @@
 /**
  * Builds what the server searches the tafsirs with (src/reader/tafsir-search/server.ts), from the study database of
- * the data pack: an index per book, the index of the subjects, and copies of the dictionary and the subjects, in
+ * the data pack: an index per book, two of the subjects, and copies of the dictionary and the subjects, in
  * `tafsir-search/` beside the database. About 17 MB and half a minute. Run it again after a new pack, a change of the
  * dictionary or a new version of the index (`TafsirIndex.FORMAT` in shared/core): the server refuses older files.
  *
@@ -39,10 +39,9 @@ const texts = Object.fromEntries(
   ["dictionary.txt", "topics.tsv"].map((name) => [name, readFileSync(join(source, name), "utf8")]),
 );
 for (const [name, text] of Object.entries(texts)) write(name, Buffer.from(text));
-write(
-  "topics.index",
-  new TafsirTextSearch(texts["dictionary.txt"], texts["topics.tsv"], null).topicsIndexBytes,
-);
+const engine = new TafsirTextSearch(texts["dictionary.txt"], texts["topics.tsv"], null);
+write("topics.index", engine.topicsIndexBytes);
+write("topic-names.index", engine.topicNamesBytes);
 
 const db = new DatabaseSync(study, { readOnly: true });
 const books = db.prepare("SELECT book FROM tafsir_book ORDER BY book").all();

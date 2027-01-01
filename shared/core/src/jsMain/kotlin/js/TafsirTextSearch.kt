@@ -118,7 +118,8 @@ class JsTafsirResults internal constructor(
 
 /**
  * The search in the text of the tafsirs, over the text of `dictionary.txt` and of `topics.tsv` (empty for a search
- * without the subjects of the Quran). [topicsIndex] is an earlier [topicsIndexBytes], built anew when `null`.
+ * without the subjects of the Quran). [topicsIndex] is an earlier [topicsIndexBytes], built anew when `null`, and
+ * [topicNames] an earlier [topicNamesBytes], built by the first search when it is `null`, damaged or of other subjects.
  */
 @JsExport
 @JsName("TafsirTextSearch")
@@ -126,15 +127,20 @@ class JsTafsirTextSearch(
     dictionary: String,
     topics: String,
     topicsIndex: ByteArray?,
+    topicNames: ByteArray? = null,
 ) {
     /** The index of the subjects, to keep: building it takes longer than reading it. */
     val topicsIndexBytes: ByteArray
+
+    private val quranTopics = QuranTopics(topics, topicNames)
+
+    /** The index of the subjects' names, to keep too. */
+    val topicNamesBytes: ByteArray get() = quranTopics.namesIndex()
 
     private val search: TafsirTextSearch
     private val sources = mutableMapOf<String, TafsirSourceIndex>()
 
     init {
-        val quranTopics = QuranTopics(topics)
         topicsIndexBytes = topicsIndex ?: quranTopics.index()
         search = TafsirTextSearch(SearchDictionary(dictionary), quranTopics, TafsirIndex(topicsIndexBytes))
     }

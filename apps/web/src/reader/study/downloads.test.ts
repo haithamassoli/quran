@@ -72,7 +72,7 @@ async function download(progress: (percent: number) => void = () => {}) {
 }
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date", "performance"] });
   vi.stubGlobal("IDBKeyRange", { bound: () => undefined });
   db.chapters.clear();
   db.complete.clear();
@@ -156,6 +156,26 @@ it("asks for one at a time after a refusal, and not before the server wants to b
   expect(refused).toBe(2);
   // Both that were refused wait at the same time.
   expect(Date.now() - start).toBeLessThan(114 * 100 + 20_000);
+});
+
+it("waits after a refusal for all chapters, also when the connection lost beside it is back", async () => {
+  const firstTry = new Set([2, 3]);
+  const times: number[] = [];
+  let refusedAt = 0;
+  serve(async (surah) => {
+    times.push(Date.now());
+    // The refusal is the later one, so the chapter that was cut is already waiting for its turn.
+    await after(surah === 3 ? 200 : 100);
+    if (!firstTry.delete(surah)) return chapter(surah);
+    if (surah === 2) throw new TypeError("Failed to fetch");
+    refusedAt = Date.now();
+    return new Response(null, { status: 503, headers: { "Retry-After": "20" } });
+  });
+  await download();
+  expect(db.complete).toContain(81);
+  expect(times.filter((time) => time > refusedAt && time < refusedAt + 20_000)).toEqual([]);
+  // The refused chapter pauses in its turn as well, though another has arrived.
+  expect(times.slice(5).some((time, i) => time - (times[i + 4] ?? 0) >= 2_000)).toBe(true);
 });
 
 it("leaves a server alone that wants more time than a reader has", async () => {

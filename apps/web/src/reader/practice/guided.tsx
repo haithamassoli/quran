@@ -2,9 +2,10 @@ import type { MemorizationPassage } from "@tilawa/core";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { readData } from "../data";
+import { loadLines } from "../lines";
 import { Mushaf } from "../mushaf";
 import { pageOf } from "../page-of";
-import { decodeLines, loadPage, Retry } from "../pages";
+import { Retry } from "../pages";
 import { Sheet } from "../sheet";
 import type { Catalog, ReaderPage, Word } from "../types";
 import { inPassage, visibility } from "./exercise";
@@ -47,22 +48,18 @@ export function Guided({
   }, [hint]);
   useEffect(() => {
     if (failed) return;
-    let active = true;
-    // Memorization draws the page from its line images (pages.tsx decodeLines).
+    const left = new AbortController();
     placeOf(catalog, heard)
-      .then(loadPage)
-      .then((p) => decodeLines(p).then(() => p))
+      .then((number) => loadLines(number, left.signal))
       .then(
         (p) => {
-          if (active) setPage(p);
+          if (!left.signal.aborted) setPage(p);
         },
         () => {
-          if (active) setFailed(true);
+          if (!left.signal.aborted) setFailed(true);
         },
       );
-    return () => {
-      active = false;
-    };
+    return () => left.abort();
   }, [heard, catalog, failed]);
   useEffect(() => {
     if (failed || passage) return;

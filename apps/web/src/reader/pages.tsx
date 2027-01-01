@@ -80,7 +80,7 @@ function installedHint(number: number) {
 }
 
 /** Every line image of [page] decoded. */
-const decodeImages = (page: ReaderPage, priority?: "high") =>
+const decodeImages = (page: ReaderPage, priority?: RequestPriority) =>
   Promise.all(
     page.lines
       .filter((line) => !line.empty)
@@ -218,13 +218,20 @@ export function loadedPage(number: number) {
  * of its line (ink.tsx), and a page prepared with its font has not fetched them: a mask that fails to load would
  * leave its words blank without a word. A page prepared with its images has them decoded already.
  */
-const drawnFromImages = (page: ReaderPage) => isPrepared(page) && !preparedLines(page);
+const decoded = new WeakSet<ReaderPage>();
+const hasImages = (page: ReaderPage) =>
+  decoded.has(page) || (isPrepared(page) && !preparedLines(page));
 const decodedLines = new WeakMap<ReaderPage, Promise<void>>();
-export function decodeLines(page: ReaderPage) {
-  if (drawnFromImages(page)) return Promise.resolve();
+export function decodeLines(page: ReaderPage, priority?: RequestPriority) {
+  // The race of the page the reader opens on ([prepare]) is over: these images would win it from the font of the first
+  // page seen in reading.
+  opening = undefined;
+  if (hasImages(page)) return Promise.resolve();
   let pending = decodedLines.get(page);
   if (!pending) {
-    pending = decodeImages(page).then(() => {});
+    pending = decodeImages(page, priority).then(() => {
+      decoded.add(page);
+    });
     // A failure is not kept: a retry fetches again.
     pending.catch(() => decodedLines.delete(page));
     decodedLines.set(page, pending);
@@ -249,7 +256,7 @@ export function useLineImages(page: ReaderPage) {
     };
   }, [page, failed]);
   return {
-    ready: drawnFromImages(page) || settled?.failed === false,
+    ready: hasImages(page) || settled?.failed === false,
     failed,
     // Forgetting the failure runs the effect again.
     retry: () => setResult(undefined),
@@ -300,9 +307,10 @@ export function onPage(
  * One page of the continuous view or the turning pages (pager.tsx): the reader's own page when [page] is it,
  * otherwise the page loaded here. The same component draws both, so a page stays mounted as the reader scrolls or
  * turns onto it or past it: no fade replayed, no page drawn again. The reader's own page is loaded here as well where
- * it was read as text until now, without what draws it (reader.tsx `drawsPage`). Without [load] a page that is not
- * loaded yet waits as its number, while the reader flings past it. [onLoaded] tells the view that the page arrived
- * here, after a retry for instance, where the reader's own request for it failed.
+ * it was read as text until now, without what draws it (reader.tsx `drawsPage`); one that comes from memorization shows
+ * the line images it has until then (lines.ts). Without [load] a page that is not loaded yet waits as its number, while
+ * the reader flings past it. [onLoaded] tells the view that the page arrived here, after a retry for instance, where the
+ * reader's own request for it failed.
  */
 export function Slot({
   number,
@@ -340,7 +348,13 @@ export function Slot({
       current = false;
     };
   }, [number, shown, failed, load]);
-  if (shown) return <Mushaf {...props} {...onPage(shown, props)} page={shown} />;
+  // The line images of a page that comes from memorization stand in for it, also when the reader has moved on before its
+  // font is here.
+  const images = page.page === number && hasImages(page) ? page : undefined;
+  const [kept, keep] = useState(images);
+  if (images && kept !== images) keep(images);
+  const drawn = shown ?? images ?? (kept?.page === number ? kept : undefined);
+  if (drawn) return <Mushaf {...props} {...onPage(drawn, props)} page={drawn} />;
   if (failed) return <Retry retry={() => fail(false)} />;
   return <p className="page-placeholder">{formatNumber(number)}</p>;
 }

@@ -91,25 +91,57 @@ async function readPart(part: string, page: number) {
 
 /** The parts of the index asked for on this visit, by name; one that failed leaves, so the next page asks again. */
 const parts = new Map<string, Promise<string>>();
+/**
+ * Whether the last answer for the index was no index. A connection that failed (a `TypeError`) says nothing about the
+ * next answer, and after one that dropped the row and the font are asked for side by side again.
+ */
+let indexBroken = false;
 async function readRow(page: number) {
   const name = tajweedPart(page);
   let part = parts.get(name);
   if (!part) {
     part = readPart(name, page);
-    part.catch(() => parts.delete(name));
+    part.then(
+      () => {
+        indexBroken = false;
+      },
+      (error) => {
+        indexBroken = !(error instanceof TypeError);
+        parts.delete(name);
+      },
+    );
     parts.set(name, part);
   }
   return findRow(await part, page);
 }
 
-async function download(row: TajweedRow, signal: AbortSignal, priority: RequestPriority) {
-  const url = fontUrl(row.page);
+/** A page's font whose bytes are those that its row of the index names, and that row. */
+interface Verified {
+  row: TajweedRow;
+  bytes: ArrayBuffer;
+}
+
+/**
+ * Asks for the row of [page] and its font side by side: the font's address needs only the page's number, and the row
+ * only checks what came, before anything is kept or handed on. Without a row there is no font.
+ */
+async function download(
+  page: number,
+  signal: AbortSignal,
+  priority: RequestPriority,
+): Promise<Verified> {
+  const rowed = readRow(page);
+  // Awaited below, once there is something to check.
+  rowed.catch(() => {});
+  const url = fontUrl(page);
   const cache = await open();
   const saved = await cache?.match(url).catch(() => undefined);
   if (saved) {
-    const bytes = await saved.arrayBuffer();
-    if ((await sha256(bytes)) === row.digest) return bytes;
+    const [row, bytes] = await Promise.all([rowed, saved.arrayBuffer()]);
+    if ((await sha256(bytes)) === row.digest) return { row, bytes };
   }
+  // One font may be asked for in vain when the index is broken, not one for every page until it is whole again.
+  if (indexBroken) await rowed;
   signal.throwIfAborted();
   const request = (cache: RequestCache) =>
     fetch(url, {
@@ -122,54 +154,60 @@ async function download(row: TajweedRow, signal: AbortSignal, priority: RequestP
     if (!response.ok) throw new Error(`QCF download failed: ${response.status}`);
     return response.arrayBuffer();
   };
-  const early = takeEarly(`font/${row.page}`);
-  let response = early && (await early.catch(() => undefined));
-  if (!response?.ok) response = await request("default");
-  let bytes = await read(response);
+  const fetched = async () => {
+    const early = takeEarly(`font/${page}`);
+    const response = early && (await early.catch(() => undefined));
+    return read(response?.ok ? response : await request("default"));
+  };
+  // An index that fails is told at once: the page then needs the connection for its line images.
+  let [row, bytes] = await Promise.all([rowed, fetched()]);
   if ((await sha256(bytes)) !== row.digest) {
     // The host calls its fonts immutable for a year, yet corrects one now and then: the browser may have answered
     // with the font from before the correction, and would go on doing so.
     bytes = await read(await request("reload"));
     if ((await sha256(bytes)) !== row.digest)
-      throw new Error(`Unexpected QCF font for page ${row.page}`);
+      throw new Error(`Unexpected QCF font for page ${page}`);
   }
   // No room left: the verified page still serves this visit.
   cache?.put(url, new Response(bytes, { headers: { "Content-Type": "font/ttf" } })).catch(() => {});
-  return bytes;
+  return { row, bytes };
 }
 
 interface Download {
-  promise: Promise<ArrayBuffer>;
+  promise: Promise<Verified>;
   controller: AbortController;
   users: number;
 }
-const downloads = new Map<string, Download>();
+const downloads = new Map<number, Download>();
 
 /**
- * The verified bytes of `row`'s font, as a copy of its own for the caller to prepare. Callers that ask while it
- * downloads share the download; it stops once every one of them has given up ([signal]).
+ * The verified bytes of [page]'s font, as a copy of its own for the caller to prepare, with the row they were checked
+ * against. Callers that ask while it downloads share the download; it stops once every one of them has given up
+ * ([signal]), or once it has failed, a font on its way without its row included.
  */
-function verifiedFont(row: TajweedRow, signal: AbortSignal, priority: RequestPriority) {
-  const key = `${row.page}-${row.digest}`;
-  let shared = downloads.get(key);
+function verifiedFont(page: number, signal: AbortSignal, priority: RequestPriority) {
+  let shared = downloads.get(page);
   if (!shared) {
     const controller = new AbortController();
     const created: Download = {
       controller,
       users: 0,
-      promise: download(row, controller.signal, priority),
+      promise: download(page, controller.signal, priority),
     };
     // Settled, the bytes live on in Cache Storage (or the HTTP cache), not in memory.
     const forget = () => {
-      if (downloads.get(key) === created) downloads.delete(key);
+      if (downloads.get(page) === created) downloads.delete(page);
     };
-    created.promise.then(forget, forget);
-    downloads.set(key, created);
+    created.promise.then(forget, () => {
+      forget();
+      controller.abort();
+    });
+    downloads.set(page, created);
     shared = created;
   }
   const current = shared;
   current.users++;
-  return new Promise<Uint8Array<ArrayBuffer>>((resolve, reject) => {
+  return new Promise<{ row: TajweedRow; bytes: Uint8Array<ArrayBuffer> }>((resolve, reject) => {
     const leave = () => {
       signal.removeEventListener("abort", abort);
       current.users--;
@@ -178,16 +216,16 @@ function verifiedFont(row: TajweedRow, signal: AbortSignal, priority: RequestPri
       leave();
       if (!current.users) {
         current.controller.abort();
-        if (downloads.get(key) === current) downloads.delete(key);
+        if (downloads.get(page) === current) downloads.delete(page);
       }
       reject(signal.reason);
     }
     if (signal.aborted) return abort();
     signal.addEventListener("abort", abort, { once: true });
     current.promise.then(
-      (bytes) => {
+      ({ row, bytes }) => {
         leave();
-        resolve(new Uint8Array(bytes.slice(0)));
+        resolve({ row, bytes: new Uint8Array(bytes.slice(0)) });
       },
       (error) => {
         leave();
@@ -251,9 +289,7 @@ export function pageFaces(capacity: number) {
     priority: RequestPriority,
   ) {
     const { signal } = entry.controller;
-    const row = await readRow(page);
-    signal.throwIfAborted();
-    const bytes = await verifiedFont(row, signal, priority);
+    const { row, bytes } = await verifiedFont(page, signal, priority);
     signal.throwIfAborted();
     prepare(bytes, row);
     const face = new FontFace(family, bytes);

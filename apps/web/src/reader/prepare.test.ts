@@ -78,6 +78,33 @@ describe("preparing a page", () => {
     expect(decoded).toEqual(["/api/mushaf/lines/2/1.png", "/api/mushaf/lines/2/2.png"]);
   });
 
+  it("asks for the lines without words beside the font, and for no image on a page that has none", async () => {
+    const { decoded, ways: way } = ways({ font: () => new Promise(() => {}) });
+    void preparePage(page(), way);
+    expect(decoded).toEqual(["/api/mushaf/lines/2/1.png"]);
+    const plain = page();
+    void preparePage({ ...plain, lines: plain.lines.slice(1) }, way);
+    expect(decoded).toHaveLength(1);
+  });
+
+  it("asks again for such a line that failed while the font was on its way", async () => {
+    let online = false;
+    const { decoded, ways: way } = ways({
+      font: async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        online = true;
+        return font();
+      },
+    });
+    const decode = async (src: string) => {
+      await way.decode(src);
+      if (!online) throw new Error("offline");
+    };
+    const prepared = await preparePage(page(), { ...way, decode });
+    expect(preparedLines(prepared)).toBeDefined();
+    expect(decoded).toEqual(["/api/mushaf/lines/2/1.png", "/api/mushaf/lines/2/1.png"]);
+  });
+
   it("keeps an installed page's own images unless its font is at hand offline", async () => {
     let asked = false;
     const { decoded, ways: way } = ways({

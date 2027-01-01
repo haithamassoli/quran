@@ -28,6 +28,8 @@ books together (BM25), so books that agree raise an ayah. The subjects of the Qu
 - **The website** builds the indexes of its six books when it is deployed. The browser builds one for each book the
   reader downloads, in a worker. So two engines answer there, each with a ranking of its own, and `merge.ts` joins the
   two by ayah and score. Only the server knows the subjects.
+  The first search of a server process does several times the work of the next one, so the search asks for
+  `tafsir-search/ready` as it opens and the server does that work while the reader types.
 - **Raise `TafsirIndex.FORMAT`** when the engine reads or writes something else: every index is then built again. The
   site's index has to be written again after a change to the engine, the dictionary or the subjects
   ([DEVELOPMENT.md](../../DEVELOPMENT.md#web)).

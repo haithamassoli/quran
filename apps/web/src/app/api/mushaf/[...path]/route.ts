@@ -93,6 +93,11 @@ export async function GET(request: Request, context: RouteContext<"/api/mushaf/[
     if (!query) return new Response(null, { status: 400 });
     return Response.json(await pack.searchTafsirs(query), { headers: uncached });
   }
+  // Asked when the search opens (reader/navigation/search.tsx), for a server that was idle: it answers nothing.
+  if (resource === "tafsir-search/ready") {
+    await pack.prepareSearches();
+    return new Response(null, { status: 204, headers: uncached });
+  }
   if (resource === "tafsir-search/dictionary") {
     const dictionary = pack.dictionary();
     if (dictionary === undefined) return missing();

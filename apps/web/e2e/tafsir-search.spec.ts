@@ -78,6 +78,27 @@ test("a result in the tafsirs opens its book at the passage", async ({ page }) =
   await expect(study.locator("[data-segment]").filter({ hasText: "رقم ٣٥ من" })).toBeInViewport();
 });
 
+/** The request that wakes the server (navigation/search.tsx) says nothing of the reader, and the search does without it. */
+test("the server is asked to get ready once each time the search opens", async ({ page }) => {
+  await reader(page);
+  const asked: string[] = [];
+  await page.route("**/api/mushaf/tafsir-search/ready**", (route) => {
+    asked.push(route.request().url());
+    return route.abort("internetdisconnected");
+  });
+  await page.goto("/surah/1");
+  await expect(page.getByRole("button", { name: "البحث", exact: true })).toBeVisible();
+  expect(asked).toEqual([]);
+  const sheet = await search(page, "الجمل");
+  await sheet.getByRole("textbox").pressSequentially("ة");
+  await expect(sheet.getByRole("button", { name: /هذه الجملة رقم ٣٥/ })).toBeVisible();
+  expect(asked).toEqual([new URL("/api/mushaf/tafsir-search/ready", page.url()).href]);
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+  await search(page, "الجملة");
+  await expect.poll(() => asked.length).toBe(2);
+});
+
 test("a result whose page is on its way does not take the place of a note opened meanwhile", async ({
   page,
 }) => {

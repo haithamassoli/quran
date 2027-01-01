@@ -27,11 +27,12 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { counted, formatNumber } from "@/lib/format";
+import { loadLines } from "../lines";
 import { isComplete, listReciters } from "../listening/reciters";
 import { Mushaf } from "../mushaf";
 import { forget } from "../opening";
 import { pageOf } from "../page-of";
-import { decodeLines, loadPage, Retry } from "../pages";
+import { Retry } from "../pages";
 import { ReaderSwitch } from "../switch";
 import type { Catalog, ReaderPage } from "../types";
 import { inPassage, passages } from "./exercise";
@@ -65,21 +66,16 @@ function useShownPage(first: ReaderPage) {
   const failed = missing === number;
   useEffect(() => {
     if (failed) return;
-    let current = true;
-    // Memorization draws the page from its line images (pages.tsx decodeLines).
-    loadPage(number)
-      .then((page) => decodeLines(page).then(() => page))
-      .then(
-        (page) => {
-          if (current) show(page);
-        },
-        () => {
-          if (current) miss(number);
-        },
-      );
-    return () => {
-      current = false;
-    };
+    const left = new AbortController();
+    loadLines(number, left.signal).then(
+      (page) => {
+        if (!left.signal.aborted) show(page);
+      },
+      () => {
+        if (!left.signal.aborted) miss(number);
+      },
+    );
+    return () => left.abort();
   }, [number, failed]);
   return { number, shown, failed, turnTo, retry: () => miss(undefined) };
 }
@@ -332,7 +328,7 @@ export function Listen({
   const [choosing, setChoosing] = useState(false);
   const [reciting, setReciting] = useState(false);
   const repeat = useRepeat({ catalog, passage: range, reader, each, rounds, gap });
-  const { phase, item, device } = repeat;
+  const { phase, item, device, sounded } = repeat;
   const { surah, fromAyah, toAyah } = range;
   const { name = "", count = 1 } = catalog.surahs[surah - 1] ?? {};
   const setup = phase === "edit";
@@ -356,15 +352,13 @@ export function Listen({
   const heard = running ? item?.ayah : undefined;
   const turnWith = useEffectEvent((ayah = fromAyah) => follow(ayah));
   useEffect(() => turnWith(heard), [heard]);
-  // The next page of a passage is there when it is needed.
+  // The next page of a passage is there when it is needed. It comes while an ayah sounds: on a slow connection its images
+  // kept the first one silent for half a second longer.
   const last = shown.ayahs.at(-1)?.key ?? 0;
   const goesOn = running && surah * 1000 + toAyah > last && shown.page < 604;
   useEffect(() => {
-    if (goesOn)
-      loadPage(shown.page + 1)
-        .then(decodeLines)
-        .catch(() => {});
-  }, [goesOn, shown.page]);
+    if (goesOn && sounded) loadLines(shown.page + 1, undefined, "low").catch(() => {});
+  }, [goesOn, sounded, shown.page]);
 
   const dialog = useRef<HTMLDialogElement>(null);
   const body = useRef<HTMLDivElement>(null);
