@@ -110,7 +110,7 @@ private suspend fun fetchHosted(
     target: Path,
     onProgress: (Float) -> Unit,
 ) {
-    val isWhole = downloadResuming(source.url, target, onProgress)
+    val isWhole = downloadResuming(source.url, target, onProgress) == Outcome.Whole
     if (!isWhole) {
         throw TafsirOperationException(TafsirOperationException.Reason.Network, "Could not fetch ${source.file}")
     }

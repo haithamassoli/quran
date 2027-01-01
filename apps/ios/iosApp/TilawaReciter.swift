@@ -98,9 +98,29 @@ final class TilawaReciter: @preconcurrency RecitationHost {
             Task { @MainActor in self?.report(progress) }
         }
         options.assetBase = URL(string: Reciter_iosKt.tilawaAssetBase)
+        if try await !fetchModel(into: options.cacheDirectory) {
+            // The SDK downloads it from the start.
+            files = [:]
+        }
+        try Task.checkCancellation()
         let tilawa = try await Tilawa.create(options)
         engine = tilawa
         return tilawa
+    }
+
+    /// Our own download of the tracker, which goes on where an earlier one was cut or cancelled. The SDK takes the file
+    /// as one of its own.
+    private func fetchModel(into folder: URL) async throws -> Bool {
+        // Both of its functions may be called from any thread.
+        nonisolated(unsafe) let download = TilawaModelDownload()
+        return try await withTaskCancellationHandler {
+            try await download.run(folder: folder.path) { @Sendable [weak self] fraction in
+                let fraction = fraction.doubleValue
+                Task { @MainActor in self?.report(.tracker, fraction) }
+            }.boolValue
+        } onCancel: {
+            download.cancel()
+        }
     }
 
     /// The three downloads, weighted by size: the lite tracker (~25 MB), the v5 word verifier (~2 MB) and the
@@ -131,10 +151,14 @@ final class TilawaReciter: @preconcurrency RecitationHost {
     }
 
     private func report(_ progress: LoadProgress) {
+        let file = File(progress)
+        report(file, max(files[file] ?? 0, progress.fraction))
+    }
+
+    private func report(_ file: File, _ fraction: Double) {
         guard let loading else { return }
         let previous = percent
-        let file = File(progress)
-        files[file] = max(files[file] ?? 0, progress.fraction)
+        files[file] = fraction
         if percent != previous { loading.loading(fraction: Float(percent) / 100) }
     }
 
