@@ -145,9 +145,9 @@ internal fun AyahLetters(
 }
 
 /**
- * The gold around the [letters] while they are heard: their shadow alone, drawn once behind them in a layer that comes
- * and goes. The text cannot carry it itself: iOS builds and lays out a text again whenever its shadow changes, and one
- * that fades changes in every frame.
+ * The gold around the [letters] while they are heard: their shadow alone, behind them in a layer that comes and goes.
+ * The text cannot carry it itself: iOS builds and lays out a text again whenever its shadow changes, and one that fades
+ * changes in every frame.
  *
  * The layer fades each drawing in it by itself, which looks the same as fading the colour of the shadow. One with a
  * buffer of its own is only as large as the text, and would cut the [blur] off at its edges. Where the opacity of a
@@ -165,6 +165,7 @@ private fun Glow(
     // In a list most ayahs have none.
     val seen by remember { derivedStateOf { glow.value > 0f } }
     if (!seen && !playing) return
+    val drawing = rememberGlowDrawing()
     Canvas(
         modifier.graphicsLayer {
             if (layerFadesShadows) {
@@ -176,7 +177,9 @@ private fun Glow(
         val strength = if (layerFadesShadows) 1f else glow.value
         if (strength == 0f) return@Canvas
         val shadow = Shadow(Gold.copy(alpha = GLOW * strength), blurRadius = blur.toPx())
-        letters()?.let { drawText(it, Unseen, shadow = shadow) }
+        letters()?.let {
+            with(drawing) { draw(it, shadow.blurRadius) { drawText(it, Unseen, shadow = shadow) } }
+        }
     }
 }
 
