@@ -910,6 +910,59 @@ test.describe("the turning pages, turned one after another", () => {
     await expect(page).toHaveURL(/\/page\/52(\?|$)/);
   });
 
+  test("by a key and back by the wheel stay on the page when the window changes", async ({
+    page,
+  }) => {
+    await turning(page);
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await reader(page);
+    const late = await hold(page, 51);
+    await page.goto("/page/50");
+    await expect.poll(() => late.asked()).toBe(1);
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.locator(".pager [aria-live]")).toHaveText("الصفحة ٥١");
+    await page.mouse.move(400, 600);
+    await page.mouse.wheel(0, -120);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(page.locator(".pager [data-page='50'] .word").first()).toBeInViewport();
+    await sliderAt(page, "٥٠");
+    const came = page.waitForResponse("**/api/mushaf/page/51");
+    late.release();
+    await came;
+    await expect(page.locator(".pager [data-page='51'] .word").first()).toBeAttached();
+    await expect(page).toHaveURL(/\/page\/50(\?|$)/);
+    await sliderAt(page, "٥٠");
+  });
+
+  test("go on past a page that fails while they move", async ({ page }) => {
+    await turning(page);
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await reader(page);
+    let fail = () => {};
+    const failed = new Promise<void>((resolve) => {
+      fail = resolve;
+    });
+    let asked = false;
+    await page.route("**/api/mushaf/page/51", async (route) => {
+      asked = true;
+      await failed;
+      await route.abort();
+    });
+    await page.goto("/page/50");
+    await expect.poll(() => asked).toBe(true);
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.locator(".pager [aria-live]")).toHaveText("الصفحة ٥١");
+    await page.mouse.move(400, 600);
+    await page.mouse.wheel(0, 120);
+    await page.waitForFunction(() => {
+      const pages = document.querySelector(".pager-viewport") as HTMLElement;
+      return 1 - pages.scrollLeft / pages.clientWidth > 51.1;
+    });
+    fail();
+    await expect(page.locator(".pager [data-page='52'] .word").first()).toBeInViewport();
+    await expect(page).toHaveURL(/\/page\/52(\?|$)/);
+  });
+
   test("go on from the page a wheel turned to, before it is here", async ({ page }) => {
     await turning(page);
     await page.setViewportSize({ width: 820, height: 1180 });

@@ -1041,16 +1041,18 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
         // A later request replaced this one: its own outcome is what counts.
         if (signal?.aborted || pending.current !== target) return true;
         const slid = how === "scroll" && turns;
+        // The slides have left it for another page, which they report once they rest.
+        const left = how === "jump" && turns && (slides.current?.() ?? n) !== n;
         if (how === "follow") backToStood();
         else {
           coming.current = undefined;
           // The turning pages alone are at it: the other views go on from the page there is.
-          if (slid) pending.current = stood.current;
+          if (slid || left) pending.current = stood.current;
           else stood.current = target;
           settle((value) => value + 1);
         }
         setGoing(slid ? { page: n, turned: true, failed: true } : undefined);
-        if (how === "jump") setError(target);
+        if (how === "jump" && !left) setError(target);
         return false;
       },
     );

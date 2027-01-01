@@ -191,7 +191,7 @@ export function Pager({
   );
   // biome-ignore lint/correctness/useExhaustiveDependencies: what the last pager had not told, or had not got, once.
   useEffect(() => {
-    if (opened !== page.page) onTurn(opened);
+    if (opened !== start || opened !== page.page) onTurn(opened);
   }, []);
   /** Sends the slides to view [i]. */
   const go = (i: number) => {
