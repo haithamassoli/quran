@@ -43,6 +43,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
 
@@ -129,4 +130,19 @@ it("erases nothing when a sync does not end while the reader waits to leave", as
   await vi.advanceTimersByTimeAsync(5 * minute);
   expect(await leaving).toBe(false);
   expect(localStorage.getItem(accountKey)).not.toBeNull();
+});
+
+it("never takes a kept token, and asks no leave of its own for each push", async () => {
+  const asked: Record<string, RequestCache | undefined> = {};
+  const claims = btoa(JSON.stringify({ iat: 0, exp: 3600 }));
+  vi.stubGlobal("fetch", async (url: string, { cache }: RequestInit) => {
+    asked[new URL(url).pathname] = cache;
+    return Response.json({ token: `h.${claims}.s`, status: "success", value: "[]" });
+  });
+  vi.stubEnv("NEXT_PUBLIC_CONVEX_URL", "https://cloud.test");
+  vi.stubEnv("NEXT_PUBLIC_CONVEX_SITE_URL", "https://site.test");
+  vi.resetModules();
+  const { sender } = await import("./sync");
+  await sender(reader.token)([]);
+  expect(asked).toEqual({ "/api/auth/convex/token": "no-store", "/api/mutation": "default" });
 });

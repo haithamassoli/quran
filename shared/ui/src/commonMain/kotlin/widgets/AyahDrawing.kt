@@ -21,6 +21,7 @@ import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
+import com.haithamassoli.aywabayan.ui.designsystem.textDispatcher
 import com.haithamassoli.aywabayan.ui.listening.widgetFonts
 import com.haithamassoli.aywabayan.ui.pack.PackFontCache
 import kotlinx.coroutines.Dispatchers
@@ -54,7 +55,7 @@ object AyahDrawing {
 /** The font draws the number as the medallion that ends an ayah; the no-break space keeps it off a line of its own. */
 internal fun DailyAyah.numbered(): String = "$text\u00A0${ayah.toArabicIndicDigits()}"
 
-private fun picture(
+internal suspend fun picture(
     text: String,
     font: FontFamily,
     width: Int,
@@ -68,21 +69,24 @@ private fun picture(
     val measurer = TextMeasurer(widgetFonts(), density, LayoutDirection.Rtl)
 
     // BasicText rules: a TextMeasurer does not read the theme, so the direction is set here (docs/internals/rtl.md, 7).
-    fun layout(size: Int): TextLayoutResult =
-        measurer.measure(
-            text,
-            TextStyle(
-                color = Color.Black,
-                fontSize = size.sp,
-                lineHeight = (size * LINE_HEIGHT).sp,
-                fontFamily = font,
-                textAlign = TextAlign.Center,
-                textDirection = TextDirection.Content,
-            ),
-            constraints = Constraints.fixedWidth(room),
-        )
+    // Each size asks for the thread anew: where that is the main one, frames come between them.
+    suspend fun layout(size: Int): TextLayoutResult =
+        withContext(textDispatcher) {
+            measurer.measure(
+                text,
+                TextStyle(
+                    color = Color.Black,
+                    fontSize = size.sp,
+                    lineHeight = (size * LINE_HEIGHT).sp,
+                    fontFamily = font,
+                    textAlign = TextAlign.Center,
+                    textDirection = TextDirection.Content,
+                ),
+                constraints = Constraints.fixedWidth(room),
+            )
+        }
 
-    fun fits(size: Int): Boolean =
+    suspend fun fits(size: Int): Boolean =
         layout(size).let { it.size.height <= height && it.multiParagraph.minIntrinsicWidth <= room }
 
     var small = SMALLEST
@@ -94,8 +98,11 @@ private fun picture(
     }
     val result = layout(small)
     return ImageBitmap(width, height).also { bitmap ->
-        CanvasDrawScope().draw(density, LayoutDirection.Rtl, Canvas(bitmap), Size(width.toFloat(), height.toFloat())) {
-            drawText(result, topLeft = Offset(margin.toFloat(), (height - result.size.height) / 2f))
+        val size = Size(width.toFloat(), height.toFloat())
+        withContext(textDispatcher) {
+            CanvasDrawScope().draw(density, LayoutDirection.Rtl, Canvas(bitmap), size) {
+                drawText(result, topLeft = Offset(margin.toFloat(), (height - result.size.height) / 2f))
+            }
         }
     }
 }

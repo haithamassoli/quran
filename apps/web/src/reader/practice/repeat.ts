@@ -68,6 +68,8 @@ export function useRepeat({
 }) {
   const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>("edit");
+  /** The step whose sound has come. */
+  const [sounded, setSounded] = useState<number>();
   /** Whether the reader passed over some of it, which was then not heard as often as asked. */
   const [skipped, setSkipped] = useState(false);
   const audio = useRef<HTMLAudioElement | undefined>(undefined);
@@ -163,7 +165,9 @@ export function useRepeat({
     const sound = async () => {
       try {
         await element.play();
-        if (current()) element.onpause = interrupted;
+        if (!current()) return;
+        element.onpause = interrupted;
+        setSounded(i);
       } catch (error) {
         // Paused before it sounded.
         if (error instanceof DOMException && error.name === "AbortError") interrupted();
@@ -255,11 +259,14 @@ export function useRepeat({
     phase,
     /** The step it is at, of the list that `repeatStep` counts through. */
     item: step(index),
+    /** Whether its sound has come: what else is wanted from the network waits for that. */
+    sounded: sounded === index,
     /** What the device keeps of the voice; undefined until it has answered, which [begin] has to wait for. */
     device,
     skipped,
     begin() {
       setSkipped(false);
+      setSounded(undefined);
       play(0);
     },
     /** Pauses, or goes on from the beginning of the ayah that was interrupted. */

@@ -24,8 +24,9 @@ import type { ReaderPage } from "./types";
 // themselves take on a slow connection. The font goes on loading, for the next time the page is prepared.
 const FONT_WAIT_MS = 2500;
 
-// The page the reader opens on, the first one prepared: see [prepare].
-let opening = true;
+// For the page the reader opens on, the first one prepared: how long it waits for its font alone, and the priority of
+// the line images it asks for then. See [prepare].
+let opening: { alone: number; images?: "high" } | undefined = { alone: LINES_AFTER_MS };
 
 /**
  * Prepares page [number] with its font, or its line images when the font does not come in time.
@@ -37,7 +38,7 @@ let opening = true;
  */
 function prepare(number: number, priority: RequestPriority) {
   const first = opening;
-  opening = false;
+  opening = undefined;
   // The font's address needs only the page's number: it downloads alongside the page's data, not after it. An
   // installed mushaf is the exception: its pages carry their line images and take the font only when it is kept
   // already (prepare.ts), so a download would go to waste on every page.
@@ -47,7 +48,7 @@ function prepare(number: number, priority: RequestPriority) {
   early.catch(() => {});
   const data = readData<ReaderPage>(`page/${number}`, undefined, priority);
   const inTime = first
-    ? (takeEarly(`lines/${number}`) ?? data.then(() => within(early, LINES_AFTER_MS)))
+    ? (takeEarly(`lines/${number}`) ?? data.then(() => within(early, first.alone)))
     : Promise.resolve();
   inTime.catch(() => {});
   return data.then(async (page) => {
@@ -58,9 +59,9 @@ function prepare(number: number, priority: RequestPriority) {
       if (!race) return within(loading, FONT_WAIT_MS);
       const images = inTime.then(
         () => new Promise<never>(() => {}),
-        () => imagesFirst(page),
+        () => imagesFirst(page, first.images),
       );
-      return within(Promise.race([loading, images]), FONT_WAIT_MS);
+      return within(Promise.race([loading, images]), Math.max(FONT_WAIT_MS, 2 * first.alone));
     };
     return preparePage(page, { font, kept: plainFontKept, decode: decodeImage });
   });
@@ -79,14 +80,16 @@ function installedHint(number: number) {
 }
 
 /** Every line image of [page] decoded. */
-const decodeImages = (page: ReaderPage) =>
+const decodeImages = (page: ReaderPage, priority?: RequestPriority) =>
   Promise.all(
-    page.lines.filter((line) => !line.empty).map((line) => decodeImage(lineImage(page, line))),
+    page.lines
+      .filter((line) => !line.empty)
+      .map((line) => decodeImage(lineImage(page, line), priority)),
   );
 
 /** Rejects once every line image of [page] is decoded, so that they draw it; never settles if one fails. */
-function imagesFirst(page: ReaderPage) {
-  return decodeImages(page).then(
+function imagesFirst(page: ReaderPage, priority?: "high") {
+  return decodeImages(page, priority).then(
     () => Promise.reject(new Error("The line images came first")),
     () => new Promise<never>(() => {}),
   );
@@ -118,6 +121,20 @@ export function whenOpened() {
   return whole.then(() => {
     opened = true;
   });
+}
+
+/**
+ * Loads page [number] for a reader who opened on the listening screen, which shows only its text, and may go back to the
+ * mushaf at once. It is asked for before the screen is drawn, whose names and numbers are written in fonts several times
+ * larger, and it belongs to what the reader opened on: the pages around it wait for it ([whenOpened]).
+ *
+ * Nobody waits for it while the screen is open, and on 3G its line images, larger than its font, only kept it back: they
+ * are asked for later than those of another opening page. Then not at the low priority of images: Chrome keeps these to
+ * itself on a slow connection while a font host that does not answer has its other requests.
+ */
+export function prepareReturn(number: number) {
+  opening = { alone: 4000, images: "high" };
+  letters = Promise.allSettled([letters, loadPage(number)]);
 }
 
 /**
@@ -201,13 +218,20 @@ export function loadedPage(number: number) {
  * of its line (ink.tsx), and a page prepared with its font has not fetched them: a mask that fails to load would
  * leave its words blank without a word. A page prepared with its images has them decoded already.
  */
-const drawnFromImages = (page: ReaderPage) => isPrepared(page) && !preparedLines(page);
+const decoded = new WeakSet<ReaderPage>();
+const hasImages = (page: ReaderPage) =>
+  decoded.has(page) || (isPrepared(page) && !preparedLines(page));
 const decodedLines = new WeakMap<ReaderPage, Promise<void>>();
-export function decodeLines(page: ReaderPage) {
-  if (drawnFromImages(page)) return Promise.resolve();
+export function decodeLines(page: ReaderPage, priority?: RequestPriority) {
+  // The race of the page the reader opens on ([prepare]) is over: these images would win it from the font of the first
+  // page seen in reading.
+  opening = undefined;
+  if (hasImages(page)) return Promise.resolve();
   let pending = decodedLines.get(page);
   if (!pending) {
-    pending = decodeImages(page).then(() => {});
+    pending = decodeImages(page, priority).then(() => {
+      decoded.add(page);
+    });
     // A failure is not kept: a retry fetches again.
     pending.catch(() => decodedLines.delete(page));
     decodedLines.set(page, pending);
@@ -232,7 +256,7 @@ export function useLineImages(page: ReaderPage) {
     };
   }, [page, failed]);
   return {
-    ready: drawnFromImages(page) || settled?.failed === false,
+    ready: hasImages(page) || settled?.failed === false,
     failed,
     // Forgetting the failure runs the effect again.
     retry: () => setResult(undefined),
@@ -283,9 +307,10 @@ export function onPage(
  * One page of the continuous view or the turning pages (pager.tsx): the reader's own page when [page] is it,
  * otherwise the page loaded here. The same component draws both, so a page stays mounted as the reader scrolls or
  * turns onto it or past it: no fade replayed, no page drawn again. The reader's own page is loaded here as well where
- * it was read as text until now, without what draws it (reader.tsx `drawsPage`). Without [load] a page that is not
- * loaded yet waits as its number, while the reader flings past it. [onLoaded] tells the view that the page arrived
- * here, after a retry for instance, where the reader's own request for it failed.
+ * it was read as text until now, without what draws it (reader.tsx `drawsPage`); one that comes from memorization shows
+ * the line images it has until then (lines.ts). Without [load] a page that is not loaded yet waits as its number, while
+ * the reader flings past it. [onLoaded] tells the view that the page arrived here, after a retry for instance, where the
+ * reader's own request for it failed.
  */
 export function Slot({
   number,
@@ -323,7 +348,13 @@ export function Slot({
       current = false;
     };
   }, [number, shown, failed, load]);
-  if (shown) return <Mushaf {...props} {...onPage(shown, props)} page={shown} />;
+  // The line images of a page that comes from memorization stand in for it, also when the reader has moved on before its
+  // font is here.
+  const images = page.page === number && hasImages(page) ? page : undefined;
+  const [kept, keep] = useState(images);
+  if (images && kept !== images) keep(images);
+  const drawn = shown ?? images ?? (kept?.page === number ? kept : undefined);
+  if (drawn) return <Mushaf {...props} {...onPage(drawn, props)} page={drawn} />;
   if (failed) return <Retry retry={() => fail(false)} />;
   return <p className="page-placeholder">{formatNumber(number)}</p>;
 }

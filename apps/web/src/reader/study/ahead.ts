@@ -1,14 +1,8 @@
 import { useEffect } from "react";
 import { readData } from "../data";
-import { askedFirst } from "../opening";
-import { pagesComing, whenOpened } from "../pages";
-import { savesData } from "../preload";
+import { rested } from "../rested";
 import { bookPath, bundled } from "./books";
-import { textPath, textsComing } from "./page-text";
-
-// Less than anyone reads before going on, and more than lies between two turns of a reader who leafs through the pages,
-// for whom nothing is asked that they would only pass.
-const REST_MS = 500;
+import { textPath } from "./page-text";
 
 /**
  * Asks for [paths] of the reader's data, which the reader is likely to go on to, once they rest on what is open. [left]
@@ -18,14 +12,7 @@ const REST_MS = 500;
  * on its way. So nothing here can show an error or an old text, and what failed is asked for again when it is needed.
  */
 export async function readAhead(paths: string[], left: AbortSignal) {
-  if (savesData()) return;
-  await whenOpened();
-  do {
-    await new Promise((resolve) => setTimeout(resolve, REST_MS));
-    await askedFirst();
-    // A turn may be on its way from here, and needs the whole connection.
-  } while (!left.aborted && (textsComing() || pagesComing()));
-  if (left.aborted) return;
+  if (!(await rested(left))) return;
   for (const path of paths) readData(path, undefined, "low").catch(() => {});
 }
 

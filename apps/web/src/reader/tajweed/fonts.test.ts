@@ -144,11 +144,12 @@ describe("tajweed fonts", () => {
     ["was cut inside its last row", "index"],
   ])("asks again after an answer that %s", async (_, body) => {
     const answer = fetch;
-    const login = vi.fn(async () => new Response(body));
+    const login = vi.fn(async (_url: string) => new Response(body));
     vi.stubGlobal("fetch", login);
     const { loadPlainPage } = await import("../qcf");
     await expect(loadPlainPage(1)).rejects.toThrow(/index|row/);
-    expect(login).toHaveBeenCalledOnce();
+    // The font is asked for beside the index (qcf.test.ts), and neither a second time.
+    expect(login.mock.calls.map(([url]) => url.split("/").at(-1))).toEqual(["1", "p1.ttf"]);
     vi.stubGlobal("fetch", answer);
     const again = loadPlainPage(1);
     await finishAll();

@@ -6,6 +6,7 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.Surahs
 import com.haithamassoli.aywabayan.core.TOTAL_SURAHS
 import com.haithamassoli.aywabayan.core.study.DownloadableTafsirs
+import com.haithamassoli.aywabayan.data.network.UnansweredException
 import com.haithamassoli.aywabayan.data.sqlite.queryFirst
 import com.sun.net.httpserver.HttpServer
 import io.ktor.client.HttpClient
@@ -17,6 +18,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.testTimeSource
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.net.InetAddress
@@ -29,6 +31,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 
@@ -168,12 +171,14 @@ class WahyTafsirSourceTest {
                 WahyTafsirSource(bundled) { _, number ->
                     delay(100)
                     if (arrived.size == 100 && outageEnds == null) outageEnds = testScheduler.currentTime + 20_000
-                    if (testScheduler.currentTime < (outageEnds ?: 0)) throw Unanswered()
+                    if (testScheduler.currentTime < (outageEnds ?: 0)) throw UnansweredException("cut")
                     arrived += number
                     whole(number)
                 }
             source.copyTo("samani", target.path, progress::add)
             assertEquals((1..TOTAL_SURAHS).toList(), arrived.sorted())
+            // 2, 4, 8 and 16 seconds, once for all that failed together.
+            assertTrue(testScheduler.currentTime < 30_000 + 114 * 100 / 2)
             assertEquals(progress.sorted(), progress)
             BundledSQLiteDriver().open(target.path).use { db ->
                 assertNull(db.downloadedTafsirProblem("samani", thorough = true))
@@ -192,7 +197,7 @@ class WahyTafsirSourceTest {
                         ) {
                             whole(number)
                         } else {
-                            throw Unanswered()
+                            throw UnansweredException("cut")
                         }
                     }
                 val failure = assertFailsWith<TafsirOperationException> { source.copyTo("samani", target.path) {} }
@@ -210,14 +215,14 @@ class WahyTafsirSourceTest {
             var refused = 0
             var quietUntil = 0L
             val source =
-                WahyTafsirSource(bundled) { _, number ->
+                WahyTafsirSource(bundled, testTimeSource) { _, number ->
                     assertTrue(testScheduler.currentTime >= quietUntil)
                     if (running > 0) {
                         refused++
                         // A refusal takes its time too, so the other request is on its way before the first is known.
                         delay(50)
                         quietUntil = testScheduler.currentTime + 10_000
-                        throw Unanswered(10.seconds)
+                        throw UnansweredException("429", wait = 10.seconds, isRefusal = true)
                     }
                     running++
                     delay(100)
@@ -234,13 +239,52 @@ class WahyTafsirSourceTest {
         }
 
     @Test
+    fun aRefusalCountsForAllAlsoWhenTheConnectionLostBesideItIsBack() =
+        runTest {
+            suspend fun download(wait: Duration): List<Long> {
+                val times = mutableListOf<Long>()
+                val firstTry = mutableSetOf(2, 3)
+                val source =
+                    WahyTafsirSource(bundled, testTimeSource) { _, number ->
+                        times += testScheduler.currentTime
+                        // The refusal is the later one, so the surah that was cut is already waiting for its turn.
+                        delay(if (number == 3) 200 else 100)
+                        if (firstTry.remove(number)) {
+                            throw if (number == 2) {
+                                UnansweredException("cut")
+                            } else {
+                                UnansweredException("429", wait = wait, isRefusal = true)
+                            }
+                        }
+                        whole(number)
+                    }
+                source.copyTo("samani", target.path) {}
+                return times
+            }
+            val times = download(20.seconds)
+            // The first alone, then three. The one refused says so at 300 ms.
+            assertEquals(listOf(0L, 100L, 100L, 100L), times.take(4))
+            assertEquals(20_300L, times[4])
+            // The refused surah pauses in its turn as well, though another has arrived.
+            assertTrue(times.zipWithNext().drop(4).any { (one, next) -> next - one >= 2_000 })
+            target.delete()
+            assertFailsWith<TafsirOperationException> { download(1.hours) }
+        }
+
+    @Test
     fun aServerThatWantsMoreTimeThanAReaderHasIsLeftAlone() =
         runTest {
             val asked = mutableListOf<Int>()
             val source =
                 WahyTafsirSource(bundled) { _, number ->
                     asked += number
-                    if (number < 50) whole(number) else throw Unanswered(1.hours)
+                    if (number <
+                        50
+                    ) {
+                        whole(number)
+                    } else {
+                        throw UnansweredException("503", wait = 1.hours, isRefusal = true)
+                    }
                 }
             val failure = assertFailsWith<TafsirOperationException> { source.copyTo("samani", target.path) {} }
             assertEquals(TafsirOperationException.Reason.Network, failure.reason)
@@ -338,6 +382,12 @@ class WahyTafsirSourceTest {
                         exchange.responseBody.write(ByteArray(50) { ' '.code.toByte() })
                     }
 
+                    // Until a moment, not for a time. A fixed one: this server writes the date of today itself.
+                    502 -> {
+                        exchange.responseHeaders.add("Retry-After", "Fri, 31 Dec 2100 23:59:59 GMT")
+                        exchange.sendResponseHeaders(status, -1)
+                    }
+
                     200 -> {
                         exchange.sendResponseHeaders(200, 2)
                         exchange.responseBody.write("{}".toByteArray())
@@ -356,9 +406,12 @@ class WahyTafsirSourceTest {
                 val host = "http://localhost:${server.address.port}"
                 assertEquals("{}", fetchSurah(207, 200, http, host))
                 for ((passing, wait) in mapOf(1 to 0, 429 to 30, 500 to 0, 503 to 30)) {
-                    val failure = assertFailsWith<Unanswered>("$passing") { fetchSurah(207, passing, http, host) }
+                    val failure =
+                        assertFailsWith<UnansweredException>("$passing") { fetchSurah(207, passing, http, host) }
                     assertEquals(wait.seconds, failure.wait, "$passing")
                 }
+                val dated = assertFailsWith<UnansweredException> { fetchSurah(207, 502, http, host) }
+                assertTrue(dated.wait > 1.hours, "${dated.wait}")
                 assertFailsWith<TafsirOperationException> { fetchSurah(207, 404, http, host) }
             } finally {
                 http.close()
@@ -366,7 +419,14 @@ class WahyTafsirSourceTest {
             }
             // No connection at all.
             HttpClient().use { away ->
-                assertFailsWith<Unanswered> { fetchSurah(207, 200, away, "http://localhost:${server.address.port}") }
+                assertFailsWith<UnansweredException> {
+                    fetchSurah(
+                        207,
+                        200,
+                        away,
+                        "http://localhost:${server.address.port}",
+                    )
+                }
             }
         }
 }
