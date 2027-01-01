@@ -673,7 +673,11 @@ test.describe("the turning pages, turned one after another", () => {
     await expect.poll(() => late.asked()).toBe(1);
     await page.keyboard.press("ArrowLeft");
     await expect(number(page, "٥١")).toBeInViewport({ ratio: 0.9 });
-    await page.mouse.move(195, 400);
+    // A tap on it shows and hides the bars, as on any other page.
+    const bars = page.locator(".reader-top");
+    const hidden = await bars.evaluate((el: HTMLElement) => el.inert);
+    await page.mouse.click(195, 400);
+    await expect(bars).toHaveJSProperty("inert", !hidden);
     await page.mouse.wheel(0, 120);
     await expect(page.locator(".pager [data-page='52']")).toBeInViewport({ ratio: 0.9 });
     await expect(page).toHaveURL(/\/page\/52(\?|$)/);

@@ -786,6 +786,10 @@
 .pager-page[data-left]:empty::after {
   content: attr(data-left);
 }
+/* It lies over the button that shows and hides the bars, which takes the taps on it. */
+.pager-page .page-placeholder {
+  pointer-events: none;
+}
 /* One that the reader waits for, not one they leaf past, says that it is on its way. */
 @media (prefers-reduced-motion: no-preference) {
   .page-placeholder {
