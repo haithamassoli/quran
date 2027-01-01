@@ -7,13 +7,12 @@ import type {
   MemorizationPassage,
   PronunciationErrorClass,
   SessionPolicy,
-  Tilawa,
   TilawaSession,
 } from "@tilawa/core";
 import type { Microphone, PreparedMicrophone } from "@tilawa/core/web";
 import { tilawaAssetBase } from "@/lib/quran";
+import { createEngine, type Engine } from "./engine";
 import { type Recording, record } from "./recorder";
-import { loadTilawa } from "./speech-files";
 
 export type Sdk = typeof import("@tilawa/core/web");
 export type Failure = "denied" | "micError" | "loadError" | "error";
@@ -41,14 +40,14 @@ interface Options {
  */
 const KEEP_MS = 60_000;
 /**
- * The engine of the last take, for the next one: loading it blocks the page for half a second, and for seconds on an
- * old phone. A take has it to itself, and gives it back unless something failed: so two takes never share one, and
- * what may be broken is loaded anew.
+ * The engine of the last take, for the next one: loading it takes half a second, and seconds on an old phone. A take has
+ * it to itself, and gives it back unless something failed: so two takes never share one, and what may be broken is
+ * loaded anew.
  */
-let kept: Tilawa | undefined;
+let kept: Engine | undefined;
 let timer: ReturnType<typeof setTimeout> | undefined;
 /** The engines that came without the checker of the pronunciation. */
-const withoutVerifier = new WeakSet<Tilawa>();
+const withoutVerifier = new WeakSet<Engine>();
 
 function reuse() {
   const engine = kept;
@@ -62,7 +61,7 @@ function letGo() {
     .catch(() => {});
 }
 /** A page that is hidden, or left for another, lets go of it at once: the phone may need the memory. */
-function keep(engine: Tilawa) {
+function keep(engine: Engine) {
   letGo();
   kept = engine;
   if (document.hidden) return letGo();
@@ -76,7 +75,7 @@ export function startTake(
   callbacks: Callbacks,
 ) {
   let prepared: PreparedMicrophone | undefined;
-  let engine: Tilawa | undefined;
+  let engine: Engine | undefined;
   let session: TilawaSession | undefined;
   let microphone: Microphone | undefined;
   let endRecording: ReturnType<typeof record>;
@@ -119,7 +118,7 @@ export function startTake(
       engine = reuse();
       if (!engine) {
         // The load belongs to this take, which ends it when it is cancelled: only an engine that is ready is kept.
-        engine = await loadTilawa(sdk, {
+        engine = await createEngine(sdk, {
           assetBase: tilawaAssetBase(),
           tier: "lite",
           telemetry: false,

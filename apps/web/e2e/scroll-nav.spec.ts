@@ -353,6 +353,38 @@ test("voice follow requests the mic only on start, retries and ends when hidden"
   await expect(entry).toBeVisible();
 });
 
+test("voice follow loads its engine off the page's thread, and leaves nothing behind", async ({
+  page,
+}) => {
+  await reader(page);
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      const { stream } = new AudioContext().createMediaStreamDestination();
+      const [track] = stream.getTracks();
+      Object.assign(window, { voice: track });
+      return stream;
+    };
+  });
+  // The model never comes: the take stays in its load until it is ended.
+  let asked = 0;
+  await page.route("https://models.assoli.site/**", () => void asked++);
+  let ended = 0;
+  page.on("requestfailed", (request) => {
+    if (request.url().startsWith("https://models.assoli.site/")) ended++;
+  });
+  await page.goto("/#page-1");
+  const voice = () =>
+    page.evaluate(() => (window as unknown as { voice?: MediaStreamTrack }).voice?.readyState);
+  await button(page, "تتبّع قراءتي").click();
+  await button(page, "بدء التتبّع").click();
+  await expect.poll(() => asked).toBeGreaterThan(0);
+  expect(page.workers()).toHaveLength(1);
+  expect(await voice()).toBe("live");
+  await button(page, "إنهاء تتبّع قراءتي").click();
+  await expect.poll(() => ended).toBe(asked);
+  expect(await voice()).toBe("ended");
+});
+
 // The download before the first take lasts for minutes on a slow connection, and nobody touches the phone meanwhile.
 for (const [what, address, open, begin, end] of [
   ["voice follow", "/#page-1", "تتبّع قراءتي", "بدء التتبّع", "إنهاء تتبّع قراءتي"],

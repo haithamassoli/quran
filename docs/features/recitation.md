@@ -7,7 +7,7 @@ paths:
   - "shared/data/src/commonMain/kotlin/recitation/TilawaModel.kt"
   - "shared/core/src/commonMain/kotlin/practice/{CheckGroup,Slip,Madd,SimilarSlips,TilawaAssets}.kt"
   - "apps/ios/iosApp/{TilawaReciter,TakeMicrophone,MistakeAlert}.swift"
-  - "apps/web/src/reader/practice/{recitation,reciter,recorder,teacher,suspicions,chime,guided}.{ts,tsx}"
+  - "apps/web/src/reader/practice/{recitation,reciter,engine,engine.worker,recorder,teacher,suspicions,chime,guided}.{ts,tsx}"
   - "apps/web/src/reader/practice/{metrics,results,hero,player,outcome}.{ts,tsx}"
 ---
 
