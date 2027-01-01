@@ -66,7 +66,8 @@ export function RadioList({
   return (
     <Scene section={own ? listing : undefined}>
       <Header title={own ? t(`sections.${listing}`) : t(listing)} onBack={onBack} />
-      {(listing === "search" || all.length >= MANY) && (
+      {/* Not taken from under what was typed when a star fewer makes the list short. */}
+      {(listing === "search" || all.length >= MANY || query) && (
         <div className="radio-search">
           <ReciterSearch
             query={query}
@@ -86,7 +87,8 @@ export function RadioList({
                 return (
                   <VoiceRow
                     key={program.id}
-                    name={program.name}
+                    // The parts of one surah and the recitations of one reciter share their name.
+                    name={`${program.name}، ${program.detail}`}
                     heard={chosen ? phase : undefined}
                     starred={isStarred({ radio: starred }, "radio", program.id)}
                     onStar={() => toggleStar("radio", program.id)}

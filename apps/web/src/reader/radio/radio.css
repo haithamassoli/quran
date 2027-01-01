@@ -205,9 +205,8 @@
 }
 /* As large as fits, in its own shape (its ratio comes with it). */
 .radio-picture {
-  max-width: 100%;
-  max-height: 100%;
-  width: 100cqw;
+  width: min(100cqw, 100cqh * var(--ratio));
+  aspect-ratio: var(--ratio);
   overflow: hidden;
   border-radius: 1rem;
   background: black;
@@ -276,5 +275,14 @@
     grid-area: 3 / 1;
     align-self: start;
     padding-inline: 1rem;
+  }
+}
+/* Half of a split screen: what plays it scrolls rather than push the picture out. */
+@media (max-height: 479.98px) and (max-width: 560.01px) {
+  .reader.listening.radio:has(> .radio-stage) {
+    grid-template-rows: auto minmax(7rem, 1fr) minmax(0, max-content);
+    > .listen-controls {
+      overflow-y: auto;
+    }
   }
 }

@@ -1536,7 +1536,13 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
           choosing={choosing}
           covered={study !== undefined}
           onTafsir={(ayah, source) => open({ type: "study", ayah, source })}
-          onRadio={() => whenHere(Radio, () => tune(true))}
+          onRadio={() =>
+            whenHere(Radio, () => {
+              tune(true);
+              // The sheet it opened with is done with, and would be there again on the way back.
+              setChoosing(undefined);
+            })
+          }
           onExit={leaveListening}
         />
         {studySheet}

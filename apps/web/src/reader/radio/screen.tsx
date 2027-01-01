@@ -1,6 +1,6 @@
 import { MoonStar, Pause, Play, SkipBack, SkipForward, Star } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { programBeside } from "@/lib/quran/radio";
 import { Equalizer } from "../listening/equalizer";
@@ -9,6 +9,7 @@ import { NamedChoice } from "../listening/named-choice";
 import { coloursOf } from "../listening/palettes";
 import { useTimerLabel } from "../listening/timer";
 import { Sheet, SheetLook } from "../sheet";
+import { everyWhileSeen } from "../visible-interval";
 import { WavySlider } from "../wavy-slider";
 import { RadioCover } from "./cover";
 import { useHeardLine } from "./labels";
@@ -184,7 +185,9 @@ function Picture({ radio, ratio = 16 / 9 }: { radio: RadioPlayer; ratio: number 
       setTimeout(() => picture.isConnected || radio.leavePicture());
     };
   }, [radio]);
-  return <div ref={place} className="radio-picture" style={{ aspectRatio: ratio }} />;
+  return (
+    <div ref={place} className="radio-picture" style={{ "--ratio": ratio } as CSSProperties} />
+  );
 }
 
 /** «١٢:٠٥», with the hours only where there are some. */
@@ -209,10 +212,8 @@ function PlaceSlider({ radio, moving }: { radio: RadioPlayer; moving: boolean })
     // A length that was known stays while the connection is made again.
     const look = () =>
       setAt((last) => ({ place: radio.place, length: radio.length ?? last.length }));
+    if (moving) return everyWhileSeen(1000, look);
     look();
-    if (!moving) return;
-    const timer = window.setInterval(look, 1000);
-    return () => clearInterval(timer);
   }, [radio, moving]);
   const value = Math.min(preview ?? place, length ?? 0);
   return (

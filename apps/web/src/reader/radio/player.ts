@@ -73,6 +73,8 @@ export class RadioPlayer implements Radio {
   private heardAt: number | undefined;
   private retry: number | undefined;
   private silence: number | undefined;
+  /** Runs while it is asked to play and nothing is heard. */
+  private patience: number | undefined;
   private timing: number | undefined;
 
   snapshot = () => this.state;
@@ -126,9 +128,12 @@ export class RadioPlayer implements Radio {
     this.close({ playing: false, loading: false });
   }
 
-  /** Its picture is out of sight: it would be fetched and paid for without anybody watching. */
+  /**
+   * Its picture is out of sight: it would be fetched and paid for without anybody watching. The system's controls go
+   * too, which would play it there.
+   */
   leavePicture = () => {
-    if (this.state.program.picture) this.giveWay();
+    if (this.state.program.picture) radioTurn.end();
   };
 
   step = (by: 1 | -1) => {
@@ -210,6 +215,8 @@ export class RadioPlayer implements Radio {
       failure: undefined,
       ratio: undefined,
     });
+    this.stopWaiting();
+    this.expectSound();
     this.open();
   }
 
@@ -228,13 +235,15 @@ export class RadioPlayer implements Radio {
     on("waiting", () => {
       if (!this.state.playing) return;
       this.update({ loading: true });
+      this.expectSound();
       this.listen();
     });
     on("progress", () => this.state.loading && this.listen());
     on("ended", () => this.ended());
     on("error", () => this.failed());
-    // Not by [pause]: the headphones are gone, or another app took the speaker.
-    on("pause", () => this.state.playing && !element.ended && this.pause());
+    // Not by [pause]: the headphones are gone, or another app took the speaker. The event of a pause that was taken back
+    // at once comes when it plays again.
+    on("pause", () => this.state.playing && element.paused && !element.ended && this.pause());
     on("resize", () => {
       const { videoWidth, videoHeight } = this.picture;
       if (videoWidth && videoHeight) this.update({ ratio: videoWidth / videoHeight });
@@ -259,7 +268,21 @@ export class RadioPlayer implements Radio {
     this.silence = window.setTimeout(() => this.recover(), SILENT_MS);
   }
 
+  /**
+   * Gives it up once nothing was heard for [PATIENCE_MS]. Not left to the next failure: a connection that brings a little
+   * now and then never fails, and never sounds.
+   */
+  private expectSound() {
+    this.patience ??= window.setTimeout(() => this.fail("connection"), PATIENCE_MS);
+  }
+
+  private stopWaiting() {
+    window.clearTimeout(this.patience);
+    this.patience = undefined;
+  }
+
   private heard() {
+    this.stopWaiting();
     window.clearTimeout(this.silence);
     this.heardAt ??= Date.now();
     this.update({ loading: false });
@@ -302,6 +325,7 @@ export class RadioPlayer implements Radio {
     }
     if (now - this.lostAt > PATIENCE_MS) return this.fail("connection");
     this.close({ loading: true });
+    this.expectSound();
     const wait = Math.min(1000 * 2 ** this.tries++, LONGEST_WAIT_MS);
     this.retry = window.setTimeout(() => this.open(), wait);
   }
@@ -309,6 +333,7 @@ export class RadioPlayer implements Radio {
   /** Ends the connection, after which the state is [patch]; the place in a recording stays. */
   private close(patch: Partial<RadioState>) {
     if (!this.state.program.live) this.kept = this.place;
+    if (!patch.loading) this.stopWaiting();
     this.leave();
     this.update({ held: false, ...patch });
   }

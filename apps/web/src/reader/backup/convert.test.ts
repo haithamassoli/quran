@@ -99,6 +99,7 @@ const stores: Record<string, string> = {
   "listening-shuffle": "reciter",
   "listening-favorite-reciters": JSON.stringify(["husary", "of-a-newer-version"]),
   "listening-favorite-excerpts": JSON.stringify(["tvquran-707"]),
+  "radio-favorites": JSON.stringify(["saudi", "of-a-newer-version"]),
   theme: "dark",
   "reader-black": "0",
   "reader-white": "0",

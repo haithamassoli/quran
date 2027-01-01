@@ -134,12 +134,50 @@ it("asks again for what broke off, and says so once it has been gone for long", 
 it("takes a connection that brings nothing for lost", () => {
   const { sound } = heard();
   sound.say("waiting");
-  vi.advanceTimersByTime(14_000);
+  vi.advanceTimersByTime(8000);
   sound.say("progress");
   vi.advanceTimersByTime(14_000);
   expect(sound.opened).toBe(1);
   vi.advanceTimersByTime(2000);
   expect(sound.opened).toBe(2);
+});
+
+it("gives up a connection that brings a little now and then and never sounds", () => {
+  const { radio, sound } = heard();
+  sound.say("waiting");
+  for (let i = 0; i < 29; i++) {
+    vi.advanceTimersByTime(1000);
+    sound.say("progress");
+  }
+  expect(radio.snapshot().loading).toBe(true);
+  vi.advanceTimersByTime(1000);
+  expect(radio.snapshot()).toMatchObject({ playing: false, failure: "connection" });
+  radio.play();
+  sound.say("playing");
+  vi.advanceTimersByTime(60_000);
+  expect(radio.snapshot()).toMatchObject({ playing: true, loading: false });
+});
+
+it("leaves the system nothing to play once its picture is out of sight", () => {
+  const { radio } = heard(programsOf("videos")[0]);
+  expect(radioTurn.current()).toBe(radio);
+  radio.leavePicture();
+  expect(radioTurn.current()).toBeUndefined();
+  expect(radio.snapshot().playing).toBe(false);
+  const station = heard().radio;
+  station.leavePicture();
+  expect(radioTurn.current()).toBe(station);
+});
+
+it("plays on when a pause is taken back before its event comes", () => {
+  const { radio, sound } = heard(programsOf("tabari")[0]);
+  const said = vi.spyOn(sound, "say").mockReturnValue(true);
+  radio.pause();
+  radio.play();
+  said.mockRestore();
+  sound.say("pause");
+  expect(radio.snapshot().playing).toBe(true);
+  expect(sound.paused).toBe(false);
 });
 
 it("does not ask again for a station that is refused", () => {
