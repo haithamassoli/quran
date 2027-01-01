@@ -68,7 +68,7 @@ export const SETTLE_MS = 150;
 export interface Wheel {
   time: number;
   distance: number;
-  /** The last event came in whole steps, as a notch does. */
+  /** Every event since the wheel was last at rest came in whole steps, as notches do. */
   whole: boolean;
   turned?: { forward: boolean; fastest: number; slowest: number };
 }
@@ -95,11 +95,10 @@ export function wheelTurn(
   { delta, time, units }: { delta: number; time: number; units: number },
 ): { wheel: Wheel; turn?: "next" | "previous" } {
   const gap = before ? time - before.time : Number.POSITIVE_INFINITY;
-  const whole = units !== 0 && units % 120 === 0;
+  const rested = gap > WHEEL_REST_MS;
   // A trackpad has such an event now and then, among others. A wheel has nothing else.
-  const notch =
-    whole &&
-    (gap > WHEEL_REST_MS || (before?.whole === true && (units !== -3 * delta || gap >= NOTCH_MS)));
+  const whole = units !== 0 && units % 120 === 0 && (rested || before?.whole === true);
+  const notch = whole && (rested || units !== -3 * delta || gap >= NOTCH_MS);
   const speed = Math.abs(delta) / Math.min(Math.max(gap, FRAME_MS), WHEEL_REST_MS);
   let distance = 0;
   if (before && gap <= WHEEL_REST_MS) {

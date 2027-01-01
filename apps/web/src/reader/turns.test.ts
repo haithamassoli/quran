@@ -118,6 +118,9 @@ describe("the wheel", () => {
     expect(turns([67], { every: 64, from: wheel }).made).toEqual([]);
     // 22 and 18 in one, as many units as a notch.
     expect(turns([40], { every: 50, from: wheel }).made).toEqual([]);
+    // And two such in a row.
+    const early = turns(fling.slice(0, 9)).wheel;
+    expect(turns([80, 40], { every: 48, from: early }).made).toEqual([]);
   });
 
   it("turns a page for each notch of a mouse's wheel", () => {

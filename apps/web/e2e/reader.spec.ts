@@ -741,6 +741,7 @@ test.describe("the turning pages, turned one after another", () => {
     await page.mouse.move(400, 600);
     await page.mouse.wheel(0, 120);
     await sliderAt(page, "٥١");
+    await expect(page.locator(".pager [aria-live]")).toHaveText("الصفحة ٥١");
     await button(page, "الصفحة التالية").click();
     await expect.poll(() => middle(page)).toBe(52);
     late.release();

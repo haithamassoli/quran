@@ -132,6 +132,8 @@ export function Pager({
   // The view in the middle.
   const [view, setView] = useState(() => viewOf(going?.page ?? page.page, step));
   const middle = useRef(view);
+  // The view that the slides stood still at last.
+  const [still, settle] = useState(view);
   // The pages are built when the browser has the time, never between two frames of a turn or a finger and its page.
   const drawn = useDeferredValue(view);
   // The reader came to [view] from the one after it, and is likely to go on that way.
@@ -207,6 +209,7 @@ export function Pager({
       return;
     }
     heading.current = undefined;
+    settle(i);
     // A link to the left page of two facing pages keeps that page, and its selected ayah, on arriving there.
     if (viewOf(reported.current, step) === i) return;
     const n = firstOf(i, step);
@@ -418,7 +421,9 @@ export function Pager({
       </div>
       {/* Says where a turn ended. The pages passed on the way, and all the words of the one it ended on, are not said. */}
       <p className="sr-only" aria-live="polite">
-        {t("page", { page: formatNumber(page.page) })}
+        {t("page", {
+          page: formatNumber(viewOf(page.page, step) === still ? page.page : firstOf(still, step)),
+        })}
       </p>
     </section>
   );

@@ -7,7 +7,7 @@ paths:
   - "apps/web/src/lib/{service-worker,metadata,policy}.ts"
   - "apps/web/src/components/{status-page,server-error,ipad-to-store,service-worker}.tsx"
   - "apps/web/src/components/{surah-index,surah-index-later,surah-article,json-ld}.tsx"
-  - "apps/web/src/reader/{offline,lasting,opening,outdated,boot,data,features,recover}.{ts,tsx}"
+  - "apps/web/src/reader/{offline,lasting,opening,outdated,boot,data,features,recover,pager,pages}.{ts,tsx}"
   - "apps/web/src/reader/share/{card,card-text,card-title}.ts"
 ---
 
