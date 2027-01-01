@@ -15,7 +15,7 @@ import { type AyahSpan, spansFromStarts, type TimingKind } from "@/lib/quran";
  *
  * Wahy's alignment skips an ayah here and there, most often the last of a surah. A skipped ayah is heard within the
  * one before it, so both get that one stretch. A response that numbers the ayahs out of order, misses the first one
- * (but see ) or more than [maxMissing], is refused, so a stretch never plays the wrong ayah.
+ * (but see `withOpeningAyah`) or more than [maxMissing], is refused, so a stretch never plays the wrong ayah.
  *
  * [openings] is the ayah of the mushaf that each timed ayah opens, 0 for one that begins inside an ayah of the mushaf
  * (`timedAyahs`): a recitation of Warsh, for one, is timed by another count. An ayah of the mushaf that opens none is

@@ -68,8 +68,8 @@ One search goes through all three, and a list without a match points to the one 
 
 - A shuffle draws at once, when a surah ends and when the same choice is tapped again. It is kept across launches.
 - It never draws what was just heard, nor a reciter of another riwaya: a listener to Hafs does not get Warsh by lot.
-- With «قارئ عشوائي» a surah that ended starts over in another voice.
-- Next draws again; previous goes back to what was heard before the draw.
+- With «قارئ عشوائي» a surah that ended starts over in another voice, or another follows if the riwaya has none.
+- Next draws again; previous goes back to before the draw.
 - «استماع» and «استمع من هنا» go back to «بالترتيب».
 
 ## «مؤقّت النوم»
@@ -101,7 +101,7 @@ One search goes through all three, and a list without a match points to the one 
 - Left alone while the voice is heard, everything but the ayah fades. The next touch only wakes the screen, even over
   the hidden pause button. It never rests in a pause, away from the recited ayah, under a sheet or with the keyboard on
   a control, nor, on the phones, with a screen reader.
-- Folding or turning keeps the ayah and an open sheet.
+- Folding or turning keeps ayah and sheet.
 - A link to this screen waits silently on its ayah, and the reader's own place stays saved until they play.
 
 ## Check
@@ -112,12 +112,12 @@ One search goes through all three, and a list without a match points to the one 
 - Scroll away from the voice, on a phone upright and on its side: the next ayah moves nothing.
 - Repeat the last ayah of a surah twice with the phone locked: it is heard twice, and the next surah does not start.
 - Let a surah end in the listening mode, then in the mushaf: the next one starts where it was left, then at ayah 1.
-- Shuffle, press next twice, then previous twice: what was heard comes back.
+- Shuffle, press next twice, then previous twice: what was heard returns.
 - محمد رفعت (partial) after al-Baqara, and a selected recitation in which ayahs return, such as الحاقة
   of مصطفى إسماعيل: the marked ayah is the one heard, also after a step back.
 - «القارئ» on a phone, upright and on its side: open a reciter with several selected recitations, star one and a
   reciter, restart the app, and play both from «المفضلة».
-- Flight mode: a downloaded surah plays, another fails and can be tried again.
+- Flight mode: a downloaded surah plays, another fails and can be retried.
 - Safari: reload halfway through downloading al-Baqara. It goes on from there.
 - Lock the phone as a streamed surah ends: the next starts.
 - Search surahs, voices and downloads on a phone and a tablet on their side: matches stay above the keyboard.
