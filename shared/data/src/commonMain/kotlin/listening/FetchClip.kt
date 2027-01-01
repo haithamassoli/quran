@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.data.listening
 
 import com.haithamassoli.aywabayan.data.network.UnansweredException
 import com.haithamassoli.aywabayan.data.network.streamingClient
+import com.haithamassoli.aywabayan.data.study.Outcome
 import com.haithamassoli.aywabayan.data.study.discardDownload
 import com.haithamassoli.aywabayan.data.study.downloadResuming
 import io.ktor.client.HttpClient
@@ -57,7 +58,8 @@ internal suspend fun fetchFile(
     files.createDirectories(target.parent!!)
     var isCut = false
     try {
-        isCut = !downloadResuming(url, partial, inPercents(progress), keep = true, accepts = ::isMp3)
+        val outcome = downloadResuming(url, partial, inPercents(progress), keep = true, accepts = ::isMp3)
+        isCut = outcome != Outcome.Whole
         if (isCut) throw IOException("Incomplete audio response")
         files.atomicMove(partial, target)
     } finally {
@@ -69,7 +71,7 @@ internal suspend fun fetchFile(
 internal fun partialOf(target: Path) = target.parent!! / "${target.name}$PARTIAL_SUFFIX"
 
 /** Reports each new percent: a surah arrives in thousands of pieces. It goes back when a surah has to start again. */
-private fun inPercents(progress: suspend (Float) -> Unit): suspend (Float) -> Unit {
+internal fun inPercents(progress: suspend (Float) -> Unit): suspend (Float) -> Unit {
     var shown = 0
     return { fraction ->
         val percent = (fraction * PERCENT).toInt()

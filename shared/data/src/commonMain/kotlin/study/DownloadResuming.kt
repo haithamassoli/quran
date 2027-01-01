@@ -28,8 +28,8 @@ private val client by lazy { streamingClient(STALL_MS, retries = 0) }
 
 /**
  * Downloads [url] to [target], going on from where a dropped connection stopped: starting 180 MB again for a
- * moment without network would never finish on a train. Gives up, returning `false`, after [ATTEMPTS] attempts in
- * a row that brought nothing.
+ * moment without network would never finish on a train. Gives up after [ATTEMPTS] attempts in a row that brought
+ * nothing.
  *
  * With [keep] it also goes on from what an earlier call left in [target], and leaves there what it could not finish.
  * Beside it lies a note of the version it is part of, so a file that changed meanwhile is never spliced: the caller
@@ -47,7 +47,7 @@ internal suspend fun downloadResuming(
     http: HttpClient = client,
     keep: Boolean = false,
     accepts: (ByteArray) -> Boolean = { true },
-): Boolean {
+): Outcome {
     if (!keep) FileSystem.SYSTEM.writing { delete(target) }
     val transfer = Transfer(http, url, target, onProgress, if (keep) versionNote(target) else null, accepts)
     var outcome = Outcome.Cut
@@ -70,7 +70,7 @@ internal suspend fun downloadResuming(
         }
     }
     if (outcome == Outcome.Whole && keep) deleteQuietly(versionNote(target))
-    return outcome == Outcome.Whole
+    return outcome
 }
 
 /** Removes what [downloadResuming] kept in [target]. */
@@ -81,7 +81,8 @@ internal fun discardDownload(target: Path) {
 
 private fun versionNote(target: Path) = target.parent!! / "${target.name}.version"
 
-private enum class Outcome { Whole, Cut, Refused }
+/** [Cut] may be [Whole] after another call; what was [Refused] would only be refused again. */
+internal enum class Outcome { Whole, Cut, Refused }
 
 /** What a file is recognised by: the [name] its host gives this version, and its [length] where the host says it. */
 private class Version(
