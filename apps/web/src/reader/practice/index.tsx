@@ -20,8 +20,9 @@ import { answerTo, PortionBar, PortionDone, PortionPanel } from "../hifz/session
 import { useQuiet, useSendHifz } from "../hifz/store";
 import { faultsIn } from "../hifz/take";
 import { useTwins } from "../hifz/twins";
+import { useLinesAhead } from "../lines";
 import { Mushaf } from "../mushaf";
-import { loadPage, Retry, revealIn, useLineImages } from "../pages";
+import { Retry, revealIn, useLineImages } from "../pages";
 import type { Catalog, GoTo, ReaderPage, Word } from "../types";
 import { besideQuery, useMedia } from "../window-shape";
 import { canVibrate } from "./chime";
@@ -245,11 +246,6 @@ function Page({
     document.addEventListener("visibilitychange", left);
     return () => document.removeEventListener("visibilitychange", left);
   }, [learning]);
-  // The next page is there when it is asked for.
-  const upcoming = portion?.steps[portion.index + 1]?.page;
-  useEffect(() => {
-    if (upcoming) loadPage(upcoming).catch(() => {});
-  }, [upcoming]);
   const answered = useRef<Recorded>(undefined);
   // The words have to be painted once before they can fade.
   const leave = useEffectEvent(() => setShown(new Set(start)));
@@ -401,6 +397,9 @@ function Page({
 
   // The words are drawn from the line images, which a page drawn with its font has not decoded yet.
   const images = useLineImages(page);
+  // The next page is there when it is asked for. «استمع وردّد» turns its own.
+  const upcoming = portion ? portion.steps[portion.index + 1]?.page : page.page + 1;
+  useLinesAhead(images.ready && !listening ? upcoming : undefined);
   // The eye hides a page that shows every word and shows any other whole, as the hold of ＋ and − does.
   const whole = words.length > 0 && words.every((w) => shown.has(w.key));
   const last = page.page >= 604;

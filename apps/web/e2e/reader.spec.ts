@@ -1,8 +1,10 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { pageFont, pageFontIndex } from "./page-font";
 import {
   catalog,
   coming,
   hold,
+  leaveSession,
   lines,
   mushaf,
   pageOf,
@@ -774,6 +776,77 @@ test("＋ leads to the next page once the whole page shows, not on the tap that 
   await expect(page.locator(".ink")).toHaveCount(0);
 });
 
+test("memorization has the next page there without the font it never shows, which reading then gets", async ({
+  page,
+}) => {
+  await reader(page);
+  await page.route("**/api/tajweed/1", (route) => route.fulfill({ body: pageFontIndex }));
+  const fonts: string[] = [];
+  let send = () => {};
+  const sent = new Promise<void>((resolve) => {
+    send = resolve;
+  });
+  await page.route("https://verses.quran.foundation/**", async (route) => {
+    fonts.push(new URL(route.request().url()).pathname.split("/").at(-1) ?? "");
+    await sent;
+    return route.fulfill({
+      contentType: "font/ttf",
+      headers: { "Access-Control-Allow-Origin": "*" },
+      body: pageFont,
+    });
+  });
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (/\/(page|lines)\/\d+(\/|$)/.test(pathname)) asked.push(pathname);
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/page/2?mode=practice");
+  await expect(page.locator(".practice-stage [data-page='2']")).toBeVisible();
+  const next = ["/api/mushaf/page/3", "/api/mushaf/lines/3/8.png"];
+  await expect.poll(() => asked.filter((path) => next.includes(path))).toEqual(next);
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.locator(".practice-stage [data-page='3']")).toBeVisible();
+  expect(asked.filter((path) => path === next[0])).toHaveLength(1);
+  expect(fonts).not.toContain("p3.ttf");
+
+  // In reading the page is there at once, and takes its font as soon as that has come.
+  const read = page.locator(".reader-stage [data-page='3']");
+  await leaveSession(page, () => expect(read.locator(".ink")).toBeVisible({ timeout: 1000 }));
+  await expect.poll(() => fonts).toContain("p3.ttf");
+  send();
+  await expect(read.locator(".qcf-run")).toBeVisible();
+});
+
+test("a page from memorization stays drawn when the reader scrolls on before its font is here", async ({
+  page,
+}) => {
+  await reader(page);
+  await page.route("**/api/tajweed/1", (route) => route.fulfill({ body: pageFontIndex }));
+  // The font of the page left never comes, that of the next one does.
+  await page.route("https://verses.quran.foundation/**", (route) =>
+    route.request().url().includes("p2.ttf")
+      ? undefined
+      : route.fulfill({
+          contentType: "font/ttf",
+          headers: { "Access-Control-Allow-Origin": "*" },
+          body: pageFont,
+        }),
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/page/2?mode=practice");
+  await expect(page.locator(".practice-stage [data-page='2']")).toBeVisible();
+  // The page gives its font up after 2.5 s, and is drawn from the same images again: the clock stops before that.
+  await page.clock.install();
+  await page.clock.pauseAt(Date.now() + 1000);
+  const left = page.locator(".reader-stage [data-page='2']");
+  await leaveSession(page, () => expect(left).toBeVisible({ timeout: 1000 }));
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.locator(".reader-stage [data-page='3']")).toBeInViewport({ ratio: 0.5 });
+  await expect(page).toHaveURL(/\/page\/3(\?|$)/);
+  await expect(left).toBeAttached();
+});
+
 test("the lines and the numbers that tell an ayah's length can be hidden", async ({ page }) => {
   await reader(page);
   await enterPractice(page);
@@ -844,6 +917,51 @@ test("listen repeats the selected recording then offers recitation without openi
   expect(requests).toEqual(
     Array(2).fill("https://everyayah.com/data/Minshawy_Murattal_128kbps/001001.mp3"),
   );
+});
+
+test("a passage that goes on over the page has the next page's images wait for the ayah to sound", async ({
+  page,
+}) => {
+  const events: string[] = [];
+  await page.route("https://everyayah.com/**", async (route) => {
+    events.push("ayah asked for");
+    // Whatever was asked for with it has gone out before this.
+    await page.evaluate(() => fetch("/api/mushaf/catalog").then((answer) => answer.text()));
+    events.push("ayah sent");
+    return route.fulfill({ contentType: "audio/wav", body: silentClip(8000) });
+  });
+  await savesData(page);
+  await reader(page);
+  // An ayah a page, for two pages.
+  await mushaf(page, {
+    ...texts,
+    catalog: () => ({ ...catalog(2), pages: [1, 1] }),
+    page: (id) => {
+      const { ayahs, words, markers, ...rest } = pageOf(id);
+      const key = 1000 + Number(id);
+      return {
+        ...rest,
+        ayahs: ayahs.map((ayah) => ({ ...ayah, ayah: Number(id), key })),
+        words: words.map((word) => ({ ...word, ayah: Number(id), key: key * 1000 + 1 })),
+        rects: [{ key, line: 8, left: 0.3, right: 0.6 }],
+        markers: markers.map((marker) => ({ ...marker, key })),
+      };
+    },
+  });
+  // They do not come, so that they are asked for each time.
+  await page.route("**/api/mushaf/lines/2/8.png", (route) => {
+    events.push("images");
+    return route.abort();
+  });
+  await enterPractice(page);
+  await openTool(page, "استمع وردّد");
+  const screen = page.getByRole("dialog", { name: "استمع وردّد" });
+  await screen.getByRole("slider", { name: "نهاية المقطع" }).press("ArrowLeft");
+  await expect(screen.getByRole("alert")).toBeVisible();
+  events.length = 0;
+  await button(page, "ابدأ الاستماع").click();
+  await expect.poll(() => events).toContain("images");
+  expect(events).toEqual(["ayah asked for", "ayah sent", "images"]);
 });
 
 /** Al-Minshawi's download, of which these tests need one ayah. */

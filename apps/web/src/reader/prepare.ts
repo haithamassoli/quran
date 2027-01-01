@@ -33,7 +33,7 @@ export const lineImage = (page: ReaderPage, line: { line: number; image?: string
   line.image ?? `/api/mushaf/lines/${page.page}/${line.line}.png`;
 
 /** Decodes an image as the line masks fetch it, with the same CORS mode as CSS. */
-export async function decodeImage(src: string, priority?: "high") {
+export async function decodeImage(src: string, priority?: RequestPriority) {
   const image = new Image();
   image.crossOrigin = "anonymous";
   if (priority) image.fetchPriority = priority;
