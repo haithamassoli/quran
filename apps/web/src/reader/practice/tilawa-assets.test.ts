@@ -1,6 +1,10 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { MODEL_REGISTRY, REFERENCE } from "@tilawa/core";
 import { env } from "onnxruntime-web/all";
 import { expect, test } from "vitest";
+import { runtime } from "./speech-files";
 
 /**
  * What a first recitation downloads from our own copy (`tilawaAssetBase`). A new version of either package can ask
@@ -21,4 +25,15 @@ test("asks for the files that were uploaded", () => {
     "reference/ref-v3.json 9e9cdfa8e6cf394306b0980d9a0db33040aa187fbb1ad2c797271eaf555ed077",
     "runtime/ort/1.30.0/",
   ]);
+});
+
+// The copy that Safari keeps is checked against these, and a wrong one would be downloaded on every visit again.
+test("knows the runtime that is installed", () => {
+  const name = "ort-wasm-simd-threaded.jsep.wasm";
+  const file = readFileSync(createRequire(import.meta.url).resolve(`onnxruntime-web/${name}`));
+  expect(runtime).toEqual({
+    path: `runtime/ort/${env.versions.web}/${name}`,
+    bytes: file.length,
+    sha256: createHash("sha256").update(file).digest("hex"),
+  });
 });

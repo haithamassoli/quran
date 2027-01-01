@@ -13,6 +13,7 @@ import type {
 import type { Microphone, PreparedMicrophone } from "@tilawa/core/web";
 import { tilawaAssetBase } from "@/lib/quran";
 import { type Recording, record } from "./recorder";
+import { loadTilawa } from "./speech-files";
 
 export type Sdk = typeof import("@tilawa/core/web");
 export type Failure = "denied" | "micError" | "loadError" | "error";
@@ -115,7 +116,7 @@ export function startTake(
       // The load belongs to this take, which ends it when it is cancelled: only an engine that is ready is kept.
       engine =
         reuse() ??
-        (await sdk.createTilawa({
+        (await loadTilawa(sdk, {
           assetBase: tilawaAssetBase(),
           tier: "lite",
           telemetry: false,
