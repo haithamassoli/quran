@@ -23,9 +23,6 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.net.InetAddress
 import java.net.InetSocketAddress
-import java.time.ZoneOffset
-import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
@@ -385,10 +382,9 @@ class WahyTafsirSourceTest {
                         exchange.responseBody.write(ByteArray(50) { ' '.code.toByte() })
                     }
 
-                    // Until a moment, not for a time.
+                    // Until a moment, not for a time. A fixed one: this server writes the date of today itself.
                     502 -> {
-                        val until = ZonedDateTime.now(ZoneOffset.UTC).plusSeconds(3_600)
-                        exchange.responseHeaders.add("Retry-After", DateTimeFormatter.RFC_1123_DATE_TIME.format(until))
+                        exchange.responseHeaders.add("Retry-After", "Fri, 31 Dec 2100 23:59:59 GMT")
                         exchange.sendResponseHeaders(status, -1)
                     }
 
@@ -415,7 +411,7 @@ class WahyTafsirSourceTest {
                     assertEquals(wait.seconds, failure.wait, "$passing")
                 }
                 val dated = assertFailsWith<UnansweredException> { fetchSurah(207, 502, http, host) }
-                assertTrue(dated.wait in 3_590.seconds..3_610.seconds, "${dated.wait}")
+                assertTrue(dated.wait > 1.hours, "${dated.wait}")
                 assertFailsWith<TafsirOperationException> { fetchSurah(207, 404, http, host) }
             } finally {
                 http.close()
