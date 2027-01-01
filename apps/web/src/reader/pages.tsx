@@ -348,7 +348,12 @@ export function Slot({
       current = false;
     };
   }, [number, shown, failed, load]);
-  const drawn = shown ?? (page.page === number && hasImages(page) ? page : undefined);
+  // The line images of a page that comes from memorization stand in for it, also when the reader has moved on before its
+  // font is here.
+  const images = page.page === number && hasImages(page) ? page : undefined;
+  const [kept, keep] = useState(images);
+  if (images && kept !== images) keep(images);
+  const drawn = shown ?? images ?? (kept?.page === number ? kept : undefined);
   if (drawn) return <Mushaf {...props} {...onPage(drawn, props)} page={drawn} />;
   if (failed) return <Retry retry={() => fail(false)} />;
   return <p className="page-placeholder">{formatNumber(number)}</p>;

@@ -818,6 +818,35 @@ test("memorization has the next page there without the font it never shows, whic
   await expect(read.locator(".qcf-run")).toBeVisible();
 });
 
+test("a page from memorization stays drawn when the reader scrolls on before its font is here", async ({
+  page,
+}) => {
+  await reader(page);
+  await page.route("**/api/tajweed/1", (route) => route.fulfill({ body: pageFontIndex }));
+  // The font of the page left never comes, that of the next one does.
+  await page.route("https://verses.quran.foundation/**", (route) =>
+    route.request().url().includes("p2.ttf")
+      ? undefined
+      : route.fulfill({
+          contentType: "font/ttf",
+          headers: { "Access-Control-Allow-Origin": "*" },
+          body: pageFont,
+        }),
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/page/2?mode=practice");
+  await expect(page.locator(".practice-stage [data-page='2']")).toBeVisible();
+  // The page gives its font up after 2.5 s, and is drawn from the same images again: the clock stops before that.
+  await page.clock.install();
+  await page.clock.pauseAt(Date.now() + 1000);
+  const left = page.locator(".reader-stage [data-page='2']");
+  await leaveSession(page, () => expect(left).toBeVisible({ timeout: 1000 }));
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.locator(".reader-stage [data-page='3']")).toBeInViewport({ ratio: 0.5 });
+  await expect(page).toHaveURL(/\/page\/3(\?|$)/);
+  await expect(left).toBeAttached();
+});
+
 test("the lines and the numbers that tell an ayah's length can be hidden", async ({ page }) => {
   await reader(page);
   await enterPractice(page);
