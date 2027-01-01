@@ -115,6 +115,12 @@ private class Device(
         state = received.settled(record.rows())
     }
 
+    /** What it sends as it is closed, whenever that arrives. */
+    fun leaving(): SyncRequest {
+        state = state.preparing(record.rows(), last = true) { "push-${ids++}" }
+        return SyncRequest(SyncSpace.RECORD, state.cursor, state.epoch, state.pending)
+    }
+
     /** Until neither side has anything new. */
     fun settle() = repeat(4) { sync() }
 
@@ -243,6 +249,24 @@ class SyncEngineTest {
         assertTrue(received.changes.isEmpty())
         assertNull(state.pending)
         assertTrue(state.waiting(phone.record.rows()))
+    }
+
+    @Test
+    fun aPushSentAsTheAppClosedMayArriveLateAndCountsOnce() {
+        phone.read(60)
+        phone.settle()
+        phone.read(30)
+        val late = phone.leaving()
+        // The next visit sends it again and goes on, and loses the answer to what it sent then.
+        phone.sync()
+        phone.read(10)
+        phone.sync(answerLost = true)
+        server.exchange(late)
+        phone.read(5)
+        phone.settle()
+        assertEquals(105, phone.today.seconds)
+        meet(phone, tablet)
+        assertEquals(105, tablet.today.seconds)
     }
 
     @Test

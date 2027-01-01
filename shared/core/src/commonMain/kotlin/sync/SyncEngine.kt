@@ -6,9 +6,14 @@ import kotlinx.serialization.json.JsonElement
 /**
  * The state with the next push in it, if this device changed anything. Store it before sending: what was sent has to be
  * known even if the app dies before the answer.
+ *
+ * [last] is for a push sent as the app closes, by a request nobody waits for: it may reach the server long after, when
+ * the next visit has sent it again and gone on. So it goes by a device of its own. The server remembers one push of each,
+ * and a late one would take the place of the push that came after it, which could then be counted twice.
  */
 fun SyncState.preparing(
     held: SyncRows,
+    last: Boolean = false,
     newId: () -> String,
 ): SyncState {
     if (pending != null) return this
@@ -22,13 +27,17 @@ fun SyncState.preparing(
             if (key in held || base.hash.isNone) null else SyncChange(key, base.rev, null)
         }
     val all = (changed + gone).sortedWith(compareBy({ it.size > SYNC_BATCH_CHARS / 2 }, { it.key }))
-    return if (all.isEmpty()) this else pushing(all.batch(), newId())
+    return if (all.isEmpty()) this else pushing(all.batch(), newId(), last)
 }
 
 private fun SyncState.pushing(
     changes: List<SyncChange>,
     id: String,
-): SyncState = copy(device = device ?: id, pending = SyncPush(id, device ?: id, changes))
+    last: Boolean,
+): SyncState {
+    val device = device ?: id
+    return copy(device = device, pending = SyncPush(id, if (last) "$device/last" else device, changes))
+}
 
 private val SyncChange.size get() = value?.length ?: 0
 

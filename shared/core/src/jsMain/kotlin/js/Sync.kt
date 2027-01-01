@@ -97,11 +97,12 @@ class SyncBook internal constructor(
     /** Whether the first meeting with the account is over (`SyncState.met`). */
     val met: Boolean get() = state.met
 
-    /** With what changed here as its push, which goes by [id]. Store it before sending. */
+    /** With what changed here as its push, which goes by [id]; [last] as the page closes. Store it before sending. */
     fun preparing(
         held: SyncHeld,
         id: String,
-    ): SyncBook = SyncBook(space, state.preparing(held.rows) { id })
+        last: Boolean = false,
+    ): SyncBook = SyncBook(space, state.preparing(held.rows, last) { id })
 
     fun waiting(held: SyncHeld): Boolean = state.waiting(held.rows)
 
