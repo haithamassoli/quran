@@ -852,6 +852,64 @@ test.describe("the turning pages, turned one after another", () => {
     await expect.poll(() => middle(page)).toBe(1);
   });
 
+  test("to a page that did not come are saved once it does, and leave the text on its own", async ({
+    page,
+  }) => {
+    await turning(page);
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await reader(page);
+    let online = false;
+    await page.route("**/api/mushaf/page/52", (route) =>
+      online ? route.fallback() : route.abort(),
+    );
+    const fail = async () => {
+      await page.goto("/page/51");
+      await expect(page.locator(".pager [data-page='51'] .word").first()).toBeInViewport();
+      await page.mouse.move(400, 600);
+      await page.mouse.wheel(0, 120);
+      await sliderAt(page, "٥٢");
+      await expect(button(page, "إعادة المحاولة")).toBeInViewport();
+    };
+    await fail();
+    // Beside the page the reader has.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(button(page, "إعادة المحاولة")).toBeInViewport();
+    online = true;
+    await button(page, "إعادة المحاولة").click();
+    await expect(page).toHaveURL(/\/page\/52(\?|$)/);
+
+    online = false;
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await fail();
+    await button(page, "الوضع: المصحف").click();
+    await page.getByRole("menuitem", { name: "المصحف النصي" }).click();
+    await sliderAt(page, "٥١");
+    online = true;
+    await button(page, "الصفحة التالية").click();
+    await expect(page).toHaveURL(/\/page\/52(\?|$)/);
+  });
+
+  test("by a key and then the wheel keep the last one when the window changes", async ({
+    page,
+  }) => {
+    await turning(page);
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await reader(page);
+    const late = await hold(page, 51);
+    await page.goto("/page/50");
+    await expect.poll(() => late.asked()).toBe(1);
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.locator(".pager [aria-live]")).toHaveText("الصفحة ٥١");
+    await page.mouse.move(400, 600);
+    await page.mouse.wheel(0, 120);
+    // The two share the window then.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(page.locator(".pager [data-page='52'] .word").first()).toBeInViewport();
+    late.release();
+    await expect(page.locator(".pager [data-page='51'] .word").first()).toBeInViewport();
+    await expect(page).toHaveURL(/\/page\/52(\?|$)/);
+  });
+
   test("go on from the page a wheel turned to, before it is here", async ({ page }) => {
     await turning(page);
     await page.setViewportSize({ width: 820, height: 1180 });

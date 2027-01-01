@@ -841,6 +841,8 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   function listen(ayah: Pick<Ayah, "surah" | "ayah" | "page"> | undefined = page.ayahs[0]) {
     close();
     if (!ayah) return;
+    // The voice is on the page there is, not on one that did not come.
+    if (going?.failed) backToStood();
     voice.end();
     // The recitation takes the automatic scroll's place at the foot of the page (native ReaderPanels.listen): left
     // running, the scroll would hide the dock and go on turning pages.
@@ -1038,13 +1040,16 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
         loading = false;
         // A later request replaced this one: its own outcome is what counts.
         if (signal?.aborted || pending.current !== target) return true;
+        const slid = how === "scroll" && turns;
         if (how === "follow") backToStood();
         else {
           coming.current = undefined;
-          stood.current = target;
+          // The turning pages alone are at it: the other views go on from the page there is.
+          if (slid) pending.current = stood.current;
+          else stood.current = target;
           settle((value) => value + 1);
         }
-        setGoing(how === "scroll" && turns ? { page: n, turned: true, failed: true } : undefined);
+        setGoing(slid ? { page: n, turned: true, failed: true } : undefined);
         if (how === "jump") setError(target);
         return false;
       },
@@ -1182,7 +1187,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       return;
     }
     if (heading) {
-      if (firstPage(heading.page) === firstPage(n)) return;
+      if (heading.page === n) return;
       // The turning pages were at the page asked for, and the reader turned on before it came.
       coming.current = undefined;
       pending.current = stood.current;
@@ -1191,11 +1196,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     }
     if (n === page.page && coming.current?.how !== "scroll") {
       // Back from a page that did not come.
-      if (going?.failed) {
-        pending.current = [n];
-        stood.current = pending.current;
-        setGoing(undefined);
-      }
+      if (going?.failed) setGoing(undefined);
       return;
     }
     // The page beside it came first.

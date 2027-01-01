@@ -189,9 +189,9 @@ export function Pager({
     },
     [step],
   );
-  // biome-ignore lint/correctness/useExhaustiveDependencies: what the last pager had not told, once.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: what the last pager had not told, or had not got, once.
   useEffect(() => {
-    if (opened !== start) onTurn(opened);
+    if (opened !== page.page) onTurn(opened);
   }, []);
   /** Sends the slides to view [i]. */
   const go = (i: number) => {
@@ -285,9 +285,11 @@ export function Pager({
   // A page the reader could not load, retried here: the reader takes its view once it has come, if it is on screen.
   // Any page of a view calls this as it loads, a neighbour too, so the page reported is the one turned to, whichever of
   // two facing pages came first. A view the slides have not come to rest on is reported then.
-  const arrived = (i: number) => () => {
-    if (i === viewOf(reported.current, step) && viewOf(page.page, step) !== i)
-      onTurn(reported.current);
+  const arrived = (n: number, i: number) => () => {
+    const to = reported.current;
+    // Beside the reader's page only the one turned to itself, tried again, is news.
+    const news = viewOf(page.page, step) !== i || (n === to && n !== page.page);
+    if (i === viewOf(to, step) && news) onTurn(to);
   };
   /** Page [n], in view [i]. */
   const slot = (n: number, i: number) => (
@@ -295,7 +297,7 @@ export function Pager({
       number={n}
       page={page}
       load={!quick && (i === view || mayLoad(n))}
-      onLoaded={arrived(i)}
+      onLoaded={arrived(n, i)}
       {...props}
     />
   );
