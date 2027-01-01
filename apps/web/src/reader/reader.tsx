@@ -673,7 +673,9 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   // they have, to read and press, until it comes: the number of the one on its way stands over it ([away]).
   const asks = going && !going.turned ? going : undefined;
   const heading = turns ? asks : undefined;
-  const away = turns && Pager ? undefined : going?.page;
+  // One that did not come has its slide in the turning pages, and nothing elsewhere.
+  const awaits = going?.failed && !turns ? undefined : going;
+  const away = turns && Pager ? undefined : awaits?.page;
   const slides = useRef<() => number>(null);
   const lastTurn = useRef(Number.NEGATIVE_INFINITY);
   const touch = useRef({ x: 0, y: 0 });
@@ -1042,7 +1044,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
           stood.current = target;
           settle((value) => value + 1);
         }
-        setGoing(undefined);
+        setGoing(how === "scroll" && turns ? { page: n, turned: true, failed: true } : undefined);
         if (how === "jump") setError(target);
         return false;
       },
@@ -1099,7 +1101,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     // The turning pages may be on their way to one that they have not reported. One that the voice is turning to is not
     // one the reader has turned to.
     const from = coming.current?.how === "follow" ? stood : pending;
-    goTo((slides.current?.() ?? firstPage(from.current[0])) + by * step);
+    goTo(firstPage(slides.current?.() ?? from.current[0]) + by * step);
   };
   // A mark on a tafsir, from the index, or a passage the search found: the page turns to its ayah, so that closing the
   // tafsir finds the reader there, and the study sheet opens on that tafsir once the page is in. By then the reader may
@@ -1180,14 +1182,24 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       return;
     }
     if (heading) {
-      if (firstPage(heading.page) === n) return;
+      if (firstPage(heading.page) === firstPage(n)) return;
       // The turning pages were at the page asked for, and the reader turned on before it came.
       coming.current = undefined;
       pending.current = stood.current;
       setGoing(undefined);
       settle((value) => value + 1);
     }
-    if (n === page.page && coming.current?.how !== "scroll") return;
+    if (n === page.page && coming.current?.how !== "scroll") {
+      // Back from a page that did not come.
+      if (going?.failed) {
+        pending.current = [n];
+        stood.current = pending.current;
+        setGoing(undefined);
+      }
+      return;
+    }
+    // The page beside it came first.
+    if (coming.current?.how === "scroll" && pending.current[0] === n) return;
     // The other views say so while they scroll; the turning pages only here, at rest.
     forgetLeft();
     void openPage(n, undefined, "scroll");
@@ -1576,7 +1588,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       ? onPage
       : null;
   // The controls go on from the page the reader sees, its number alone if it is still on its way.
-  const at = going?.page ?? error?.[0] ?? page.page;
+  const at = awaits?.page ?? error?.[0] ?? page.page;
   const slider = { page: at, catalog, goTo };
   const stacked = Boolean(session) && !shape.rails && visible && mode !== "practice";
   return (
@@ -1654,6 +1666,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
           page={page}
           catalog={catalog}
           goTo={goTo}
+          at={at}
           onTurn={turnPage}
           onExit={leaveSession}
           onIndex={() => open("index")}

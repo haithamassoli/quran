@@ -802,6 +802,56 @@ test.describe("the turning pages, turned one after another", () => {
     await expect(page).toHaveURL(/\/page\/51(\?|$)/);
   });
 
+  test("keep the page when the window changes in the middle of the turn", async ({ page }) => {
+    await turning(page);
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await reader(page);
+    const late = await hold(page, 51);
+    await page.goto("/page/50");
+    await expect.poll(() => late.asked()).toBe(1);
+    await page.mouse.move(400, 600);
+    await page.mouse.wheel(0, 120);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(number(page, "٥١")).toBeInViewport({ ratio: 0.9 });
+    late.release();
+    await expect(page).toHaveURL(/\/page\/51(\?|$)/);
+  });
+
+  test("keep the left page of two that the window shows, whichever comes first", async ({
+    page,
+  }) => {
+    await turning(page);
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await reader(page);
+    const late = await hold(page, 52);
+    await page.goto("/page/53");
+    await expect.poll(() => late.asked()).toBe(1);
+    await page.mouse.move(400, 600);
+    await page.mouse.wheel(0, -120);
+    await expect(page.locator(".pager [aria-live]")).toHaveText("الصفحة ٥٢");
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(page.locator(".pager [data-page='51'] .word").first()).toBeInViewport();
+    late.release();
+    await expect(page.locator(".pager [data-page='52'] .word").first()).toBeInViewport();
+    await expect(page).toHaveURL(/\/page\/52(\?|$)/);
+  });
+
+  test("to a page that does not come leave the controls on it", async ({ page }) => {
+    await turning(page);
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await reader(page);
+    await page.route("**/api/mushaf/page/2", (route) => route.abort());
+    await page.goto("/page/1");
+    await expect(page.locator(".pager [data-page='1'] .word").first()).toBeInViewport();
+    await page.mouse.move(400, 600);
+    await page.mouse.wheel(0, 120);
+    await expect(page.locator(".pager [aria-live]")).toHaveText("الصفحة ٢");
+    await sliderAt(page, "٢");
+    await button(page, "الصفحة السابقة").click();
+    await sliderAt(page, "١");
+    await expect.poll(() => middle(page)).toBe(1);
+  });
+
   test("go on from the page a wheel turned to, before it is here", async ({ page }) => {
     await turning(page);
     await page.setViewportSize({ width: 820, height: 1180 });
@@ -914,15 +964,17 @@ for (const [name, mode, vertical] of [
 test("the buttons of the memorization go on from the page on its way", async ({ page }) => {
   await page.setViewportSize({ width: 820, height: 1180 });
   await reader(page);
-  const late = await hold(page, 51);
-  await page.goto("/page/50?mode=practice");
-  await expect(page.locator("[data-page='50']").first()).toBeInViewport();
+  const late = await hold(page, 2);
+  await page.goto("/page/1?mode=practice");
+  await expect(page.locator("[data-page='1']").first()).toBeInViewport();
+  await expect(button(page, "الصفحة السابقة")).toBeDisabled();
   await button(page, "الصفحة التالية").click();
-  await expect(page.locator(".page-away")).toHaveText("الصفحة ٥١");
+  await expect(page.locator(".page-away")).toHaveText("الصفحة ٢");
+  await expect(button(page, "الصفحة السابقة")).toBeEnabled();
   await button(page, "الصفحة التالية").click();
-  await expect(page).toHaveURL(/\/page\/52(\?|$)/);
+  await expect(page).toHaveURL(/\/page\/3(\?|$)/);
   late.release();
-  await expect(page.locator("[data-page='52']").first()).toBeInViewport();
+  await expect(page.locator("[data-page='3']").first()).toBeInViewport();
 });
 
 async function trainingPage(page: Page) {

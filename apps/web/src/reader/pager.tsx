@@ -27,7 +27,7 @@ import {
   memo,
   type PointerEvent,
   type ReactNode,
-  type Ref,
+  type RefObject,
   useDeferredValue,
   useEffect,
   useImperativeHandle,
@@ -62,6 +62,8 @@ export interface Going {
   page: number;
   /** The reader turned the slides to it. Else it was asked for elsewhere, and the slides go to it. */
   turned: boolean;
+  /** It did not come: its slide offers to try again. */
+  failed?: boolean;
 }
 
 /**
@@ -124,8 +126,8 @@ export function Pager({
   start: number;
   /** The slides came to rest on the view that starts with page [n]. */
   onTurn: (n: number) => void;
-  /** Takes what tells the first page of the view the slides are at, or go to. */
-  at: Ref<() => number>;
+  /** Takes what tells the page the slides are at, or go to. */
+  at: RefObject<(() => number) | null>;
 }) {
   const t = useFirstTranslations("Reader");
   const views = Math.ceil(PAGES / step);
@@ -133,7 +135,10 @@ export function Pager({
   // The width of a slide: a fraction of a pixel, which over 604 slides is more than one of them, so not clientWidth.
   const width = useRef(0);
   // The view in the middle.
-  const [view, setView] = useState(() => viewOf(start, step));
+  // A window that turns starts the pager again, also in the middle of a turn that the reader has not been told of: until
+  // this one is drawn, [at] tells where the last one was going.
+  const [opened] = useState(() => at.current?.() ?? start);
+  const [view, setView] = useState(() => viewOf(opened, step));
   const middle = useRef(view);
   // The view that the slides stood still at last.
   const [still, settle] = useState(view);
@@ -147,7 +152,7 @@ export function Pager({
   const turned = useRef(Number.NEGATIVE_INFINITY);
   const leafed = useRef(0);
   // The page last reported to the reader, or asked for by them, which lags behind the slides while the reader loads it.
-  const reported = useRef(start);
+  const reported = useRef(opened);
   // The view that the slides go to by themselves, until they are there or the reader takes hold of them.
   const heading = useRef<number>(undefined);
   const sent = useRef(Number.NEGATIVE_INFINITY);
@@ -176,7 +181,18 @@ export function Pager({
     clearTimeout(leafed.current);
     leafed.current = window.setTimeout(() => leaf(false), LEAFED_MS);
   };
-  useImperativeHandle(at, () => () => firstOf(heading.current ?? middle.current, step), [step]);
+  useImperativeHandle(
+    at,
+    () => () => {
+      const i = heading.current ?? middle.current;
+      return viewOf(reported.current, step) === i ? reported.current : firstOf(i, step);
+    },
+    [step],
+  );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: what the last pager had not told, once.
+  useEffect(() => {
+    if (opened !== start) onTurn(opened);
+  }, []);
   /** Sends the slides to view [i]. */
   const go = (i: number) => {
     const now = performance.now();
@@ -267,11 +283,11 @@ export function Pager({
     around && !quick,
   );
   // A page the reader could not load, retried here: the reader takes its view once it has come, if it is on screen.
-  // Any page of a view calls this as it loads, a neighbour too, so the view's first page is the one reported,
-  // whichever of two facing pages came first. A view the slides have not come to rest on is reported then.
+  // Any page of a view calls this as it loads, a neighbour too, so the page reported is the one turned to, whichever of
+  // two facing pages came first. A view the slides have not come to rest on is reported then.
   const arrived = (i: number) => () => {
     if (i === viewOf(reported.current, step) && viewOf(page.page, step) !== i)
-      onTurn(firstOf(i, step));
+      onTurn(reported.current);
   };
   /** Page [n], in view [i]. */
   const slot = (n: number, i: number) => (
