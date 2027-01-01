@@ -5,10 +5,10 @@
  * follows the finger on the compositor, a release springs to the next page or back, and the keys and a mouse drag
  * are its own (arrows in the reader's direction, Home and End). Every page has its slide, page 1 at the right, so
  * the next page comes in from the left as in a printed mushaf. Only the view and its two neighbours draw their
- * pages: they are mounted before the reader turns to them, so a turn shows a page that is already there, and the
- * views two away are loaded in advance (`prefetchPage`), so a reader's own pace never meets a page that is still
- * loading. Each page is a [Slot] of the continuous view, which keeps the reader's page mounted as the reader moves
- * on and shows the page's number while one that was not loaded in time arrives.
+ * pages: they are mounted before the reader turns to them, so a turn shows a page that is already there. They and the
+ * views two away are loaded in turn (`useInTurn`), the one the reader goes on to first, so a reader's own pace never
+ * meets a page that is still loading. Each page is a [Slot] of the continuous view, which keeps the reader's page
+ * mounted as the reader moves on and shows the page's number while one that was not loaded in time arrives.
  *
  * The page reached is reported to the reader once the slides come to rest, so nothing reflows under the finger.
  * A page asked for elsewhere (the slider, the index, a link, a key of the reader, the recitation) moves the slides:
@@ -29,7 +29,7 @@ import {
 import { memo, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useFirstTranslations } from "@/i18n/use-first";
 import { formatNumber } from "@/lib/format";
-import { type PageProps, prefetchPage, Slot, useOpened } from "./pages";
+import { type PageProps, Slot, useInTurn, useOpened } from "./pages";
 import { firstOf, pagesOf, viewOf } from "./turns";
 import type { ReaderPage } from "./types";
 
@@ -82,6 +82,8 @@ export function Pager({
   // The view on screen, or on its way there: it picks the slides that draw their pages.
   const [view, setView] = useState(() => viewOf(page.page, step));
   const shown = useRef(view);
+  // The reader came to [view] from the one after it, and is likely to go on that way.
+  const [back, turnBack] = useState(false);
   // The page last reported to the reader, which lags behind the slides while the reader loads it.
   const reported = useRef(page.page);
   // Starts the carousel again on a page far away, instead of a spring over every slide on the way.
@@ -94,20 +96,18 @@ export function Pager({
     if (target === shown.current || (!asked && page.page === reported.current)) return;
     reported.current = page.page;
     const far = Math.abs(target - shown.current) > 1;
+    turnBack(target === shown.current - 1);
     shown.current = target;
     setView(target);
     if (far) restart((current) => ({ view: target, key: current.key + 1 }));
     else controller.setPage(target + 1);
   }, [page.page, step, jump, controller]);
   const around = useOpened();
-  // The views two away, loaded while the reader reads this one.
-  useEffect(() => {
-    if (!around) return;
-    for (const next of [view + 2, view - 2])
-      if (next >= 0 && next < views)
-        for (let n = firstOf(next, step); n < firstOf(next + 1, step) && n <= PAGES; n++)
-          prefetchPage(n);
-  }, [view, views, step, around]);
+  const on = back ? -1 : 1;
+  const mayLoad = useInTurn(
+    [view, view + on, view - on, view + 2 * on, view - 2 * on].map((i) => pagesOf(i, step)),
+    around,
+  );
   // A page the reader could not load, retried here: the reader takes its view once it has come, if it is on screen.
   // Any page of a view calls this as it loads, a neighbour too, so the view's first page is the one reported,
   // whichever of two facing pages came first.
@@ -120,7 +120,7 @@ export function Pager({
   };
   /** Page [n], in view [i]. */
   const slot = (n: number, i: number) => (
-    <Slot number={n} page={page} load={around || i === view} onLoaded={arrived(i)} {...props} />
+    <Slot number={n} page={page} load={i === view || mayLoad(n)} onLoaded={arrived(i)} {...props} />
   );
   const wheel = useRef({ distance: 0, turned: false, timer: 0 });
   useEffect(() => () => clearTimeout(wheel.current.timer), []);
@@ -135,6 +135,8 @@ export function Pager({
       slidesPerPage={1}
       className="pager"
       onPageChange={(next) => {
+        // A turn of the reader's own (a key) was noted as it was asked for.
+        if (next - 1 !== shown.current) turnBack(next - 1 < shown.current);
         shown.current = next - 1;
         setView(next - 1);
       }}
