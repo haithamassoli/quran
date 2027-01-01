@@ -587,6 +587,7 @@
 /* The page keeps its size whether the bars show or not: they float over the room kept for them. */
 .reader-stage > .mushaf,
 .pager-page > .mushaf,
+:where(.pager-page) > .page-placeholder,
 .continuous-probe > .mushaf {
   width: min(100% - 2 * var(--side-room), calc((100cqh - var(--page-reserve)) * 0.587), 43rem);
 }
@@ -761,11 +762,34 @@
 .mushaf footer {
   font-size: 3cqw;
 }
-/* A page of the continuous view passed in a fling, before it loads (pages.tsx Slot): its number, where it will be. */
+/* A page passed in a fling, before it loads (pages.tsx WaitingPage): its number, where it will be. */
 .page-placeholder {
   color: var(--muted-foreground);
   font-size: 1.5rem;
   opacity: 0.6;
+}
+/*
+ * In the turning pages it has the size of the page, and the place of its fifteen lines, so that the page comes into it
+ * and nothing moves.
+ */
+.pager .page-placeholder {
+  position: relative;
+  aspect-ratio: 1 / 1.7;
+  display: grid;
+  place-items: center;
+  font-size: 2.25rem;
+  opacity: 1;
+}
+.pager .page-placeholder::before {
+  content: "";
+  position: absolute;
+  inset: 5% 3%;
+  background: repeating-linear-gradient(
+    transparent 0 calc(100% / 15 * 0.4),
+    color-mix(in srgb, currentcolor 11%, transparent) 0 calc(100% / 15 * 0.6),
+    transparent 0 calc(100% / 15)
+  );
+  mask: radial-gradient(circle, transparent 3.5rem, #000 9rem);
 }
 .page-number {
   width: 13cqw;

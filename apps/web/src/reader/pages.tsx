@@ -485,6 +485,11 @@ export function Slot({
   const drawn = shown ?? images ?? (kept?.page === number ? kept : undefined);
   if (drawn) return <Mushaf {...props} {...onPage(drawn, props)} page={drawn} />;
   if (failed) return <Retry retry={() => fail(false)} />;
+  return <WaitingPage number={number} />;
+}
+
+/** The place of page [number] until it is drawn: its number, and in the turning pages faint lines where its own will be. */
+export function WaitingPage({ number }: { number: number }) {
   return <p className="page-placeholder">{formatNumber(number)}</p>;
 }
 

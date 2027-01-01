@@ -630,6 +630,48 @@ test("landscape pairs pages in RTL order and keeps the linked page on rotation",
   await expect(button(page, "الصفحة التالية")).toBeDisabled();
 });
 
+test("swiping on before the pages rest draws the page passed, and the number of one that has not come", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await reader(page);
+  await turning(page);
+  const [ninth, twentieth, thirtieth] = [
+    await hold(page, 9),
+    await hold(page, 20),
+    await hold(page, 30),
+  ];
+  await page.goto("/#page-1");
+  await expect(page.locator("[data-page='2']")).toHaveCount(1);
+  const pages = page.locator(".pager-viewport");
+  // While a finger is down the carousel takes no page for the one reached, as between two swipes in quick succession.
+  await pages.dispatchEvent("touchstart");
+  const pass = (to: number) =>
+    pages.evaluate((el, to) => {
+      el.scrollLeft = -(to - 1) * el.clientWidth;
+    }, to);
+  await pass(5);
+  await expect(page.locator("[data-page='5'] .ink")).toBeInViewport();
+  await pass(9);
+  await expect(pages.getByText("٩", { exact: true })).toBeInViewport();
+  await expect.poll(ninth.asked).toBe(1);
+
+  // The next page waits for that answer. One passed before it came is never asked for.
+  await pass(20);
+  await expect(pages.getByText("٢٠", { exact: true })).toBeInViewport();
+  await pass(30);
+  await expect(pages.getByText("٣٠", { exact: true })).toBeInViewport();
+  ninth.release();
+  await expect.poll(thirtieth.asked).toBe(1);
+  expect(twentieth.asked()).toBe(0);
+  thirtieth.release();
+  await expect(page.locator("[data-page='30'] .ink")).toBeInViewport();
+  // The reader learns where the pages are once the finger is gone.
+  await expect(page).not.toHaveURL(/30/);
+  await pages.dispatchEvent("touchend");
+  await expect(page).toHaveURL(/\/page\/30(\?|$)/);
+});
+
 async function trainingPage(page: Page) {
   await reader(page);
   await page.route("**/api/mushaf/texts/ayahs", (route) =>
