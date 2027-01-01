@@ -126,6 +126,7 @@ internal class TajweedPages(
     private val fonts: TajweedFonts,
     private val index: TajweedIndex,
 ) {
+    private val turns = FontTurns()
     private val pictures = LruMap<Pair<Int, TajweedLook>, TajweedPicture>(CAPACITY)
 
     /** Page [number] as [load] gave it last for the same [look], if for another size too; `null` when it is not kept. */
@@ -134,11 +135,12 @@ internal class TajweedPages(
         look: TajweedLook,
     ): TajweedPicture? = pictures[number to look]
 
-    /** The colours of [page] for the image area of [geometry]. */
+    /** The colours of [page] for the image area of [geometry]. Its font is asked for in the [order] of [FontTurns]. */
     suspend fun load(
         page: MushafPage,
         look: TajweedLook,
         geometry: PageGeometry,
+        order: () -> Int,
     ): TajweedPicture {
         cached(page.number, look)?.takeIf { it.area == geometry.imageArea }?.let { return it }
         val layout = index.layout(page.number)
@@ -147,7 +149,7 @@ internal class TajweedPages(
             val runs = lines[line.number - 1]
             if (runs.isNotEmpty()) check(runs.size == line.words.distinctBy { it.word.ayah }.size)
         }
-        val font = fonts.page(page.number, layout.digest)
+        val font = turns.take(order) { turn -> fonts.page(page.number, layout.digest, turn) }
         var painted: TajweedPicture? = null
         try {
             withContext(Dispatchers.Default) {
@@ -193,6 +195,7 @@ private class TajweedLoad(
  *
  * @param focus the rules in colour; `null` for the plain mushaf.
  * @param covered what the rails cover of the page's sides ([railsOver]): the message is read and pressed between them.
+ * @param order the page's place among those that wait for their fonts ([ReaderPosition.order]).
  */
 @Composable
 internal fun BoxScope.rememberTajweedPicture(
@@ -200,6 +203,7 @@ internal fun BoxScope.rememberTajweedPicture(
     focus: TajweedFocus?,
     geometry: PageGeometry,
     covered: PaddingValues,
+    order: () -> Int,
 ): TajweedPicture? {
     if (mushaf == null || focus == null) return null
     val number = mushaf.number
@@ -214,13 +218,18 @@ internal fun BoxScope.rememberTajweedPicture(
         // that held them would keep the old picture for as long as the page is there.
         var loaded by remember { mutableStateOf(pages.cached(number, look)?.let { TajweedLoad(it, look) }) }
         val latest by rememberUpdatedState(geometry)
+        // The page may pass to another position, as when the window turns.
+        val currentOrder by rememberUpdatedState(order)
         LaunchedEffect(look) {
             // A new size waits for the load under way, which a restart would stop: a window being resized would start
             // the download of the page's font again at each step.
             snapshotFlow { latest }.collect { size ->
                 // Where the page has no size there is nothing to write on, which Android would answer with a failure.
                 if (size.imageWidth == 0 || loaded?.answers(look, size.imageArea) == true) return@collect
-                val picture = logger.loadOrNull("tajweed page $number") { pages.load(mushaf, look, size) }
+                val picture =
+                    logger.loadOrNull("tajweed page $number") {
+                        pages.load(mushaf, look, size) { currentOrder() }
+                    }
                 // Without colours made for the new size, those of another are written anew at every draw.
                 if (picture != null || loaded?.look != look) loaded = TajweedLoad(picture, look)
             }

@@ -170,6 +170,35 @@ class TajweedFontsTest {
         }
 
     @Test
+    fun onlyAPageThatIsNotOnTheDeviceWaitsForItsTurnAndADownloadWaitsForIt() =
+        inFolder { root ->
+            val requests = AtomicInteger()
+            val fonts =
+                fonts(root) { page ->
+                    requests.incrementAndGet()
+                    font(page)
+                }
+            val turn = CompletableDeferred<Unit>()
+            val waits = CompletableDeferred<Unit>()
+            val opened =
+                launch {
+                    fonts.page(9, digests[8]) {
+                        waits.complete(Unit)
+                        turn.await()
+                    }
+                }
+            waits.await()
+            val download = launch { fonts.download(digests) {} }
+            // The files are read on threads of their own, in real time.
+            withContext(Dispatchers.IO) { delay(200) }
+            assertEquals(0, requests.get(), "the download went before a page that waits")
+            turn.complete(Unit)
+            opened.join()
+            download.join()
+            assertContentEquals(font(9), fonts.page(9, digests[8]) { error("a page on the device waited") })
+        }
+
+    @Test
     fun theCountOfPagesOnlyGrowsWhateverOrderTheyArriveIn() =
         inFolder { root ->
             val steps = mutableListOf<SavedFonts>()

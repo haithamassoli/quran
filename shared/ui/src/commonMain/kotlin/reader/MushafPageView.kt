@@ -89,6 +89,7 @@ import kotlinx.coroutines.flow.collectLatest
  *
  * @param tajweed the rules whose words are coloured ([rememberTajweedPicture]); `null` for the plain page.
  * @param covered what the rails cover of the page's sides, which only the message over the coloured page needs.
+ * @param order which of the coloured pages is asked for first ([ReaderPosition.order]).
  * @param measurer shared by the pages of the pager, so their layouts and ink positions are cached across pages.
  * @param bookmarkColors the bookmarked ayahs of this page and their colours: highlight and marker badge.
  * @param savedMarks the favorites and noted ayahs of this page: highlight and marker badge, after a bookmark.
@@ -114,6 +115,7 @@ internal fun MushafPageView(
     page: ReaderPage?,
     tajweed: TajweedFocus?,
     covered: PaddingValues,
+    order: () -> Int,
     masks: PageLineMasks?,
     ornaments: PageOrnaments?,
     numbersFont: FontFamily?,
@@ -176,7 +178,7 @@ internal fun MushafPageView(
                     }
                 }
             }
-        val colored = rememberTajweedPicture(page?.page, tajweed, geometry, covered)
+        val colored = rememberTajweedPicture(page?.page, tajweed, geometry, covered, order)
         val footerTexts =
             remember(page, geometry, colors, labelFont, densityScope, measurer) {
                 page?.let {

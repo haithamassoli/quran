@@ -18,8 +18,9 @@ Only the letters differ: presses, marks, the recited ayah, two pages and both di
 
 ## The colours of a page
 
-- Each page has a colour font of its own, downloaded when the page is first opened, with its neighbours. A page opened
-  once works offline; on the phones the system may clear it, unless it was downloaded to keep.
+- Each page has a colour font of its own, downloaded when the page is first opened, with its neighbours. On the phones
+  the page on screen goes first, then the next, then the one before. A page opened once works offline; on the phones the
+  system may clear it, unless it was downloaded to keep.
 - While a font loads, and when it cannot, the plain page stands in and stays usable. The message with «إعادة المحاولة»
   belongs to one page: of two facing pages each has its own.
 - **A font counts only if its digest matches the index in the app.** The same character codes stand for other words on
