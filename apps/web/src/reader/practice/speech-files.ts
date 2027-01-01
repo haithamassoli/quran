@@ -38,9 +38,11 @@ export async function loadTilawa(
   // Whatever goes wrong here leaves the host's address, and ONNX Runtime fetches it as it always did.
   const wasmPaths = { wasm: options.assetBase + runtime.path };
   const finding = findRuntime(wasmPaths.wasm, signal);
+  let over = false;
   const settled = finding.then(
     ({ file }) => {
-      wasmPaths.wasm = URL.createObjectURL(file);
+      // After a start that failed or was cancelled meanwhile nobody would let go of these 28 MB.
+      if (!over) wasmPaths.wasm = URL.createObjectURL(file);
     },
     () => {},
   );
@@ -57,6 +59,7 @@ export async function loadTilawa(
     void finding.then(({ file, kept }) => (kept ? undefined : keepRuntime(file))).catch(() => {});
     return engine;
   } finally {
+    over = true;
     URL.revokeObjectURL(wasmPaths.wasm);
   }
 }

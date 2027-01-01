@@ -56,8 +56,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** Lets everything happen that nobody waits for. */
+async function settle() {
+  for (let i = 0; i < 200; i++) await new Promise((resolve) => setImmediate(resolve));
+}
 /** A visit: a page that loads the engine once. Gives what ONNX Runtime started with, as it reads it. */
-async function visit(browser = safari) {
+async function visit(browser = safari, failure?: Error) {
   vi.resetModules();
   vi.stubGlobal("navigator", { userAgent: browser });
   const files = await import("./speech-files");
@@ -69,6 +73,7 @@ async function visit(browser = safari) {
   });
   const starts: { from?: string; type?: string; text?: string }[] = [];
   const createTilawa = vi.fn(async (options: TilawaOptions) => {
+    if (failure) throw failure;
     // As the SDK: the model, from the device or the host, and then the runtime.
     if (!(await options.storage?.get("model@1/model.onnx")))
       await options.storage?.put("model@1/model.onnx", new Uint8Array(8));
@@ -83,8 +88,8 @@ async function visit(browser = safari) {
   const sdk = { createTilawa, cacheStorage: () => storage };
   const load = () => files.loadTilawa(sdk as never, { assetBase, tier: "lite" });
   await load();
-  // The copy is kept after that, which nobody waits for.
-  for (let i = 0; i < 200; i++) await new Promise((resolve) => setImmediate(resolve));
+  // The copy is kept after that.
+  await settle();
   return { starts, load, createTilawa };
 }
 const realFetch = globalThis.fetch;
@@ -133,6 +138,25 @@ it("starts it from the host's address when the host sent something else, and kee
   const from = `${assetBase}runtime/ort/2/ort.wasm`;
   expect((await visit()).starts).toEqual([{ from }]);
   expect(entries.has(runtimeKey)).toBe(false);
+});
+
+it("holds no copy in memory for an engine that failed before the kept one was read", async () => {
+  await visit();
+  let read = () => {};
+  const slow = new Promise<void>((resolve) => {
+    read = resolve;
+  });
+  const match = cache.match;
+  const lookup = vi.spyOn(cache, "match").mockImplementation(async (url) => {
+    await slow;
+    return match(url);
+  });
+  const made = vi.spyOn(URL, "createObjectURL");
+  await expect(visit(safari, new Error("No model"))).rejects.toThrow("No model");
+  read();
+  await settle();
+  expect(lookup).toHaveBeenCalledOnce();
+  expect(made).not.toHaveBeenCalled();
 });
 
 it("recites on a full device, which has room for the model first", async () => {
