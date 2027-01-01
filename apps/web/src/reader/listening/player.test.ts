@@ -70,13 +70,17 @@ vi.mock("./audio", async () => ({
   seekTo: async (audio: FakeAudio, seconds: number) => {
     audio.currentTime = seconds;
   },
-  surahTiming: (_reader: string, _surah: number, count: number) => timing(count),
+  surahTiming: (_reader: string, surah: number, count: number) => {
+    timed.push(surah);
+    return timing(count);
+  },
 }));
 
 const evenly = async (count: number): Promise<AyahSpan[]> =>
   Array.from({ length: count }, (_, i) => ({ start: i * 1000, end: (i + 1) * 1000 }));
-/** The timings of any surah file. */
+/** The timings of any surah file, and the surahs they were asked for. */
 let timing = evenly;
+const timed: number[] = [];
 
 /** Just enough of an audio element: it plays at once and ends when a test says so. */
 class FakeAudio {
@@ -864,7 +868,7 @@ describe("the next surah of a voice with a file per surah", () => {
     expect(opened()).toHaveLength(0);
   });
 
-  it("is not asked for when it is on the device or the browser saves data, nor in WebKit", async () => {
+  it("is not asked for when it is on the device or the browser saves data, nor in WebKit: its timings are", async () => {
     downloaded.add(94);
     await hear();
     await near(4);
@@ -877,8 +881,12 @@ describe("the next surah of a voice with a file per surah", () => {
     ]) {
       FakeAudio.made = [];
       const player = await hear(93, connection, browser);
+      await near(opensBefore + 0.5);
+      timed.length = 0;
       await near(4);
+      await near(3);
       expect(opened()).toHaveLength(0);
+      expect(timed).toEqual([94]);
       await end();
       await settle();
       expect(player.snapshot()).toMatchObject({ surah: 94, ayah: 1, phase: "playing" });

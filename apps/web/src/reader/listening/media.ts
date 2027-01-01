@@ -8,6 +8,7 @@
  * Play, pause and the surah buttons belong to `Player.connect`, which clears them itself when the recitation ends, so
  * the system's controls cannot start a recitation the reader ended.
  */
+import { titleWaits } from "../surah-title";
 import type { Catalog } from "../types";
 import { artworkImage } from "./artwork";
 import { heardVoice, type Player } from "./player";
@@ -34,20 +35,27 @@ export function connectMediaSession(
   if (!navigator.mediaSession) return () => {};
   const session = navigator.mediaSession;
   let shown = "";
+  /** Whether the cover of what is [shown] was asked for. */
+  let covered = false;
   let disposed = false;
   const describe = () => {
     const state = player.snapshot();
     const { surah, reader, excerpt, phase } = state;
     session.playbackState = phase === "playing" || phase === "loading" ? "playing" : "paused";
     const key = `${surah}:${excerpt?.info.id ?? reader}`;
-    if (key === shown || typeof MediaMetadata === "undefined") return;
-    shown = key;
-    const name = catalog.surahs[surah - 1]?.name ?? "";
+    if ((key === shown && covered) || typeof MediaMetadata === "undefined") return;
     const metadata = {
-      title: titleOf(name),
+      title: titleOf(catalog.surahs[surah - 1]?.name ?? ""),
       artist: heardVoice(state)?.name ?? "",
     };
-    session.metadata = new MediaMetadata(metadata);
+    if (key !== shown) {
+      shown = key;
+      covered = false;
+      session.metadata = new MediaMetadata(metadata);
+    }
+    // On a slow link the font of the cover would hold up the sound the reader waits for: it is asked for after that.
+    if (phase !== "playing" && titleWaits(catalog, surah)) return;
+    covered = true;
     // The cover follows when it is drawn; a newer surah's metadata must not be overwritten by an older cover.
     void artworkImage(catalog, surah, artworkSide).then(
       (src) => {
