@@ -35,6 +35,7 @@ const firstKeys = {
     "coming",
     "openFailed",
     "outdated",
+    "updated",
     "update",
     "retry",
     "close",

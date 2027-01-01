@@ -32,6 +32,8 @@ async function edge(origin: string) {
     deployed: "",
     /** How long a visit waits for its page; the worker's own requests do not. */
     slow: async () => {},
+    /** Whether a deployment takes the files of the one before it away, as on the real site. */
+    takes: true,
     /** The files of the code that were asked for. */
     asked: [] as string[],
   };
@@ -39,9 +41,8 @@ async function edge(origin: string) {
     const path = new URL(request.url ?? "/", origin).pathname;
     const chunk = path.startsWith("/_next/static/chunks/");
     if (chunk) state.asked.push(path);
-    // A deployment takes the files of the one before it away.
-    if (chunk && state.deployed && !path.includes(state.deployed))
-      return void response.writeHead(404).end();
+    const older = chunk && !path.includes(state.deployed);
+    if (older && state.takes) return void response.writeHead(404).end();
     const pack = /^\/api\/mushaf\/(?:(catalog)|page\/(\d+))$/.exec(path);
     if (pack) {
       const headers = { "Content-Type": "application/json", "Cache-Control": "max-age=86400" };
@@ -64,7 +65,7 @@ async function edge(origin: string) {
     response
       .writeHead(answer.statusCode ?? 500, headers)
       .end(
-        state.deployed && /html|javascript/.test(type)
+        state.deployed && !older && /html|javascript/.test(type)
           ? body.toString().replaceAll("static/chunks/", `static/chunks/${state.deployed}`)
           : body,
       );
@@ -155,6 +156,116 @@ test("a slow network opens the reader's last copy, and an older deployment's lea
 
   server.closeAllConnections();
   server.close();
+});
+
+/** Has [page] on the last copy, at page 53, while the site has moved on to "new-". Answers once its files are here. */
+async function movedOn(page: Page, { state, url }: Awaited<ReturnType<typeof edge>>) {
+  const opened = await reader(page);
+  await page.goto(`${url}/page/50`);
+  await opened(50);
+  await expect.poll(() => copied(page)).toBe("");
+  state.slow = never;
+  state.deployed = "new-";
+  await page.goto(`${url}/page/53`);
+  expect(await opened(53)).toBe("copy");
+  state.slow = async () => {};
+  const code = await codeOf(url);
+  const came = () =>
+    expect.poll(() => code.filter((path) => !state.asked.includes(path))).toEqual([]);
+  return { opened, came };
+}
+
+test("the reader offers the new site once it is here, and loads it at the same place", async ({
+  page,
+  baseURL,
+}) => {
+  const site = await edge(baseURL ?? "");
+  const { opened, came } = await movedOn(page, site);
+  await page.keyboard.press("ArrowLeft");
+  await opened(54);
+  await came();
+  const offer = page.locator(".notice", { hasText: "يوجد تحديث جديد للموقع" });
+  await offer.getByRole("button", { name: "تحديث" }).click();
+  await expect(page.locator('script[src*="/chunks/new-"]').first()).toBeAttached();
+  expect(await opened(54)).toBe("network");
+  await expect(page).toHaveURL(`${site.url}/page/54`);
+  // The new one runs, and has nothing to offer.
+  await expect.poll(() => copied(page)).toBe("new-");
+
+  site.server.closeAllConnections();
+  site.server.close();
+});
+
+test("the offer of the new site waits for what the reader is at", async ({ page, baseURL }) => {
+  const site = await edge(baseURL ?? "");
+  // The microphone is asked for, and nobody answers.
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = () => new Promise(() => {});
+  });
+  await page.clock.install();
+  // The sheet and the players of this page are to come, though the site has moved on.
+  site.state.takes = false;
+  const { came } = await movedOn(page, site);
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const offer = page.getByText("يوجد تحديث جديد للموقع");
+  /** Long past the moment that the offer takes to come. Between two of these no time passes. */
+  const nothing = async () => {
+    await page.clock.runFor(5000);
+    await expect(offer).toHaveCount(0);
+  };
+  await button("البحث").click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await came();
+  await page.clock.pauseAt(Date.now() + 60_000);
+  await nothing();
+
+  await page.keyboard.press("Escape");
+  // It takes a moment to close, a shorter one than the offer does to come.
+  await page.clock.runFor(300);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await button("التمرير التلقائي").click();
+  await expect(button("إنهاء التمرير التلقائي")).toBeVisible();
+  await nothing();
+
+  await button("إنهاء التمرير التلقائي").click();
+  await button("استماع").click();
+  await expect(button("إنهاء التلاوة")).toBeVisible();
+  await nothing();
+
+  await button("إنهاء التلاوة").click();
+  await button("تتبّع قراءتي").click();
+  await button("بدء التتبّع").click();
+  await expect(button("إنهاء تتبّع قراءتي")).toBeVisible();
+  await nothing();
+
+  await button("إنهاء تتبّع قراءتي").click();
+  await button("الوضع: المصحف").click();
+  await page.getByRole("menuitem", { name: "وضع الاستماع" }).click();
+  // No station answers: it goes on trying.
+  await page.route("https://**", () => {});
+  await button("الإذاعة").click();
+  // The listening screen, which stays until the radio's has come, has buttons of the same names.
+  await expect(page.getByRole("heading", { name: "الإذاعة" })).toBeVisible();
+  await page.getByRole("button", { name: /^تشغيل / }).click();
+  await expect(button("إيقاف مؤقّت")).toBeVisible();
+  // The radio goes on in the mushaf, until the memorization ends it.
+  await button("رجوع").click();
+  await button("رجوع").click();
+  await expect(button("الوضع: المصحف")).toBeVisible();
+  await nothing();
+
+  await button("الوضع: المصحف").click();
+  await page.getByRole("menuitem", { name: "وضع الحفظ" }).click();
+  await expect(button("إظهار الآية التالية")).toBeVisible();
+  await nothing();
+
+  await page.keyboard.press("Escape");
+  await expect(button("الوضع: المصحف")).toBeVisible();
+  await page.clock.runFor(1000);
+  await expect(offer).toBeVisible();
+
+  site.server.closeAllConnections();
+  site.server.close();
 });
 
 test("a connection that does not answer opens the downloaded reader, with the code of its own deployment", async ({

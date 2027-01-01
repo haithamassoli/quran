@@ -10,6 +10,13 @@ import { within } from "./prepare";
 
 const ANSWER_MS = 5000;
 
+/** Loads the page again at the same place, from the network. */
+export function loadAgain() {
+  // Safari does not tell the worker that this is a reload, and would get a page kept before the deployment.
+  const dropped = window.caches?.delete("aywabayan-home-v1") ?? Promise.resolve();
+  dropped.catch(() => {}).then(() => location.reload());
+}
+
 /** Says so if it is what [error], of an `import()`, comes from. Answers whether it is: a lost connection is not. */
 export async function offerUpdate(
   error: unknown,
@@ -21,13 +28,6 @@ export async function offerUpdate(
   const asked = fetch(file, { method: "HEAD", cache: "no-store" });
   const answer = await within(asked, ANSWER_MS).catch(() => undefined);
   if (answer?.status !== 404) return false;
-  notify(t("outdated"), {
-    label: t("update"),
-    act: () => {
-      // Safari does not tell the worker that this is a reload, and would get a page kept before the deployment.
-      const dropped = window.caches?.delete("aywabayan-home-v1") ?? Promise.resolve();
-      dropped.catch(() => {}).then(() => location.reload());
-    },
-  });
+  notify(t("outdated"), { label: t("update"), act: loadAgain });
   return true;
 }

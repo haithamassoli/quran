@@ -45,7 +45,7 @@ import {
   showsText,
 } from "./modes";
 import { type NavigationProps, useLibrary } from "./navigation/library";
-import { prepareNextVisit } from "./next-deployment";
+import { useNextVisit } from "./next-deployment";
 import { Notices, notify } from "./notice";
 import { type Code, Coming, forget, forgetLeft, keepWish, useOpening } from "./opening";
 import { hintedPage } from "./page-hint";
@@ -573,7 +573,6 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   useEffect(() => {
     void preload();
   }, []);
-  useEffect(prepareNextVisit, []);
   // The listening screen the last visit left open needs the player first: until it is made, a loading line stands in
   // for the mushaf, which would otherwise flash between the two.
   const [reopening, setReopening] = useState(initial.reopen === "listening");
@@ -1270,6 +1269,10 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   // controls leave when the reader goes on recalling, not by themselves.
   const practicing = mode === "practice";
   const opened = Boolean(overlay) || modeMenu || unfolded || waiting > 0;
+  const sounding = docked || radio !== undefined;
+  useNextVisit(
+    !opened && !reopening && !error && !isSession(mode) && !sounding && !auto && !voice.bar,
+  );
   const wasOpened = useRef(false);
   useEffect(() => {
     const closed = wasOpened.current && !opened;
