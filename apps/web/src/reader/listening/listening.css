@@ -27,9 +27,11 @@
  * palette, so every control in them, shared with the reader's sheets, takes the scene's colours. A surface of the
  * surah's darkest colour lifted a little towards its light, pearl text, rows of pearl glass, the accent for what is
  * chosen and gold for focus. Opaque, so the sky at noon behind it never weakens the text. The same speed sheet
- * opened from the reader keeps the app's theme. Native: listening/ListeningSheetTheme.kt.
+ * opened from the reader keeps the app's theme. «الإذاعة» (../radio) wears them as a whole screen. Native:
+ * listening/ListeningSheetTheme.kt.
  */
-.reader-sheet.listening-sheet {
+.reader-sheet.listening-sheet,
+.reader.radio {
   --pearl: #fff7de;
   --gold: #ffda93;
   --star: var(--gold);
@@ -339,7 +341,7 @@
   transition: opacity 0.9s;
 }
 
-/* The header: «رجوع», the artwork, the surah and «قائمة السور». */
+/* The header: «رجوع», the surah, «الإذاعة» and «قائمة السور». */
 .listen-header {
   grid-area: head;
   justify-self: center;
@@ -375,11 +377,13 @@
 .listen-round:active {
   border-radius: 0.875rem;
 }
-.listen-artwork {
-  flex: none;
-  width: 4.5rem;
-  height: 4.5rem;
-  animation: listen-fade 0.5s ease-out;
+/* Golden, as it leads to something else to hear and sets nothing of the recitation. */
+.listen-door {
+  background: var(--gold);
+  color: #101929;
+}
+.listen-door:hover {
+  background: color-mix(in srgb, var(--gold) 88%, #fff);
 }
 @keyframes listen-fade {
   from {
@@ -1296,7 +1300,6 @@ body:has(.listening) .notice[data-action] {
   .listen-rows,
   .listen-return,
   .listen-browse,
-  .listen-artwork,
   .listen-screen-backdrop :is(.listen-light, .listen-cloud, .listen-constellation) {
     animation: none;
   }

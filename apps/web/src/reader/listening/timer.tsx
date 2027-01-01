@@ -46,7 +46,7 @@ function lengthOf(timer: number, left: number) {
 }
 
 /** What the timer button shows, short enough for its tile, and what a screen reader says in full words. */
-export function useTimerLabel({ timer, excerpt }: RecitationState): {
+export function useTimerLabel({ timer, excerpt }: Pick<RecitationState, "timer" | "excerpt">): {
   shown: string;
   spoken: string;
 } {

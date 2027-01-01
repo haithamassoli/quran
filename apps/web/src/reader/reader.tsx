@@ -77,6 +77,7 @@ import {
   News,
   Practice,
   ProgressScreen,
+  Radio,
   RecitationDock,
   SearchSheet,
   SettingsSheet,
@@ -94,6 +95,7 @@ import {
 import { leftPage, rememberPage } from "./place";
 import { ahead, preload, savesData } from "./preload";
 import { within } from "./prepare";
+import { radioTurn } from "./radio/turn";
 import { readerRuns } from "./recover";
 import {
   type Door,
@@ -562,6 +564,8 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   const [docked, dock] = useState(false);
   // The listening screen was asked for one of its sheets, by the search of Settings.
   const [choosing, setChoosing] = useState<"reciter" | "speed">();
+  /** «الإذاعة» stands over the listening screen. */
+  const [tuned, tune] = useState(false);
   const morph = useListenMorph();
   // Whether the bars can be drawn whole.
   const drawsBars = useSplit(chromeParts);
@@ -718,6 +722,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       callOff.current();
       forget();
       player?.pause();
+      radioTurn.end();
       setAuto(null);
       select(undefined);
     },
@@ -797,13 +802,29 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   });
   const phase = recitation?.phase;
   useEffect(() => {
-    if (sounds(phase)) stopFollowing();
+    if (!sounds(phase)) return;
+    radioTurn.end();
+    stopFollowing();
   }, [phase]);
-  useEffect(() => (engaged ? player?.connect() : undefined), [player, engaged]);
+  // «الإذاعة» takes them over with the speaker, from wherever it is played, until the recitation is heard again.
+  const radio = useSyncExternalStore(radioTurn.subscribe, radioTurn.current, () => undefined);
+  // Nothing on another page of the site could stop it.
+  useEffect(() => radioTurn.end, []);
+  const letGo = useEffectEvent(() => {
+    callOff.current();
+    player?.pause();
+    voice.end();
+  });
+  useEffect(() => {
+    if (!radio) return;
+    letGo();
+    return radio.connect();
+  }, [radio]);
+  useEffect(() => (engaged && !radio ? player?.connect() : undefined), [player, engaged, radio]);
   const titles = useFirstTranslations("Surah");
   // The system's media controls show the surah's artwork for a recitation docked in the mushaf too.
   useEffect(() => {
-    if (!player || !engaged) return;
+    if (!player || !engaged || radio) return;
     let leave: (() => void) | undefined;
     let gone = false;
     void loadMediaSession().then((connect) => {
@@ -813,7 +834,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       gone = true;
       leave?.();
     };
-  }, [player, catalog, engaged, titles]);
+  }, [player, catalog, engaged, radio, titles]);
   function makePlayer() {
     if (player) return Promise.resolve(player);
     making.current ??= loadPlayer().then(
@@ -886,9 +907,10 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   function apply(value: Mode, keep = true) {
     callOff.current();
     if (value !== "practice") reciting.current = false;
-    // Memorization ends the recitation, its timer included.
+    // Memorization ends the recitation, its timer included, and the radio.
     if (value === "practice") {
       player?.end();
+      radioTurn.end();
       dock(false);
     }
     if (isSession(value) || value === "tafsir") voice.end();
@@ -896,6 +918,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     change(value);
     setAuto(null);
     setChoosing(undefined);
+    tune(false);
     enter(value === "practice" ? page.page : undefined);
     show(true);
     close();
@@ -1477,6 +1500,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
         // The word is heard alone: a recitation still waiting for its player never starts over it.
         callOff.current();
         player?.pause();
+        radioTurn.end();
       }}
       bridge={{
         onShare: (ayah, source) => open({ type: "share", ayah, source, over: study }),
@@ -1494,6 +1518,14 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       }}
     />
   );
+  if (mode === "listening" && tuned) {
+    return (
+      <>
+        <Radio onClose={() => tune(false)} />
+        <Notices />
+      </>
+    );
+  }
   if (mode === "listening" && player) {
     return (
       <>
@@ -1504,6 +1536,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
           choosing={choosing}
           covered={study !== undefined}
           onTafsir={(ayah, source) => open({ type: "study", ayah, source })}
+          onRadio={() => whenHere(Radio, () => tune(true))}
           onExit={leaveListening}
         />
         {studySheet}

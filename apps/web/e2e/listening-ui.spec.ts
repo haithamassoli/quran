@@ -61,6 +61,37 @@ async function enterListening(page: Page) {
   await expect(button(page, "تشغيل التلاوة")).toBeVisible();
 }
 
+test("the radio and the recitation take the sound and the system's controls from each other", async ({
+  page,
+}) => {
+  await stub(page);
+  const stations: string[] = [];
+  await page.route("https://stream.radiojar.com/**", (route) => {
+    stations.push(route.request().url());
+    return route.fulfill(silence(80000));
+  });
+  const shown = () => page.evaluate(() => navigator.mediaSession.metadata?.title);
+  await enterListening(page);
+  await button(page, "الإذاعة").click();
+  await expect(page.getByRole("heading", { name: "الإذاعة" })).toBeVisible();
+  expect(stations).toEqual([]);
+  await button(page, "تشغيل إذاعة القرآن الكريم").click();
+  await expect(page.getByText("مباشر، من السعودية")).toBeVisible();
+  await expect.poll(shown).toBe("إذاعة القرآن الكريم");
+
+  // Escape goes back to the recitation, and the station goes on until that is heard.
+  await page.keyboard.press("Escape");
+  await button(page, "تشغيل التلاوة").click();
+  await expect.poll(shown).toBe("سورة الأولى");
+  await button(page, "الإذاعة").click();
+  await expect(button(page, "تشغيل إذاعة القرآن الكريم")).toBeVisible();
+
+  await button(page, "تشغيل إذاعة القرآن الكريم").click();
+  await expect.poll(shown).toBe("إذاعة القرآن الكريم");
+  await button(page, "رجوع").click();
+  await expect(button(page, "تشغيل التلاوة")).toBeVisible();
+});
+
 test("the listening screen names the surah, lists the surahs, sets a timer and keeps its background", async ({
   page,
 }) => {

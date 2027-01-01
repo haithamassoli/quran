@@ -9,6 +9,7 @@ export const loadDownloadOffer = localized(() =>
   import("./backup/offer").then((m) => m.DownloadOffer),
 );
 export const loadListening = localized(() => import("./listening").then((m) => m.Listening));
+export const loadRadio = localized(() => import("./radio").then((m) => m.Radio));
 export const loadPractice = localized(() => import("./practice").then((m) => m.Practice));
 export const loadHifz = localized(() => import("./hifz/hub").then((m) => m.Hifz));
 export const loadWirdSheet = localized(() => import("./wird/hub").then((m) => m.WirdSheet));
