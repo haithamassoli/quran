@@ -21,6 +21,7 @@
 .wavy-heard {
   inset-inline-start: 0;
   width: max(0px, calc(var(--fraction) * (100% - 4px) - 6px));
+  overflow: clip;
 }
 .wavy-rest {
   inset-inline-end: 0;
@@ -40,10 +41,11 @@
 .wavy-rest::before {
   background: var(--rest);
 }
+/* One wave longer than the heard part, which clips it: it travels whole, without being drawn again in every frame. */
 .wavy-heard::after {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: 0 -1.5rem 0 0;
   background: var(--heard);
   mask:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='16'%3E%3Cpath d='M0 8Q6 2 12 8T24 8' fill='none' stroke='%23000' stroke-width='4'/%3E%3C/svg%3E")
@@ -55,7 +57,7 @@
 /* Towards the thumb: the heard part grows to the left. */
 @keyframes wavy-heard {
   to {
-    mask-position: -1.5rem 0;
+    transform: translateX(-1.5rem);
   }
 }
 .wavy-slider[data-waving]:not(:has([data-dragging])) .wavy-heard::before {
