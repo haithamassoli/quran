@@ -288,6 +288,10 @@ async function enqueue(reader: string, bytes: number, catalog: Catalog, asked: P
 
 function start(reader: string, bytes: number, catalog: Catalog) {
   const writing = write(reader, bytes, catalog);
+  // Nothing waits for this lock: it tells the reader that a download is on its way (next-deployment.ts).
+  navigator.locks
+    ?.request("aywabayan-recitation", { mode: "shared" }, () => writing)
+    .catch(() => {});
   writers.set(reader, Promise.allSettled([writers.get(reader), writing]));
   return writing;
 }

@@ -38,7 +38,7 @@ There are two layers, and only a production build has either. The same service w
   older copy working.
 - Two tabs may download at the same time: each skips what the other has kept, and a cancel in one leaves the files to the
   other.
-- Removing it asks first, and leaves the worker in place.
+- Removing it leaves the worker in place.
 - When the reader needs something new to work offline, add it to the list in
   [offline.tsx](../../apps/web/src/reader/offline.tsx) and raise the version of the shell there. Without that, older
   downloads go on without it and nobody is told. The worker hands out only the paths it names (`sw.js`); anything else
@@ -69,8 +69,7 @@ the top of the window and opens by itself. Another choice drops it, and so does 
 cannot come, a short message says so and the page stays in use.
 
 A turn itself never waits. With «أفقية» a page that has not come stands blank with its number. The other views keep the
-page they have, to read and press, and show the number of the one on its way over it. So a reader who turns quickly or
-holds a key down sees where they are and can go on. Most of the pages they leaf past are not loaded.
+page they have, to read and press, and show the number of the one on its way over it.
 
 A connection that drops while the page itself is loading leaves it without its code. A script in the HTML then waits
 for the site to answer and loads the page again ([recover.tsx](../../apps/web/src/reader/recover.tsx)). It stops after
@@ -80,6 +79,10 @@ the reader. Where the browser blocks storage it cannot count its reloads, so it 
 After a deployment a tab left open, or a page that the worker kept, cannot get what it had not opened before. The message
 then has «تحديث», which loads the page again at the same place. A reader that has started is not reloaded without that
 press: a note being written or a recitation would go with it.
+
+«يوجد تحديث جديد للموقع» offers the same press once the new code is here. A page left open asks again when its reader
+comes back after an hour. The offer comes once a day at the most, and never while the reader has something open, listens,
+recites, scrolls automatically or downloads.
 
 ## Pages around the reader
 
@@ -111,7 +114,7 @@ page shows its facts and the links to its neighbours. Fresh checkouts and CI run
   open `/surah/2/255`. The same with a server that takes the request and never answers: the page opens after a moment.
 - Disconnect for a few seconds in the middle of the download: it goes on without a tap.
 - Offline without the download: the page is at the address asked for, and «أعد المحاولة» loads that one.
-- A slow connection: tap a word or a mode in the first seconds, then tap another.
+- A slow connection: tap a word, then a mode, in the first seconds.
 - A slow connection with «أفقية»: swipe many times in a row. Every page shows or says its number, and the last one comes
   soon after you stop. The same with the left arrow held down, there and in every other mode.
 - A slow connection on a second visit, with a deployment between the two: the page opens at once, and the visit after it

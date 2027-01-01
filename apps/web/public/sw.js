@@ -282,7 +282,9 @@ self.addEventListener("fetch", (event) => {
       const cached = await caches
         .match(request, { cacheName: immutable ? undefined : readerCache, ignoreVary: true })
         .catch(() => undefined);
-      return cached ?? fetch(request);
+      // By its address, and not as the page asked: in a page that is loaded again Safari takes a request passed on past its
+      // own cache, without a word of it in [request], and brought all the code anew.
+      return cached ?? fetch(immutable ? request.url : request);
     })(),
   );
 });

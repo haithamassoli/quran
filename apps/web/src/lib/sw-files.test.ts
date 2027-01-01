@@ -77,6 +77,13 @@ it("stays out of the way of sound, searches, downloads and what is not the site'
     expect(await ask("/api/mushaf/lookup", { cache }), cache).toMatchObject({ passes: true });
 });
 
+// Passed on as it is, a request of a page that is loaded again goes past Safari's cache, and nothing in it says so.
+it("asks for the site's code by its address", async () => {
+  const { request, asked, answer } = await ask("/_next/static/chunks/one.js");
+  expect(await (await answer)?.text()).toBe("new");
+  expect(asked).toEqual([request.url]);
+});
+
 it("leaves a failure to the page", async () => {
   const network = async () => {
     throw new TypeError("Failed to fetch");

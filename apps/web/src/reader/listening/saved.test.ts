@@ -174,6 +174,28 @@ describe("saved recitations", () => {
     });
   });
 
+  it("holds a lock for as long as it downloads, by which the reader knows", async () => {
+    const held: string[] = [];
+    const request = async (name: string, _how: unknown, work: () => Promise<unknown>) => {
+      held.push(name);
+      await work();
+      held.pop();
+    };
+    vi.stubGlobal("navigator", { locks: { request } });
+    const { saveSurah } = await import("./saved");
+    const first = arrival(1);
+    void saveSurah("first", 100, catalog, 1);
+    await settle();
+    expect(held).toEqual(["aywabayan-recitation"]);
+    device.readerReady = true;
+    first.arrive();
+    await settle();
+    device.waits.get("0")?.resolve();
+    await settle();
+    expect(held).toEqual([]);
+    vi.unstubAllGlobals();
+  });
+
   it("keeps a removal that began while an older recount read the device", async () => {
     const { remove, save, useTransfers } = await import("./saved");
     useTransfers(catalog);
