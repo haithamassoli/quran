@@ -34,6 +34,9 @@ import com.haithamassoli.aywabayan.data.history.RoomReadingHistoryRepository
 import com.haithamassoli.aywabayan.data.listening.LISTENING_PREFERENCES
 import com.haithamassoli.aywabayan.data.listening.ListeningPreferences
 import com.haithamassoli.aywabayan.data.mushaf.OnePageMushaf
+import com.haithamassoli.aywabayan.data.radio.RadioPreferences
+import com.haithamassoli.aywabayan.data.radio.radioOf
+import com.haithamassoli.aywabayan.data.radio.setRadio
 import com.haithamassoli.aywabayan.data.saved.RoomSavedAyahRepository
 import com.haithamassoli.aywabayan.data.settings.DataStoreSettingsRepository
 import com.haithamassoli.aywabayan.data.settings.InMemoryPreferencesDataStore
@@ -120,20 +123,31 @@ class UserDataBackupTest {
     fun aFileMadeBeforeTheStarsLeavesThoseOfTheDevice() =
         runTest {
             val file = phone.exported()
-            val older = file.listening.copy(surah = 18, favoriteReciters = null, favoriteExcerpts = null)
+            val older =
+                file.listening.copy(
+                    surah = 18,
+                    favoriteReciters = null,
+                    favoriteExcerpts = null,
+                    favoriteRadio = null,
+                )
             val stars =
                 ListeningPreferences(favoriteReciters = setOf("husary"), favoriteExcerpts = setOf("abkar-20-37"))
-            tablet.store.edit { it[LISTENING_PREFERENCES] = Json.encodeToString(stars) }
+            tablet.store.edit {
+                it[LISTENING_PREFERENCES] = Json.encodeToString(stars)
+                it.setRadio(RadioPreferences(last = "saudi", favorites = setOf("channel-quran")))
+            }
 
             tablet.backup.restore(file.copy(listening = older))
             val kept = tablet.exported().listening
             assertEquals(18, kept.surah)
             assertEquals(listOf("husary"), kept.favoriteReciters)
             assertEquals(listOf("abkar-20-37"), kept.favoriteExcerpts)
+            assertEquals(listOf("channel-quran"), kept.favoriteRadio)
 
             // One that has the lists, though empty, replaces them.
             tablet.backup.restore(file)
             assertEquals(emptyList(), tablet.exported().listening.favoriteReciters)
+            assertEquals(RadioPreferences(last = "saudi"), radioOf(tablet.store.data.first()))
         }
 
     @Test
@@ -508,7 +522,10 @@ class UserDataBackupTest {
             wird.update { it.after(WirdCommand.Read(day = 20_000, seconds = 600, pages = listOf(1, 2)), 20_000) }
             settings.updateSharing { it.copy(tafsir = "saadi", showAppName = false, link = false) }
             store.edit { it[booleanPreferencesKey("compact_spread")] = true }
-            store.edit { it[LISTENING_PREFERENCES] = Json.encodeToString(listened) }
+            store.edit {
+                it[LISTENING_PREFERENCES] = Json.encodeToString(listened)
+                it.setRadio(RadioPreferences(favorites = setOf("saudi")))
+            }
         }
 
         fun close() = database.close()

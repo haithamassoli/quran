@@ -29,6 +29,7 @@ not translations of each other: «وردي» is `wird`, but «حفظي» is `hif
 | «الفواصل» | `bookmarks` | named, coloured bookmarks, each on one ayah at most |
 | «المفضلة», «الملاحظات» | `saved` | starred ayahs and notes on ayahs |
 | «المفضلة» in «القارئ» | `ListeningFavorites`, `listening/favorites.ts` | starred reciters and selected recitations |
+| «الإذاعة» | `radio` | live stations and channels, the read tafsir and videos, over the listening mode |
 | «التظليلات» | `annotations` | highlights and notes inside the tafsirs |
 | «آخر القراءات» | `history` | where the reader was |
 | «الفهرس» | `index`, `navigation/` on the web | the list of surahs and what the reader saved |

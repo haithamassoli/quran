@@ -1,6 +1,6 @@
 /**
  * «وضع الاستماع», ported from the native screen (`listening/ListeningScreen.kt` and its siblings). From the top:
- * «رجوع», the surah's artwork in a cookie shape, «سورة الكهف» over «الجزء ١٥ · مكية · ١١٠ آيات» and «قائمة
+ * «رجوع», «سورة الكهف» over «الجزء ١٥ · مكية · ١١٠ آيات», «الإذاعة» (../radio) and «قائمة
  * السور»; the ayahs, which the reader scrolls and presses (ayah.tsx); the reciter card; the ayah slider with «الآية ١٠» and «من ١١٠» under it; previous,
  * play and next; «تكرار», «عشوائي», «مؤقّت النوم», «التنزيلات» and «الخلفية»; the surah dial.
  *
@@ -51,6 +51,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { IndexIcon } from "@/components/index-icon";
+import { RadioSetIcon } from "@/components/radio-set-icon";
 import { formatNumber } from "@/lib/format";
 import { notify } from "../notice";
 import { forget } from "../opening";
@@ -58,7 +59,6 @@ import { afterRelease, primaryPress } from "../pointers";
 import { Sheet, SheetLook } from "../sheet";
 import type { Ayah, Catalog, ReaderPage } from "../types";
 import { WavySlider } from "../wavy-slider";
-import { SurahArtwork } from "./artwork";
 import { AyahStages, pageWith } from "./ayah";
 import { AyahActions } from "./ayah-actions";
 import { type AyahScroller, type Browsing, following } from "./ayah-scroll";
@@ -368,6 +368,7 @@ export function Listening({
   choosing,
   covered,
   onTafsir,
+  onRadio,
   onExit,
 }: {
   catalog: Catalog;
@@ -378,6 +379,7 @@ export function Listening({
   /** A sheet of the reader stands over it: the tafsir of an ayah. */
   covered: boolean;
   onTafsir: (ayah: Ayah, source: ReaderPage) => void;
+  onRadio: () => void;
   onExit: () => void;
 }) {
   const t = useTranslations("ListeningUi");
@@ -487,11 +489,19 @@ export function Listening({
         >
           <ArrowLeft className="rtl:rotate-180" />
         </button>
-        <SurahArtwork key={surah} catalog={catalog} surah={surah} className="listen-artwork" />
         <div className="flex min-w-0 flex-1 flex-col">
           <h1 className="truncate">{l("surah", { name: info?.name ?? "" })}</h1>
           <p className="truncate">{details.filter(Boolean).join(" · ")}</p>
         </div>
+        <button
+          type="button"
+          className="listen-round listen-door"
+          aria-label={t("radio")}
+          title={t("radio")}
+          onClick={onRadio}
+        >
+          <RadioSetIcon />
+        </button>
         <button
           type="button"
           className="listen-round"

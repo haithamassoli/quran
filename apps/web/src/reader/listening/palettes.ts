@@ -9,7 +9,7 @@
  */
 import type { CSSProperties } from "react";
 
-interface SurahPalette {
+export interface SurahPalette {
   /** The darkest colour: the edges of the artwork and the floor of the backdrop. */
   base: string;
   /** The light behind the title of the artwork and the glow at the top of the backdrop. */
@@ -54,8 +54,9 @@ export function mix(from: string, to: string, amount: number): string {
  * The palette as the custom properties of the listening screen. They are registered as colours in listening.css,
  * so a new surah's palette moves into place instead of switching at once.
  */
-export function paletteStyle(surah: number): CSSProperties {
-  const { base, mid, accent } = surahPalette(surah);
+export const paletteStyle = (surah: number): CSSProperties => coloursOf(surahPalette(surah));
+
+export function coloursOf({ base, mid, accent }: SurahPalette): CSSProperties {
   return {
     "--surah-base": base,
     "--surah-mid": mid,

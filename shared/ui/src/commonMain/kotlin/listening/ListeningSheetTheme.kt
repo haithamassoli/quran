@@ -33,8 +33,14 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.LocalAyahColors
 internal fun ListeningSheetTheme(
     surah: Int,
     content: @Composable () -> Unit,
+) = SceneTheme(animatedPalette(surah), content)
+
+/** The same over any [palette]: «الإذاعة» has one for each of its sections. */
+@Composable
+internal fun SceneTheme(
+    palette: SurahPalette,
+    content: @Composable () -> Unit,
 ) {
-    val palette = animatedPalette(surah)
     val sheet = remember(palette) { SheetColors(palette) }
     CompositionLocalProvider(LocalAyahColors provides sheet.tokens) {
         MaterialExpressiveTheme(

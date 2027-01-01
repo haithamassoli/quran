@@ -49,8 +49,8 @@ let the question be dismissed; on the web closing it means not signing in.
 
 - By default the data stays on the device and still counts as that account's: the same reader comes back without a
   question, another one gets the question above.
-- «الخروج وحذفها من هذا الجهاز» also erases the reading history and the copy that undoes an import. The settings and
-  the downloads stay.
+- «الخروج وحذفها من هذا الجهاز» also erases the reading history and the copy that undoes an import. The settings,
+  the downloads and the stars of the radio stay.
 - **What is not in the account yet is not erased unasked.** The phones refuse and stay signed in. The web warns, and a
   second press erases it all the same.
 

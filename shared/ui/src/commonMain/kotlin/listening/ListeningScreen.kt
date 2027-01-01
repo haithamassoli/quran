@@ -27,12 +27,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -75,9 +74,11 @@ import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.action_back
 import com.haithamassoli.aywabayan.ui.resources.ic_arrow_back
 import com.haithamassoli.aywabayan.ui.resources.ic_index
+import com.haithamassoli.aywabayan.ui.resources.ic_radio_set
 import com.haithamassoli.aywabayan.ui.resources.listening_excerpt_detail
 import com.haithamassoli.aywabayan.ui.resources.listening_juz
 import com.haithamassoli.aywabayan.ui.resources.listening_surahs
+import com.haithamassoli.aywabayan.ui.resources.radio_title
 import com.haithamassoli.aywabayan.ui.resources.recite_surah
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.DrawableResource
@@ -102,6 +103,7 @@ import kotlin.time.Duration.Companion.minutes
 internal fun ListeningScreen(
     onBack: () -> Unit,
     onOpenDownloads: () -> Unit,
+    onOpenRadio: () -> Unit,
     onOpenTafsir: (AyahKey) -> Unit,
     first: ListeningSheet?,
 ) {
@@ -121,7 +123,7 @@ internal fun ListeningScreen(
     val veil = rememberVeil(rest)
     val verses = rememberVerses(state.key.surah)
     val shape = LocalWindowShape.current
-    val origin = contentOrigin()
+    val origin = contentOrigin(ContentPadding)
     Box(Modifier.fillMaxSize().wakes(rest)) {
         ListeningBackdrop(
             state.background,
@@ -144,6 +146,7 @@ internal fun ListeningScreen(
                     show = { sheet = it },
                     close = { sheet = null },
                     onOpenDownloads,
+                    onOpenRadio,
                     veil,
                     verses,
                     list,
@@ -192,15 +195,15 @@ private fun InSight(controller: ListeningController) {
 }
 
 /**
- * Where the screen's content starts in the window, inside [sceneInsets] and its own padding: the screen fills the
- * window, whose coordinates the fold is given in.
+ * Where the screen's content starts in the window, inside [sceneInsets] and its own [padding] at the top: the screen
+ * fills the window, whose coordinates the fold is given in.
  */
 @Composable
-private fun contentOrigin(): DpOffset {
+internal fun contentOrigin(padding: Dp): DpOffset {
     val insets = sceneInsets()
     val direction = LocalLayoutDirection.current
     return with(LocalDensity.current) {
-        DpOffset(insets.getLeft(this, direction).toDp(), insets.getTop(this).toDp() + ContentPadding)
+        DpOffset(insets.getLeft(this, direction).toDp(), insets.getTop(this).toDp() + padding)
     }
 }
 
@@ -221,7 +224,7 @@ private fun SingleColumn(
         Modifier.widthIn(max = 640.dp).fillMaxHeight(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        ListeningHeader(state, back, open, veil.modifier)
+        ListeningHeader(state, back, openRadio, open, veil.modifier)
         SceneAyahs(scene, Modifier.weight(1f), ends = height * ENDS, wayBack = !small)
         AnimatedContent(
             small,
@@ -253,7 +256,7 @@ private fun SidewaysRow(scene: ListeningScene) =
     with(scene) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                ListeningHeader(state, back, open, veil.modifier)
+                ListeningHeader(state, back, openRadio, open, veil.modifier)
                 SceneAyahs(scene, Modifier.weight(1f))
             }
             ListeningControls(
@@ -298,7 +301,7 @@ private fun BoxScope.TwoPanes(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            ListeningHeader(state, back, open, veil.modifier)
+            ListeningHeader(state, back, openRadio, open, veil.modifier)
             ListeningControls(
                 state,
                 controller,
@@ -325,7 +328,7 @@ private fun BoxScope.AboveAndBelowFold(
         Modifier.align(Alignment.TopCenter).widthIn(max = 640.dp).height(arrangement.stageEnd.coerceAtLeast(0.dp)),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        ListeningHeader(state, back, open, veil.modifier)
+        ListeningHeader(state, back, openRadio, open, veil.modifier)
         SceneAyahs(scene, Modifier.weight(1f))
     }
     Box(
@@ -361,6 +364,7 @@ private val ContentPadding = 8.dp
 private fun ListeningHeader(
     state: ListeningState,
     close: () -> Unit,
+    openRadio: () -> Unit,
     open: (ListeningSheet) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -372,8 +376,6 @@ private fun ListeningHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SceneButton(Res.drawable.ic_arrow_back, Res.string.action_back, close, directional = true)
-        // The surah's cover, as the system's media controls show it, in the expressive cookie shape.
-        SurahArtwork(info.number, Modifier.size(ArtworkSize).clip(MaterialShapes.Cookie9Sided.toShape()))
         Column(Modifier.weight(1f)) {
             Text(
                 stringResource(Res.string.recite_surah, info.nameArabic),
@@ -402,6 +404,7 @@ private fun ListeningHeader(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        SceneButton(Res.drawable.ic_radio_set, Res.string.radio_title, openRadio, colors = doorColors())
         SceneButton(Res.drawable.ic_index, Res.string.listening_surahs, { open(ListeningSheet.SURAHS) })
     }
 }
@@ -418,24 +421,24 @@ private fun rememberJuzs(): List<JuzEntry> {
 }
 
 @Composable
-private fun SceneButton(
+internal fun SceneButton(
     icon: DrawableResource,
     label: StringResource,
     onClick: () -> Unit,
     directional: Boolean = false,
+    colors: IconButtonColors = sceneColors(),
 ) {
     FilledIconButton(
         onClick = onClick,
         modifier = Modifier.size(SceneButtonSize),
         shapes = IconButtonDefaults.shapes(),
-        colors = sceneColors(),
+        colors = colors,
     ) {
         Icon(painterResource(icon), stringResource(label), if (directional) Modifier.mirroredInRtl() else Modifier)
     }
 }
 
 private val SceneButtonSize = 48.dp
-private val ArtworkSize = 72.dp
 
 /** Still above 4.5:1 on the lightest zenith of the skies behind the header. */
 private const val SUBTITLE = 0.88f

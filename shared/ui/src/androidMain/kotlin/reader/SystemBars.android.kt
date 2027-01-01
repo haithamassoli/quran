@@ -1,5 +1,6 @@
 package com.haithamassoli.aywabayan.ui.reader
 
+import android.view.Window
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
@@ -15,23 +16,30 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import java.util.WeakHashMap
 
 @Composable
 internal actual fun SystemBarsVisibilityEffect(visible: Boolean) {
     val window = LocalActivity.current?.window ?: return
     val view = LocalView.current
     val controller = remember(window, view) { WindowCompat.getInsetsController(window, view) }
+    val wishes = remember(window) { WishesOfWindows.getOrPut(window) { SystemBarsWishes() } }
+    val screen = remember { Any() }
     DisposableEffect(controller) {
         controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        onDispose { controller.show(WindowInsetsCompat.Type.systemBars()) }
+        onDispose { controller.setBarsVisible(wishes.leave(screen)) }
     }
     LaunchedEffect(controller, visible) {
-        if (visible) {
-            controller.show(WindowInsetsCompat.Type.systemBars())
-        } else {
-            controller.hide(WindowInsetsCompat.Type.systemBars())
-        }
+        wishes.say(screen, visible)
+        controller.setBarsVisible(visible)
     }
+}
+
+/** By window, which a screen shares with the one it gives way to. */
+private val WishesOfWindows = WeakHashMap<Window, SystemBarsWishes>()
+
+private fun WindowInsetsControllerCompat.setBarsVisible(visible: Boolean) {
+    if (visible) show(WindowInsetsCompat.Type.systemBars()) else hide(WindowInsetsCompat.Type.systemBars())
 }
 
 @OptIn(ExperimentalLayoutApi::class)

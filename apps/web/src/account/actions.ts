@@ -275,7 +275,9 @@ function eraseData(then?: () => void, first?: () => Promise<void>) {
       localStorage.setItem(practiceKey, JSON.stringify({ ...options, marks: {} }));
     }
     const erased = [slotsKey, savedKey, hifzKey, wirdKey, pageKey, pageTimeKey, syncedKey, tabKey];
-    erased.push("aywabayan.history", ...spaceNames.map(stateKey), ...Object.values(favoriteKeys));
+    // The stars of the radio stay, as on the phones: the account does not have them and could not bring them back.
+    const { reciters, excerpts } = favoriteKeys;
+    erased.push("aywabayan.history", ...spaceNames.map(stateKey), reciters, excerpts);
     for (const key of erased) localStorage.removeItem(key);
     for (const key of Object.keys(localStorage))
       if (/^(aywabayan|listening-favorite)[.-].*\.unreadable/.test(key))

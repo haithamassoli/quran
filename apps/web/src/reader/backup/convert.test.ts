@@ -99,6 +99,7 @@ const stores: Record<string, string> = {
   "listening-shuffle": "reciter",
   "listening-favorite-reciters": JSON.stringify(["husary", "of-a-newer-version"]),
   "listening-favorite-excerpts": JSON.stringify(["tvquran-707"]),
+  "radio-favorites": JSON.stringify(["saudi", "of-a-newer-version"]),
   theme: "dark",
   "reader-black": "0",
   "reader-white": "0",
@@ -257,10 +258,15 @@ it("starts the record again from its pages when an older file has none, or this 
 
 it("leaves the stars of the voices alone when an older file says nothing of them", () => {
   const old = exportWeb();
-  Object.assign(old.listening, { favoriteReciters: undefined, favoriteExcerpts: [] });
+  Object.assign(old.listening, {
+    favoriteReciters: undefined,
+    favoriteExcerpts: [],
+    favoriteRadio: null,
+  });
   const { local } = restore(checked(JSON.stringify(old)).backup);
   expect(local).not.toHaveProperty("listening-favorite-reciters");
   expect(local["listening-favorite-excerpts"]).toBe("[]");
+  expect(local).not.toHaveProperty("radio-favorites");
 });
 
 it("skips an unsupported tafsir without turning its note into an ayah note", () => {

@@ -10,7 +10,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.data.listening.ListeningLibrary
 import com.haithamassoli.aywabayan.data.listening.RecitationClip
-import com.haithamassoli.aywabayan.ui.listening.ListeningController
+import com.haithamassoli.aywabayan.ui.listening.PlaybackTurn
 import com.haithamassoli.aywabayan.ui.study.panel.WordAudioPlayer
 import com.haithamassoli.aywabayan.ui.study.panel.createWordAudioPlayer
 import kotlinx.coroutines.CoroutineStart
@@ -21,8 +21,9 @@ import org.koin.compose.koinInject
 
 /**
  * Plays [session] while the app is on screen: leaving the app or the reader pauses it, and closing it ends it. So does
- * whatever else sounds, and it goes on only when the reader says so. The recitation of the reader and this one never
- * sound at once: this one pauses it, and is paused when it plays again, by a button of the headphones for one.
+ * whatever else sounds, and it goes on only when the reader says so. The recitation of the reader (or «الإذاعة») and
+ * this one never sound at once: this one pauses it, and is paused when it plays again, by a button of the headphones for
+ * one.
  */
 @Composable
 internal fun ListenSound(session: ListenSession) {
@@ -31,27 +32,28 @@ internal fun ListenSound(session: ListenSession) {
     // A stopped activity may not recompose until it becomes visible again. Release the clip on stop itself.
     val owner = LocalLifecycleOwner.current
     val library = koinInject<ListeningLibrary>()
-    val recitation = koinInject<ListeningController>()
+    val turn = koinInject<PlaybackTurn>()
     val sound = rememberSoundHold()
     LaunchedEffect(session, session.paused, owner) {
         owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            if (!session.paused) session.playAlone(recitation, sound, ::createWordAudioPlayer, library::stream)
+            if (!session.paused) session.playAlone(turn, sound, ::createWordAudioPlayer, library::stream)
         }
     }
 }
 
-/** Plays while nothing else does: pausing [recitation] at first, and paused itself by the next thing that sounds. */
+/** Plays while nothing else does: pausing who has the [turn] at first, and paused itself by the next one to take it. */
 internal suspend fun ListenSession.playAlone(
-    recitation: ListeningController,
+    turn: PlaybackTurn,
     sound: SoundHold,
     create: () -> WordAudioPlayer,
     resolve: suspend (String, AyahKey) -> RecitationClip,
 ) = coroutineScope {
     // Before the sound is taken: one that lost it only for a while would come back when this one pauses.
-    recitation.pause()
+    turn.pause()
+    val before = turn.taken.value
     val other =
         launch(start = CoroutineStart.UNDISPATCHED) {
-            recitation.state.first { it.playing }
+            turn.taken.first { it != before }
             paused = true
         }
     try {

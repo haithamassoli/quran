@@ -27,6 +27,7 @@ import {
   loadPractice,
   loadProgressCard,
   loadProgressScreen,
+  loadRadio,
   loadRecitationDock,
   loadReminderRows,
   loadSearchSheet,
@@ -89,6 +90,7 @@ export const TafsirPage = part(loadTafsirPage, Loading);
 export const TextMushaf = part(loadTextMushaf, Loading);
 export const Practice = part(loadPractice, Loading);
 export const Listening = part(loadListening, Loading);
+export const Radio = part(loadRadio);
 
 export const RecitationDock = part(loadRecitationDock);
 export const AutoScrollBar = part(loadAutoScrollBar);

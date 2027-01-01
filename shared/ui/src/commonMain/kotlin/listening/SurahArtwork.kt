@@ -60,7 +60,7 @@ import kotlin.math.sin
  * notification and up to the width of the quick settings card; the iOS lock screen shows it at most this wide, on the
  * largest iPads.
  */
-private const val SYSTEM_ARTWORK_PIXELS = 720
+internal const val SYSTEM_ARTWORK_PIXELS = 720
 
 /**
  * Raise it with every change to what [drawArtworkShapes] and [drawArtworkText] draw, a surah's palette and the title
@@ -256,7 +256,7 @@ private fun measureArtwork(
  * what the system keeps when it crops the image to a wide card. The number stands as close under it as it can: the
  * widgets write over the foot of the artwork, and the small ones shade the number too.
  */
-private fun DrawScope.drawArtworkShapes(palette: SurahPalette) {
+internal fun DrawScope.drawArtworkShapes(palette: SurahPalette) {
     val side = size.minDimension
     val middle = center
     drawRect(

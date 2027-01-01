@@ -5,6 +5,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.practice.Reciters
 import com.haithamassoli.aywabayan.ui.listening.ListeningController
+import com.haithamassoli.aywabayan.ui.listening.PlaybackTurn
 import com.haithamassoli.aywabayan.ui.listening.SURAH_RECITER
 import com.haithamassoli.aywabayan.ui.listening.TestLibrary
 import com.haithamassoli.aywabayan.ui.listening.TestPlayer
@@ -22,7 +23,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.time.TestTimeSource
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ListenSessionTest {
@@ -133,15 +133,16 @@ class ListenSessionTest {
     @Test
     fun theRecitationOfTheReaderNeverSoundsWithIt() =
         runTest {
+            val turn = PlaybackTurn()
             val recitation =
-                ListeningController(TestLibrary(), backgroundScope, TestTimeSource(), { TestPlayer() }) { it }
+                ListeningController(TestLibrary(), backgroundScope, createPlayer = { TestPlayer() }, turn = turn) { it }
             runCurrent()
             recitation.playFrom(AyahKey(2, 1))
             runCurrent()
             val session = ListenSession(options)
             val sound = TestSound()
             val clip = FakeWordAudioPlayer().apply { state.value = PlaybackState.PLAYING }
-            val playing = launch { session.playAlone(recitation, sound, { clip }, library::stream) }
+            val playing = launch { session.playAlone(turn, sound, { clip }, library::stream) }
             runCurrent()
             assertFalse(recitation.state.value.playing || session.paused)
             recitation.play()
@@ -154,11 +155,9 @@ class ListenSessionTest {
     @Test
     fun anInterruptionPausesAlsoInTheTurnOfTheReader() =
         runTest {
-            val recitation =
-                ListeningController(TestLibrary(), backgroundScope, TestTimeSource(), { TestPlayer() }) { it }
             val session = ListenSession(options)
             val sound = TestSound()
-            launch { session.playAlone(recitation, sound, ::FakeWordAudioPlayer, library::stream) }
+            launch { session.playAlone(PlaybackTurn(), sound, ::FakeWordAudioPlayer, library::stream) }
             runCurrent()
             assertTrue(session.waiting)
             sound.lost?.invoke()

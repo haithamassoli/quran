@@ -12,11 +12,17 @@ export interface Favorites {
   reciters: readonly string[];
   excerpts: readonly string[];
 }
-type Kind = keyof Favorites;
+
+/** With the programs of «الإذاعة», which are in the backup and not in the account. */
+interface Stars extends Favorites {
+  radio: readonly string[];
+}
+type Kind = keyof Stars;
 
 export const favoriteKeys: Record<Kind, string> = {
   reciters: "listening-favorite-reciters",
   excerpts: "listening-favorite-excerpts",
+  radio: "radio-favorites",
 };
 
 /** The form of an id in a backup (core `BackupIds.isReciter`): one of another form would have the whole file refused. */
@@ -28,17 +34,17 @@ export const readFavorites = (text: string | null): string[] => [
   ...new Set(readable(text, isVoiceId).rows),
 ];
 
-const none: Favorites = { reciters: [], excerpts: [] };
+const none: Stars = { reciters: [], excerpts: [], radio: [] };
 let stars = none;
 /** What was saved when [stars] was last brought up to it. */
-const seen: Record<Kind, string | null> = { reciters: null, excerpts: null };
+const seen: Record<Kind, string | null> = { reciters: null, excerpts: null, radio: null };
 
 /**
  * The stars, with what another tab saved since. A list that is saved as it was stays as it is here: where the browser
  * cannot write, the stars of this visit are nowhere else.
  */
-export function currentFavorites(): Favorites {
-  for (const kind of ["reciters", "excerpts"] as const) {
+export function currentFavorites(): Stars {
+  for (const kind of ["reciters", "excerpts", "radio"] as const) {
     const text = recall(favoriteKeys[kind]);
     if (text === seen[kind]) continue;
     seen[kind] = text;
@@ -59,7 +65,8 @@ function subscribe(listener: () => void) {
 
 export const useFavorites = () => useSyncExternalStore(subscribe, currentFavorites, () => none);
 
-export const isStarred = (stars: Favorites, kind: Kind, id: string) => stars[kind].includes(id);
+export const isStarred = <K extends Kind>(stars: Pick<Stars, K>, kind: K, id: string) =>
+  (stars[kind] as readonly string[]).includes(id);
 
 /** What is starred in either. */
 export const withStars = (a: Favorites, b: Favorites): Favorites => ({

@@ -69,7 +69,7 @@ const foldName = (text: string) => normalizeArabic(text).replaceAll("ئ", "ي").
  * Those of [items] whose text holds every word typed, in their order, however the reader spells hamza, ta marbuta or
  * the tashkeel, and whether «عبدالله» is typed as one word or two (native `matching` in ListSearchField.kt).
  */
-function matching<T>(items: readonly T[], query: string, textOf: (item: T) => string): T[] {
+export function matching<T>(items: readonly T[], query: string, textOf: (item: T) => string): T[] {
   const words = foldName(query).split(" ").filter(Boolean);
   if (!words.length) return [...items];
   return items.filter((item) => {

@@ -12,7 +12,9 @@ import android.graphics.drawable.Icon
 import android.media.MediaPlayer
 import android.media.session.PlaybackState
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import androidx.core.graphics.scale
 import com.haithamassoli.aywabayan.ui.R
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -94,8 +96,8 @@ internal class ListeningService : Service() {
             else -> {
                 session.attach(this)
                 when (intent?.action) {
-                    PREVIOUS -> session.remote.previousSurah()
-                    NEXT -> session.remote.nextSurah()
+                    PREVIOUS -> session.remote.previous()
+                    NEXT -> session.remote.next()
                     TOGGLE -> if (session.paused) session.remote.play() else session.remote.pause()
                 }
             }
@@ -170,9 +172,16 @@ fun recitationCommandIntent(
     )
 }
 
+/**
+ * The notification, the foreground and the system's media controls of what is heard, the recitation or «الإذاعة»
+ * ([PlaybackTurn]): one at a time, and the next one takes the service over from the one before.
+ *
+ * TooManyFunctions is suppressed: what the players tell and what the service asks are about the same session.
+ */
+@Suppress("TooManyFunctions")
 internal class AndroidSession(
     private val context: Context,
-    val remote: RemoteControls,
+    val remote: TransportControls,
 ) {
     private val media = RecitationMedia.session(context)
     private val serviceIntent = Intent(context, ListeningService::class.java)
@@ -180,13 +189,15 @@ internal class AndroidSession(
     private var service: ListeningService? = null
     private var starting = false
     private var pending: ((Boolean) -> Unit)? = null
-    private var surah = 1
+    private var mediaId = ""
     private var title = ""
     private var artist = ""
     private var state = PlaybackState.STATE_NONE
     private var position = 0L
     private var speed = 0f
     private var duration: Long? = null
+    private var live = false
+    private var seekable = false
     private var artwork: Bitmap? = null
     private var artworkPng: ByteArray? = null
 
@@ -214,15 +225,24 @@ internal class AndroidSession(
         }
     }
 
+    /**
+     * @param mediaId what it is, for a car that shows which row of its lists is heard.
+     * @param live it is broadcast now and has no end.
+     * @param seekable its place may be chosen ([TransportControls.seekTo]).
+     */
     fun prepare(
         title: String,
         artist: String,
-        surah: Int,
+        mediaId: String,
+        live: Boolean = false,
+        seekable: Boolean = false,
     ) {
-        this.surah = surah
+        this.mediaId = mediaId
         this.title = title
         this.artist = artist
-        publish(PlaybackState.STATE_BUFFERING, null)
+        this.live = live
+        this.seekable = seekable
+        publish(PlaybackState.STATE_BUFFERING)
         if (service == null) requestService()
     }
 
@@ -234,6 +254,14 @@ internal class AndroidSession(
     ) {
         this.title = title
         publish(PlaybackState.STATE_PLAYING, player, speed)
+    }
+
+    /** What the station says it broadcasts now. */
+    fun describe(artist: String) {
+        if (this.artist == artist) return
+        this.artist = artist
+        RecitationMedia.player.show(nowPlaying)
+        update()
     }
 
     fun attach(service: ListeningService) {
@@ -250,7 +278,7 @@ internal class AndroidSession(
     }
 
     fun whenForeground(action: (Boolean) -> Unit) {
-        if (paused) publish(PlaybackState.STATE_BUFFERING, null)
+        if (paused) publish(PlaybackState.STATE_BUFFERING)
         if (service != null) {
             action(true)
         } else {
@@ -259,18 +287,25 @@ internal class AndroidSession(
         }
     }
 
-    /** @param speed how fast the system moves its progress bar by itself. */
     fun publish(
         state: Int,
         player: MediaPlayer?,
+        speed: Float = 0f,
+    ) = publish(state, player?.currentPosition?.toLong() ?: 0L, player?.duration?.toLong(), speed)
+
+    /** @param speed how fast the system moves its progress bar by itself. */
+    fun publish(
+        state: Int,
+        position: Long = 0L,
+        duration: Long? = null,
         speed: Float = 0f,
     ) {
         pending = null
         paused = state == PlaybackState.STATE_PAUSED
         this.state = state
         this.speed = speed
-        duration = player?.duration?.toLong()
-        position = player?.currentPosition?.toLong() ?: 0L
+        this.duration = duration
+        this.position = position
         RecitationMedia.player.show(nowPlaying)
         update()
     }
@@ -292,25 +327,33 @@ internal class AndroidSession(
         update()
     }
 
+    /**
+     * The service ends only once nothing else began at the same time: a voice that takes the turn of another opens its
+     * session right after this, and would attach to a service on its way out, which Android may not let it start again.
+     */
     fun close() {
         scope.cancel()
         pending = null
-        ListeningService.active = null
-        service?.stopForeground(Service.STOP_FOREGROUND_REMOVE)
-        // Stopping a service that was asked for the foreground and has not taken it yet crashes the app. That one
-        // finds no session once it starts, and stops itself.
-        if (!starting) context.stopService(serviceIntent)
-        context.getSystemService(NotificationManager::class.java).cancel(NOW_PLAYING)
+        val host = service
         service = null
-        // The session stays for the car's lists and the next recitation; with nothing to show, no controls remain.
-        RecitationMedia.player.show(null)
+        if (ListeningService.active?.get() === this) ListeningService.active = null
+        Handler(Looper.getMainLooper()).post {
+            if (ListeningService.active?.get() != null) return@post
+            host?.stopForeground(Service.STOP_FOREGROUND_REMOVE)
+            // Stopping a service that was asked for the foreground and has not taken it yet crashes the app. That one
+            // finds no session once it starts, and stops itself.
+            if (!starting) context.stopService(serviceIntent)
+            context.getSystemService(NotificationManager::class.java).cancel(NOW_PLAYING)
+            // The session stays for the car's lists and what is heard next; with nothing to show, no controls remain.
+            RecitationMedia.player.show(null)
+        }
     }
 
     /** What the system's media controls and a car show: what the notification shows. */
     private val nowPlaying
         get() =
             NowPlaying(
-                surah = surah,
+                mediaId = mediaId,
                 title = title,
                 artist = artist,
                 artwork = artworkPng,
@@ -320,6 +363,8 @@ internal class AndroidSession(
                 positionMillis = position,
                 durationMillis = duration,
                 speed = speed,
+                live = live,
+                seekable = seekable,
                 hasPrevious = remote.hasPrevious,
                 hasNext = remote.hasNext,
             )

@@ -32,6 +32,7 @@ import com.haithamassoli.aywabayan.data.db.SavedAyahEntity
 import com.haithamassoli.aywabayan.data.db.TafsirAnnotationEntity
 import com.haithamassoli.aywabayan.data.hifz.hifzOf
 import com.haithamassoli.aywabayan.data.listening.listeningOf
+import com.haithamassoli.aywabayan.data.radio.radioOf
 import com.haithamassoli.aywabayan.data.settings.BLACK_BACKGROUND
 import com.haithamassoli.aywabayan.data.settings.COMPACT_SPREAD
 import com.haithamassoli.aywabayan.data.settings.CREAM_BACKGROUND
@@ -108,7 +109,10 @@ internal suspend fun DeviceData.toBackup(
                 wird = wirdOf(preferences).takeIf { it != WirdRecord() }?.toJson(),
             ),
         memorization = memorization.toBackup(hifzOf(preferences)),
-        listening = listeningOf(preferences).toBackup(),
+        listening =
+            listeningOf(preferences).toBackup().copy(
+                favoriteRadio = radioOf(preferences).favorites.filter(BackupIds::isReciter),
+            ),
         display =
             DisplayBackup(
                 theme = ThemeMode.fromId(preferences[THEME_MODE]).mappedTo<ThemeBackup>(),

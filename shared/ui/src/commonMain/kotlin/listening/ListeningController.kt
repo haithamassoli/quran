@@ -47,8 +47,10 @@ internal class ListeningController(
     private val timeSource: TimeSource = TimeSource.Monotonic,
     createPlayer: (RemoteControls) -> PlatformPlayer = ::createPlatformPlayer,
     inBackgroundTime: suspend (suspend () -> Boolean) -> Boolean = ::inBackgroundTime,
+    private val turn: PlaybackTurn = PlaybackTurn(),
     private val artistName: suspend (String) -> String = { Reciters.require(it).name },
-) : RemoteControls {
+) : RemoteControls,
+    LastingVoice {
     private val player by lazy { createPlayer(this) }
     private val mutable = MutableStateFlow(ListeningState())
     val state = mutable.asStateFlow()
@@ -158,6 +160,7 @@ internal class ListeningController(
     override fun play() {
         if (current.playing) return
         if (resumable) {
+            turn.take(this)
             current = current.copy(playing = true)
             player.resume()
         } else {
@@ -173,6 +176,18 @@ internal class ListeningController(
             current = current.copy(playing = false)
             player.pause()
         }
+    }
+
+    override val sounding get() = current.playing
+
+    /** The ayah stays, and [play] loads it again. */
+    override fun giveWay() {
+        generation++
+        loading?.cancel()
+        prefetch?.cancel()
+        resumable = false
+        player.stop()
+        current = current.copy(playing = false, loading = false)
     }
 
     /** The ayah being heard from its start again, or silent there. */
@@ -554,6 +569,7 @@ internal class ListeningController(
         voice: Reciter,
         excerpt: ExcerptPlace? = null,
     ): Int {
+        if (start) turn.take(this)
         val token = ++generation
         loading?.cancel()
         prefetch?.cancel()

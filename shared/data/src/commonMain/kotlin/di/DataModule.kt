@@ -34,6 +34,8 @@ import com.haithamassoli.aywabayan.data.pack.DataPackFiles
 import com.haithamassoli.aywabayan.data.pack.InstallingDataPack
 import com.haithamassoli.aywabayan.data.pack.PackDatabase
 import com.haithamassoli.aywabayan.data.pack.PackDatabases
+import com.haithamassoli.aywabayan.data.radio.RadioLibrary
+import com.haithamassoli.aywabayan.data.radio.StoredRadioLibrary
 import com.haithamassoli.aywabayan.data.saved.RoomSavedAyahRepository
 import com.haithamassoli.aywabayan.data.saved.SavedAyahRepository
 import com.haithamassoli.aywabayan.data.search.SearchRepository
@@ -75,6 +77,7 @@ val dataModule: Module =
     module {
         includes(platformDataModule())
         single<ListeningLibrary> { DiskListeningLibrary(get(), get(named(AUDIO_STORAGE_DIR))) }
+        single<RadioLibrary> { StoredRadioLibrary(get()) }
         single<AyWaBayanDatabase> { get<RoomDatabase.Builder<AyWaBayanDatabase>>().buildAyWaBayanDatabase() }
         single<SavedAyahRepository> { RoomSavedAyahRepository(get<AyWaBayanDatabase>().savedAyahDao(), get()) }
         single<BookmarkRepository> { RoomBookmarkRepository(get<AyWaBayanDatabase>().bookmarkDao()) }

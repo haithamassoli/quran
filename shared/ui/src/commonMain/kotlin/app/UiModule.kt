@@ -11,11 +11,13 @@ import com.haithamassoli.aywabayan.ui.hifz.HifzViewModel
 import com.haithamassoli.aywabayan.ui.index.indexModule
 import com.haithamassoli.aywabayan.ui.listening.ListeningController
 import com.haithamassoli.aywabayan.ui.listening.ListeningWidgets
+import com.haithamassoli.aywabayan.ui.listening.PlaybackTurn
 import com.haithamassoli.aywabayan.ui.listening.SurahArtworks
 import com.haithamassoli.aywabayan.ui.listening.widgetCover
 import com.haithamassoli.aywabayan.ui.listening.widgetSink
 import com.haithamassoli.aywabayan.ui.progress.ProgressViewModel
 import com.haithamassoli.aywabayan.ui.progress.ReportViewModel
+import com.haithamassoli.aywabayan.ui.radio.RadioController
 import com.haithamassoli.aywabayan.ui.reader.readerModule
 import com.haithamassoli.aywabayan.ui.search.searchModule
 import com.haithamassoli.aywabayan.ui.settings.ReviewMoments
@@ -35,11 +37,13 @@ val uiModule: Module =
     module {
         includes(readerModule, indexModule, searchModule, studyModule)
         single {
-            ListeningController(get()).also { controller ->
+            ListeningController(get(), turn = get()).also { controller ->
                 // From the controller's first state on: a widget learns of a recitation however it started.
                 widgetSink()?.let { ListeningWidgets(controller, it, get<SurahArtworks>()::widgetCover) }
             }
         }
+        single { PlaybackTurn() }
+        single { RadioController(get(), get()) }
         single { SurahArtworks(get(), get(), get()) }
         // Created only where the platform registered its widgets (ReadingWidgetsEffect).
         single { ReadingWidgets(get(), get(), get(), get(), get(), get()) }
@@ -47,8 +51,8 @@ val uiModule: Module =
         single { WirdCenter(get(), getOrNull(), get()) }
         single { WirdCounter(get(), get()) }
         single {
-            val listening = get<ListeningController>()
-            ReviewMoments(get<SettingsRepository>(), get(), { listening.state.value.playing })
+            val turn = get<PlaybackTurn>()
+            ReviewMoments(get<SettingsRepository>(), get(), { turn.sounding })
         }
         single<Logger> { Logger.withTag("AyWaBayan") }
         single { SimilarTables(get()) }

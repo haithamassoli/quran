@@ -14,6 +14,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { counted, formatNumber } from "@/lib/format";
 import { Sheet } from "../sheet";
 import type { Catalog } from "../types";
+import { everyWhileSeen } from "../visible-interval";
 import { NamedChoice } from "./named-choice";
 import { type Player, progressOf, type RecitationState } from "./player";
 
@@ -27,16 +28,19 @@ const presetNames = { 15: "timer15", 30: "timer30", 60: "timer60" } as const;
 // The player keeps only the deadline; the length chosen for it is remembered here for the ring and the choice.
 let chosen: { deadline: number; minutes: number } | undefined;
 
-/** The whole minutes left before [timer], counted again every second while one with minutes runs. */
+const minutesTo = (timer: number, now: number) => Math.max(0, Math.ceil((timer - now) / 60000));
+
+/** The whole minutes left before [timer]. They are looked at every second, and drawn when they change. */
 function useMinutesLeft(timer: Timer): number | undefined {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     if (typeof timer !== "number") return;
-    setNow(Date.now());
-    const interval = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(interval);
+    return everyWhileSeen(1000, () => {
+      const at = Date.now();
+      setNow((drawn) => (minutesTo(timer, drawn) === minutesTo(timer, at) ? drawn : at));
+    });
   }, [timer]);
-  return typeof timer === "number" ? Math.max(0, Math.ceil((timer - now) / 60000)) : undefined;
+  return typeof timer === "number" ? minutesTo(timer, now) : undefined;
 }
 
 /** The length the running [timer] was set to. */
@@ -46,7 +50,7 @@ function lengthOf(timer: number, left: number) {
 }
 
 /** What the timer button shows, short enough for its tile, and what a screen reader says in full words. */
-export function useTimerLabel({ timer, excerpt }: RecitationState): {
+export function useTimerLabel({ timer, excerpt }: Pick<RecitationState, "timer" | "excerpt">): {
   shown: string;
   spoken: string;
 } {

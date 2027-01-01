@@ -78,6 +78,7 @@ export {
   reminderMethods,
   seededHifz,
   quizOrder,
+  radioPrograms,
   excerpts,
   formerTimingUrl,
   listeningAfter,

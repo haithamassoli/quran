@@ -1705,6 +1705,7 @@
   },
   "ListeningUi": {
     "back": "رجوع",
+    "radio": "الإذاعة",
     "surahs": "قائمة السور",
     "surahsTitle": "السور",
     "ayahs": "آيات السورة",
@@ -1772,6 +1773,51 @@
     "none": "لا توجد سورة بهذا الاسم أو الرقم",
     "now": "تُتلى الآن · الآية {ayah}",
     "stoppedAt": "توقّفت عند الآية {ayah}"
+  },
+  "Radio": {
+    "title": "الإذاعة",
+    "openPlayer": "عرض المشغّل",
+    "play": "تشغيل {name}",
+    "previous": "السابق",
+    "next": "التالي",
+    "sections": {
+      "mix": "متنوعة",
+      "reciters": "القرّاء",
+      "tafsir": "التفسير",
+      "sunnah": "السنة والسيرة",
+      "adhkar": "الأذكار والمواسم",
+      "fatwas": "الفتاوى",
+      "tabari": "التفسير الصوتي",
+      "channels": "القنوات",
+      "videos": "المرئيات",
+      "translations": "لغات أخرى"
+    },
+    "stations": "{count, plural, one {إذاعة واحدة} two {إذاعتان} few {{formatted} إذاعات} other {{formatted} إذاعة}}",
+    "notes": {
+      "tabari": "تفسير الطبري مقروءًا",
+      "channels": "بث مرئي مباشر",
+      "videos": "تلاوات ومقاطع تدبّر"
+    },
+    "live": "مباشر، {detail}",
+    "connecting": "جارٍ الاتصال…",
+    "failed": {
+      "connection": "انقطع البث. تحقّق من اتصالك بالإنترنت ثم أعد المحاولة.",
+      "unavailable": "هذا البث غير متاح الآن. جرّب غيره.",
+      "unsupported": "متصفحك لا يعرض القنوات. افتحها في متصفح آخر أو في تطبيق الجوال."
+    },
+    "favorites": "المفضلة",
+    "emptyFavorites": "لا شيء في المفضلة بعد",
+    "emptyFavoritesHint": "اضغط النجمة بجانب أي إذاعة لتجدها هنا.",
+    "search": "البحث في الإذاعة",
+    "searchHint": "إذاعة أو قارئ أو سورة",
+    "none": "لا نتائج لهذا البحث",
+    "place": "موضع التشغيل",
+    "placeOf": "{place} من {length}",
+    "star": "إضافة إلى المفضلة",
+    "starred": "في المفضلة",
+    "timerDetail": "يتوقّف الصوت عند انتهاء الوقت.",
+    "timerContinues": "يستمر الصوت",
+    "source": "البث والتسجيلات من موقع MP3Quran"
   },
   "Hifz": {
     "title": "حفظي",

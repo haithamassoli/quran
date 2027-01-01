@@ -49,7 +49,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.rememberCopier
 import com.haithamassoli.aywabayan.ui.designsystem.rememberTextSharer
 import com.haithamassoli.aywabayan.ui.designsystem.roundColumn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
-import com.haithamassoli.aywabayan.ui.listening.ListeningController
+import com.haithamassoli.aywabayan.ui.listening.PlaybackTurn
 import com.haithamassoli.aywabayan.ui.reader.rendering.AyahSpan
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.study_copied_ayah
@@ -258,9 +258,9 @@ internal fun StudyPanelSheet(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val playback by viewModel.playback.collectAsStateWithLifecycle()
     // Two voices at once would drown the word the reader asked to hear.
-    val listening = koinInject<ListeningController>()
+    val turn = koinInject<PlaybackTurn>()
     val speaking = playback.active
-    LaunchedEffect(speaking) { if (speaking) listening.pause() }
+    LaunchedEffect(speaking) { if (speaking) turn.pause() }
 
     val ayah = state.focus.ayah
     val actionsOwner = rememberSheetViewModelStoreOwner(ayah)

@@ -45,7 +45,9 @@ class BackupJsonTest {
         val display = JsonObject(root.getValue("display").jsonObject - laterDisplay)
 
         val listening =
-            JsonObject(root.getValue("listening").jsonObject - setOf("favoriteReciters", "favoriteExcerpts"))
+            JsonObject(
+                root.getValue("listening").jsonObject - setOf("favoriteReciters", "favoriteExcerpts", "favoriteRadio"),
+            )
 
         val read =
             decodeBackup(
@@ -67,7 +69,8 @@ class BackupJsonTest {
         assertEquals(
             sample.copy(
                 memorization = memorization,
-                listening = sample.listening.copy(favoriteReciters = null, favoriteExcerpts = null),
+                listening =
+                    sample.listening.copy(favoriteReciters = null, favoriteExcerpts = null, favoriteRadio = null),
                 display =
                     sample.display.copy(
                         ornaments = null,
@@ -271,6 +274,7 @@ internal fun sampleBackup() =
                 shuffle = ListeningShuffleBackup.RECITER,
                 favoriteReciters = listOf("husary", "of-a-newer-version"),
                 favoriteExcerpts = listOf("tvquran-707"),
+                favoriteRadio = listOf("saudi", "translation_quran_Korean"),
             ),
         display =
             DisplayBackup(

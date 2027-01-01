@@ -146,7 +146,7 @@ private class AndroidPlayer(
             headphones.start()
             session = AndroidSession(context, remote)
         }
-        session?.prepare(title, artist, surah)
+        session?.prepare(title, artist, CarChoice.Surah(surah).id)
         showArtwork(surah)
     }
 
