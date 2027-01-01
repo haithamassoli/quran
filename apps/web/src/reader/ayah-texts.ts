@@ -25,3 +25,24 @@ export function uthmaniAyahs(surah: number, first: number, last: number) {
     )
     .all(surah, first, last) as { ayah: number; text: string }[] | undefined;
 }
+
+/** Where a surah stands: its place in the order of revelation, its pages and the juz it begins in. */
+interface SurahPlace {
+  order: number;
+  first: number;
+  last: number;
+  juz: number;
+  /** The last ayah that ends on its first three pages. */
+  opening: number;
+}
+
+/** The place of [surah] in the mushaf and among the revelations; undefined without a pack. */
+export function surahPlace(surah: number) {
+  return coreDatabase()
+    ?.prepare(
+      `SELECT revelation_order [order],start_page first,end_page last,
+       (SELECT MAX(ayah) FROM ayah WHERE ayah.surah=surah.surah AND page<start_page+3) opening,
+       (SELECT juz FROM ayah WHERE ayah.surah=surah.surah ORDER BY ayah LIMIT 1) juz FROM surah WHERE surah=?`,
+    )
+    .get(surah) as SurahPlace | undefined;
+}

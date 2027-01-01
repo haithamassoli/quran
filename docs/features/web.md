@@ -3,10 +3,10 @@ paths:
   - "apps/web/public/sw.js"
   - "apps/web/next.config.ts"
   - "apps/web/src/app/{app,privacy,offline,account,og}/**"
-  - "apps/web/src/app/{error,global-error,not-found,manifest,page,robots,sitemap}.{ts,tsx}"
+  - "apps/web/src/app/{error,global-error,not-found,manifest,page}.{ts,tsx}"
   - "apps/web/src/lib/{service-worker,metadata,policy}.ts"
   - "apps/web/src/components/{status-page,server-error,ipad-to-store,service-worker}.tsx"
-  - "apps/web/src/components/{surah-index,surah-index-later,surah-article,json-ld}.tsx"
+  - "apps/web/src/components/{surah-index,surah-index-later,surah-article}.tsx"
   - "apps/web/src/reader/{offline,lasting,opening,outdated,boot,data,features,recover,pager,pages}.{ts,tsx}"
   - "apps/web/src/reader/share/{card,card-text,card-title}.ts"
 ---
@@ -15,7 +15,7 @@ paths:
 
 What only the site has: reading offline and installing it, the pages around the reader, the previews of its links, and
 what it shows without a data pack. The reader itself is in [reader.md](reader.md), its addresses in
-[links.md](links.md).
+[links.md](links.md), and what it tells search engines in [search-engines.md](search-engines.md).
 
 ## Offline
 
@@ -96,7 +96,6 @@ press: a note being written or a recitation would go with it.
   at a readable size are never cut: the card then names the place alone. Without a pack it is the site's card.
 - The address in a preview has no query, because the pages are static. A tap on the card that Facebook or LinkedIn
   draws opens the ayah in the reader's own mode.
-- For search engines an ayah, a page, a juz and a hizb are parts of their surah's page.
 
 ## Without a data pack
 

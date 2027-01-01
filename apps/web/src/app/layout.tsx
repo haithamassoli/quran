@@ -4,6 +4,7 @@ import { getMessages, getTranslations } from "next-intl/server";
 import { FocusModality } from "@/components/focus-modality";
 import { ServiceWorker } from "@/components/service-worker";
 import { SiteHeader } from "@/components/site-header";
+import { SiteLinks } from "@/components/site-links";
 import { ThemeProvider } from "@/components/theme-provider";
 import { env } from "@/env";
 import { pickFirst } from "@/i18n/first";
@@ -82,9 +83,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               {children}
             </main>
             <footer className="mt-16 border-t">
-              <p className="mx-auto max-w-6xl px-4 py-8 text-sm text-muted-foreground sm:px-6 lg:px-8">
-                {t("footer")}
-              </p>
+              <div className="mx-auto max-w-6xl px-4 py-8 text-sm text-muted-foreground sm:px-6 lg:px-8">
+                <p>{t("footer")}</p>
+                <SiteLinks className="mt-3" />
+              </div>
             </footer>
           </ThemeProvider>
         </NextIntlClientProvider>

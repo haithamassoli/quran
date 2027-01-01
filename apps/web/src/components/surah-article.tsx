@@ -5,10 +5,32 @@ import { Star } from "@/components/star";
 import { formatNumber } from "@/lib/format";
 import { adjacentSurahs, type Surah } from "@/lib/quran";
 import { surahPath } from "@/lib/site";
+import { surahPlace, uthmaniAyahs } from "@/reader/ayah-texts";
 
-/** What a page of the mushaf says about [surah] to a search engine, and to a reader while the site has no pack. */
-export async function SurahArticle({ surah }: { surah: Surah }) {
+interface Props {
+  surah: Surah;
+  /** The ayahs to quote; none at the address of a page, a juz or a hizb, which shows others than the surah's first. */
+  ayahs?: { first: number; last: number };
+  /** The aim of the surah, a sentence. */
+  goal?: string;
+}
+
+/**
+ * A surah of more pages is quoted from its beginning only. All of al-Baqarah made its address six times as large, and
+ * the mushaf, which has the whole of it anyway, came half a second later on a slow connection.
+ */
+const WHOLE_PAGES = 12;
+
+/**
+ * What a page of the mushaf says about [surah] in words: to screen readers and search engines beside the mushaf, and to
+ * every reader while the site has no pack. Only a server with the pack has more than the facts of the surah to tell.
+ */
+export async function SurahArticle({ surah, ayahs, goal }: Props) {
   const t = await getTranslations();
+  const place = surahPlace(surah.number);
+  const whole = ayahs?.first === 1 && ayahs.last === surah.ayahCount;
+  const long = whole && place !== undefined && place.last - place.first >= WHOLE_PAGES;
+  const text = ayahs && uthmaniAyahs(surah.number, ayahs.first, long ? place.opening : ayahs.last);
   const { previous, next } = adjacentSurahs(surah.number);
   const title = t("Surah.name", { name: surah.nameArabic });
 
@@ -16,7 +38,7 @@ export async function SurahArticle({ surah }: { surah: Surah }) {
     <article className="mx-auto max-w-3xl px-6 sm:px-8">
       <p className="pt-6">
         <Link
-          href="/"
+          href="/surah"
           className="-ms-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-sm text-muted-foreground hover:text-foreground"
         >
           <ChevronLeft aria-hidden="true" className="size-4 rtl:rotate-180" />
@@ -49,7 +71,42 @@ export async function SurahArticle({ surah }: { surah: Surah }) {
             {t(`Surah.revelation.${surah.revelationPlace}`)}
           </Detail>
         </dl>
+        {place && (
+          <p className="mt-6 leading-8">
+            {t("SurahPage.facts", {
+              name: surah.nameArabic,
+              number: formatNumber(surah.number),
+              order: formatNumber(place.order),
+              place: t(`Surah.revelation.${surah.revelationPlace}`),
+              ayahs: formatNumber(surah.ayahCount),
+              pages: place.last - place.first + 1,
+              first: formatNumber(place.first),
+              last: formatNumber(place.last),
+              juz: formatNumber(place.juz),
+            })}
+          </p>
+        )}
+        {goal && (
+          <p className="mt-2 leading-8">
+            {t("SurahPage.goal")}: {goal}
+          </p>
+        )}
       </section>
+
+      {text && (
+        <section aria-labelledby="surah-text" className="mt-10">
+          <h2 id="surah-text" className="text-xl font-bold">
+            {whole
+              ? t(long ? "SurahPage.opening" : "SurahPage.text", { name: surah.nameArabic })
+              : t("SurahPage.ayahsText")}
+          </h2>
+          {/* One string, not an element for each ayah: the HTML carries it twice, once more for React. In the mushaf's own
+              face alone: another one draws some of its tanween as other signs. It sets each number in its frame. */}
+          <p className="quran-font mt-4 text-2xl leading-[2.2]">
+            {text.map(({ ayah, text }) => `${text} ${formatNumber(ayah)}`).join(" ")}
+          </p>
+        </section>
+      )}
 
       <nav aria-label={t("SurahPage.pager")} className="mt-10 grid grid-cols-2 gap-4">
         {previous ? (

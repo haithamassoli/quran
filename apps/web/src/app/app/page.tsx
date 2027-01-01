@@ -59,6 +59,9 @@ export default async function GetAppPage() {
       >
         {t("web")}
       </Link>
+      <Link href="/about" className="mt-4 text-primary underline">
+        {t("features")}
+      </Link>
       {/* A phone cannot scan its own screen. */}
       <figure className="mt-10 hidden flex-col items-center gap-3 sm:flex">
         {/* White in every theme, with the margin the code needs in the picture: cameras miss an inverted one. It is 37

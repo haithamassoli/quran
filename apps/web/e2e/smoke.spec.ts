@@ -10,7 +10,7 @@ test("the index lists all 114 surahs, right to left", async ({ page }) => {
 
   await expect(page.locator("html")).toHaveAttribute("lang", "ar");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  await expect(page.getByRole("heading", { level: 1, name: "فهرس السور" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "فهرس السور" })).toBeVisible();
 
   const rows = page.getByRole("list", { name: "السور" }).getByRole("listitem");
   await expect(rows).toHaveCount(114);

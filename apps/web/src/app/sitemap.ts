@@ -5,7 +5,7 @@ import { absoluteUrl, surahPath } from "@/lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const surahs = listSurahs().map((surah) => surahPath(surah.number));
-  const pathnames = ["/", ...surahs, "/app", "/privacy"];
+  const pathnames = ["/", "/about", "/surah", ...surahs, "/app", "/privacy"];
   // Without a server of accounts it answers 404.
   if (server) pathnames.push("/account/delete");
 

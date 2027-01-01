@@ -56,10 +56,10 @@ test("the home page shares with the site's image and describes the site", async 
   const file = await request.get(new URL(image ?? "").pathname);
   expect(file.headers()["content-type"]).toBe("image/jpeg");
 
-  const site = JSON.parse(
+  const { "@graph": described } = JSON.parse(
     (await page.locator('script[type="application/ld+json"]').textContent()) ?? "{}",
   );
-  expect(site).toMatchObject({ "@type": "WebSite", name: "آي وبيان", inLanguage: "ar" });
+  expect(described[0]).toMatchObject({ "@type": "WebSite", name: "آي وبيان", inLanguage: "ar" });
 });
 
 test("a surah page keeps the site's Open Graph fields next to its own", async ({ page }) => {
@@ -72,11 +72,11 @@ test("a surah page keeps the site's Open Graph fields next to its own", async ({
   await expect(meta("og:site_name")).toHaveAttribute("content", "آي وبيان");
   await expect(meta("og:image")).toHaveAttribute("content", /\/og\/surah\/36\.jpg$/);
 
-  const trail = JSON.parse(
+  const { "@graph": described } = JSON.parse(
     (await page.locator('script[type="application/ld+json"]').textContent()) ?? "{}",
   );
-  expect(trail["@type"]).toBe("BreadcrumbList");
-  expect(trail.itemListElement[1]).toMatchObject({ position: 2, name: "سورة يس" });
+  expect(described[0]["@type"]).toBe("BreadcrumbList");
+  expect(described[0].itemListElement[2]).toMatchObject({ position: 3, name: "سورة يس" });
 });
 
 test("an unknown address shows the 404 page", async ({ page }) => {

@@ -55,7 +55,9 @@ test("one search finds a selected recitation, which plays, gives way to the next
   await page.addInitScript(() => localStorage.setItem("listening-ayah-1", "3"));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/surah/1?mode=listening");
-  await expect(page.getByRole("heading", { name: "سورة الفاتحة" })).toBeVisible();
+  await expect(
+    page.locator(".listening").getByRole("heading", { name: "سورة الفاتحة" }),
+  ).toBeVisible();
   await button(page, "الآية التالية").click();
   await expect(page.getByRole("slider", { name: "انتقل إلى آية" })).toHaveAttribute(
     "aria-valuetext",
@@ -121,7 +123,9 @@ test("one search finds a selected recitation, which plays, gives way to the next
   await sheet.getByRole("radio", { name: "القرّاء" }).click();
   await sheet.locator("label").filter({ hasText: "محمود خليل الحصري" }).first().click();
   await expect(sheet).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "سورة الفاتحة" })).toBeVisible();
+  await expect(
+    page.locator(".listening").getByRole("heading", { name: "سورة الفاتحة" }),
+  ).toBeVisible();
   await expect(slider).toHaveAttribute("aria-valuetext", "الآية ٢ من ٧");
   await expect(page.getByRole("radiogroup", { name: "مرّر واضغط على سورة للاستماع" })).toBeVisible();
 });
