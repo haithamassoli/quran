@@ -334,10 +334,15 @@ export function Reader({ surah, children }: { surah?: number; children: ReactNod
         {error ? (
           <Retry retry={() => fail(false)} />
         ) : (
-          // In the system's font: the interface font would load for this line alone, ahead of the page it announces.
-          <p role="status" className="font-[system-ui]">
-            {t("loading")}
-          </p>
+          <>
+            {/* Draws nothing. Safari leaves the window white until a page has 200 letters or a picture of more than 32 by
+                32 pixels, or all its code and fonts: without this one, until the reader is there and often for longer. */}
+            <svg className="absolute size-12" aria-hidden="true" />
+            {/* In the system's font: the interface font would load for this line alone, ahead of the page it announces. */}
+            <p role="status" className="font-[system-ui]">
+              {t("loading")}
+            </p>
+          </>
         )}
       </div>
     );
