@@ -940,6 +940,12 @@ test("a passage that goes on over the page has the next page's images wait for t
   });
   await savesData(page);
   await reader(page);
+  await page.route("**/api/tajweed/1", (route) => route.fulfill({ body: pageFontIndex }));
+  const fonts: string[] = [];
+  await page.route("https://verses.quran.foundation/**", (route) => {
+    fonts.push(new URL(route.request().url()).pathname.split("/").at(-1) ?? "");
+    return route.abort();
+  });
   // An ayah a page, for two pages.
   await mushaf(page, {
     ...texts,
@@ -961,7 +967,9 @@ test("a passage that goes on over the page has the next page's images wait for t
     events.push("images");
     return route.abort();
   });
-  await enterPractice(page);
+  // Not from reading, which asks for the fonts of the pages around.
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await page.goto("/page/1?mode=practice");
   await openTool(page, "استمع وردّد");
   const screen = page.getByRole("dialog", { name: "استمع وردّد" });
   await screen.getByRole("slider", { name: "نهاية المقطع" }).press("ArrowLeft");
@@ -970,6 +978,8 @@ test("a passage that goes on over the page has the next page's images wait for t
   await button(page, "ابدأ الاستماع").click();
   await expect.poll(() => events).toContain("images");
   expect(events).toEqual(["ayah asked for", "ayah sent", "images"]);
+  // The pages are drawn from their images alone.
+  expect(fonts).not.toContain("p2.ttf");
 });
 
 /** Al-Minshawi's download, of which these tests need one ayah. */
