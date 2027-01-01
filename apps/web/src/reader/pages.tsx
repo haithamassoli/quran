@@ -234,11 +234,13 @@ const MOUNTED = 3;
 
 /**
  * Loads [groups] of pages one after another, each once the one before it is here or has failed, until the reader has
- * [left]. [reached] is told each group as it is asked for.
+ * [left]. [reached] is told the last group asked for.
  *
- * Asked for together they share a slow connection, and the page the reader turns to next comes as late as the last. Once
- * a page had to do without its font, the others no longer wait: where the host of the fonts does not answer, each of them
- * would take [FONT_WAIT_MS] after the other.
+ * Asked for together they share a slow connection, and the page the reader turns to next comes as late as the last.
+ * They are, in two cases. Where one group at most is still to be asked for there is nothing to put in order, which is
+ * every turn of a reader who has the pages around: to wait for a page on its way would cost a round trip at each quick
+ * turn. And once a page had to do without its font: where the host of the fonts does not answer, each of them would
+ * take [FONT_WAIT_MS] after the other.
  */
 export function loadInTurn(
   groups: number[][],
@@ -248,24 +250,37 @@ export function loadInTurn(
   const gone = new Promise<void>((resolve) => {
     left.addEventListener("abort", () => resolve(), { once: true });
   });
+  // The reader is there: nobody waits for that page any more.
+  if (groups[0]?.includes(awaited)) awaited = 0;
+  const ask = (group: number[], priority: RequestPriority) =>
+    Promise.allSettled(group.map((number) => request(number, priority)));
+  /**
+   * The groups from [first] on at once. Those that the view mounts come in the order of their pages: the one behind has
+   * no turn to wait for here, and its line images come as soon as they can.
+   */
+  const askRest = async (first: number) => {
+    reached(groups.length - 1);
+    const mounted = groups.slice(first, MOUNTED).sort(([a = 0], [b = 0]) => a - b);
+    const warmed = groups.slice(Math.max(first, MOUNTED));
+    await Promise.all([
+      ...mounted.map((group) => ask(group, "auto")),
+      ...warmed.map((group) => ask(group, "low")),
+    ]);
+  };
   const load = async () => {
-    const asked: Promise<PromiseSettledResult<ReaderPage>[]>[] = [];
-    let together = false;
+    const missing = groups.filter((group) => group.some((number) => !cache.has(number)));
+    if (missing.length < 2) return askRest(0);
     for (const [i, group] of groups.entries()) {
-      if (left.aborted) break;
+      if (left.aborted) return;
       reached(i);
-      const priority = i < MOUNTED ? "auto" : "low";
-      const pages = Promise.allSettled(group.map((number) => request(number, priority)));
-      asked.push(pages);
-      if (together) continue;
-      together = (await pages).some(
-        (page) => page.status === "fulfilled" && !preparedLines(page.value),
-      );
+      const pages = await ask(group, i < MOUNTED ? "auto" : "low");
+      if (left.aborted) return;
+      if (pages.some((page) => page.status === "fulfilled" && !preparedLines(page.value)))
+        return askRest(i + 1);
       // A reader who waited for this page is about to leave. What comes next is not the page behind them, which the one
       // after would have to share the connection with.
       if (i && group.includes(awaited)) await within(gone, TURN_MS).catch(() => {});
     }
-    await Promise.all(asked);
   };
   // A page on a dead connection may take minutes to fail: a reader who has left it behind does not wait for it, and
   // neither does what is loaded after the pages.

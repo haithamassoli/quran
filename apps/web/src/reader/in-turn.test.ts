@@ -102,6 +102,36 @@ it("goes on to the next group when the turn that waited is not drawn after all",
   }
 });
 
+it("does not hold back the one page that a turn asks for, whatever else is on its way", async () => {
+  for (const page of [10, 9]) {
+    void pages.loadPage(page);
+    await finish(page);
+  }
+  void pages.loadPage(11);
+  void pages.loadInTurn([[10], [11], [9], [12]], () => {}, new AbortController().signal);
+  await idle();
+  expect(asked).toEqual(["10 auto", "9 auto", "11 auto", "12 low"]);
+});
+
+it("does not pause for a page that the reader has turned to already", async () => {
+  void pages.loadAwaited(11);
+  await finish(11);
+  const signal = new AbortController().signal;
+  void pages.loadInTurn([[11], [12], [10], [13]], () => {}, signal);
+  for (const page of [12, 10, 13]) await finish(page);
+  // They scroll on, with page 11 behind them, past a page that is not there yet.
+  vi.useFakeTimers({ toFake: ["setTimeout"] });
+  try {
+    void pages.loadInTurn([[12], [14], [11], [15]], () => {}, signal);
+    await vi.advanceTimersByTimeAsync(0);
+    settle.get(14)?.come();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(asked.at(-1)).toBe("15 low");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("counts the pages that wait for their turn as coming, for what is loaded after the pages", async () => {
   void pages.loadInTurn([[10], [11]], () => {}, new AbortController().signal);
   let settled = false;
@@ -119,7 +149,8 @@ it("no longer waits for one page after another where a font did not come", async
   fontless.add(10);
   void pages.loadInTurn([[10], [11], [9], [12]], () => {}, new AbortController().signal);
   await finish(10);
-  expect(asked).toEqual(["10 auto", "11 auto", "9 auto", "12 low"]);
+  // The two beside it in the order of the pages, as if they had never waited.
+  expect(asked).toEqual(["10 auto", "9 auto", "11 auto", "12 low"]);
   for (const page of [11, 9]) await finish(page);
   expect(pages.pagesComing()).toBe(true);
   await finish(12);

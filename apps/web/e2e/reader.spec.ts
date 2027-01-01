@@ -1727,9 +1727,11 @@ for (const [motion, vertical] of [
         const slot = pages.querySelector<HTMLElement>(".continuous-slot")?.offsetHeight ?? 0;
         pages.scrollBy({ top: -slot, behavior: "instant" });
       });
-    await expect.poll(() => asked.slice(-2)).toEqual([15, 11]);
+    // The turning pages have asked for page 11 already: the one page they still need does not wait for it.
+    const now = motion === "turn" ? [11, 10] : [11];
+    await expect.poll(() => asked.slice(4)).toEqual(now);
     await expect(page.locator(".reader-stage [data-page='12']")).toBeInViewport();
-    expect(asked).not.toContain(10);
+    expect(asked.slice(4)).toEqual(now);
     behind.release();
     await expect.poll(() => asked.includes(10)).toBe(true);
 
