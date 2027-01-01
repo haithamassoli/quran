@@ -191,7 +191,7 @@ function start({ checks = false, signal = new AbortController().signal } = {}) {
       if (stage === "model") percents.push(Math.round(fraction * 100));
     },
   });
-  return { loading, got, percents };
+  return { loading, got, percents, storage: () => createTilawa.mock.lastCall?.[0].storage };
 }
 /** Lets everything happen that waits for no clock. */
 async function settle() {
@@ -215,10 +215,10 @@ async function pass(work: Promise<unknown>) {
   return Date.now() - begun;
 }
 async function load(options?: Parameters<typeof start>[0]) {
-  const { loading, got, percents } = start(options);
+  const { loading, got, percents, storage } = start(options);
   const took = await pass(loading);
   await loading;
-  return { got, percents, took };
+  return { got, percents, took, storage };
 }
 async function fails(options?: Parameters<typeof start>[0]) {
   const { loading, percents } = start(options);
@@ -413,6 +413,13 @@ describe("a download", () => {
     checked();
     await settle();
     expect(made).not.toHaveBeenCalled();
+  });
+
+  it("is handed over once, and not kept as long as the engine that keeps the storage", async () => {
+    const { got, storage } = await load({ checks: true });
+    expect(got).toEqual({ ...everything, verifier: "right" });
+    for (const { key } of [files.model, files.reference, files.verifier])
+      expect(await storage()?.get(key)).toBeNull();
   });
 
   it("recites without the verifier when that does not come", async () => {

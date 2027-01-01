@@ -169,7 +169,10 @@ export async function loadTilawa(
     found.delete(runtime.key);
     const storage: ModelStorage = {
       async get(key) {
-        const bytes = await found.get(key);
+        const arriving = found.get(key);
+        // Each is read once. The engine keeps this storage as long as it lives, and with it would keep the files.
+        found.delete(key);
+        const bytes = await arriving;
         // The SDK starts the runtime once it has the model.
         if (key === model.key) await runtimeThere;
         return bytes ?? null;
