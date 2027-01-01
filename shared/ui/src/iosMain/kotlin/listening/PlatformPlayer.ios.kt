@@ -182,6 +182,8 @@ private class IosPlayer(
         surah: Int,
     ) {
         releaseClip()
+        // Another choice needs the connection for itself. The surah that was to come loses nothing: what is here stays.
+        next?.close()
         this.title = title
         this.artist = artist
         artwork.show(surah)

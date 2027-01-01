@@ -174,6 +174,21 @@ internal class NextFileTest {
         settled()
     }
 
+    /** What the reader chose instead needs the connection while it is looked up. */
+    @Test
+    fun aNewLoadLetsGoOfItBeforeItPlays() {
+        if (!canPlay()) return
+        host.pace = 4_000
+        controls.next = next
+        host.paced = "next"
+        play(clip("now"))
+        until { host.sent("next") > 0 }
+        val before = host.sent("next")
+        player.prepare("", "", 2)
+        // Left alone it would go on to 64 kB.
+        assertTrue(settled() - before < 20_000, "${host.sent("next") - before} bytes")
+    }
+
     @Test
     fun anotherFileIsNotHeardFromWhatWasOpened() {
         if (!canPlay()) return
