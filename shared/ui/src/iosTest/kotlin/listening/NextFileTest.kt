@@ -4,7 +4,11 @@ import com.haithamassoli.aywabayan.data.listening.RecitationClip
 import com.haithamassoli.aywabayan.ui.designsystem.toNSData
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
+import platform.AVFoundation.AVPlayerItemFailedToPlayToEndTimeNotification
+import platform.AVFoundation.AVPlayerItemTimeJumpedNotification
 import platform.Foundation.NSDate
+import platform.Foundation.NSNotificationCenter
+import platform.Foundation.NSOperationQueue
 import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSRunLoop
 import platform.Foundation.NSTemporaryDirectory
@@ -232,6 +236,37 @@ internal class NextFileTest {
         assertEquals(listOf("started", "ended", "started", "started"), heard)
         until { host.sent("next") > sent }
         assertTrue(host.sent("next") > sent)
+    }
+
+    /** The system may say so before the player looks. Said here in its place: no host makes it say so each time. */
+    @Test
+    fun aFileToldToHaveFailedIsAskedForAnewOnce() {
+        if (!canPlay()) return
+        val center = NSNotificationCenter.defaultCenter
+        val items = mutableSetOf<Any?>()
+        val observer =
+            center.addObserverForName(AVPlayerItemTimeJumpedNotification, null, NSOperationQueue.mainQueue) {
+                items += it?.`object`
+            }
+        var again = 0
+        controls.again = { again++ }
+        openNext()
+        settled()
+        host.refused = "next"
+        until { heard.size == 3 }
+        turn(0.1)
+        center.removeObserver(observer)
+
+        // Only the one that is heard is still listened to.
+        fun tell() = items.forEach { center.postNotificationName(AVPlayerItemFailedToPlayToEndTimeNotification, it) }
+        tell()
+        turn(0.1)
+        assertEquals(1, again)
+        assertEquals(listOf("started", "ended", "started"), heard)
+        tell()
+        turn(0.1)
+        assertEquals(1, again)
+        assertEquals("failed null", heard.last())
     }
 
     /** An outage that swallows the request: what goes on after it must not wait for the answer. */

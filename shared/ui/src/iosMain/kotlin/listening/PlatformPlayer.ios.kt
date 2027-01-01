@@ -417,7 +417,8 @@ private class IosPlayer(
                     item,
                     NSOperationQueue.mainQueue,
                 ) {
-                    if (stretch === this@Stretch) fail()
+                    // It may come before a tick sees the failure.
+                    if (stretch === this@Stretch && !startsOver(hasFailed = true)) fail()
                 }
             // The common modes keep the timer firing while UIKit tracks a touch, where the default mode pauses it.
             NSRunLoop.mainRunLoop.addTimer(ticker, NSRunLoopCommonModes)
@@ -470,14 +471,14 @@ private class IosPlayer(
          * When the rest of a file opened ahead was refused once, AVPlayer plays what is here and never asks again, also
          * with the connection long back. Asked for anew, it is heard or fails as one that was not opened ahead.
          */
-        private fun startsOver(): Boolean {
+        private fun startsOver(hasFailed: Boolean = item.status == AVPlayerItemStatusFailed): Boolean {
             val patience =
                 when {
                     connection.isGone -> 0
                     stage == Stage.PLAYING -> HALTED_TICKS
                     else -> AFRESH_TICKS
                 }
-            val halted = isOpenedAhead && (item.status == AVPlayerItemStatusFailed || ticks > patience)
+            val halted = isOpenedAhead && (hasFailed || ticks > patience)
             if (halted) {
                 isOpenedAhead = false
                 remote.startOver()
