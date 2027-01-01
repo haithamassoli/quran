@@ -114,7 +114,6 @@ export function startTake(
         track.addEventListener("ended", () => fail("micError"), { signal });
       }
       failure = "loadError";
-      const progress = { model: 0, reference: 0, warmup: 0 };
       const verifies = checks.length > 0;
       if (verifies && kept && withoutVerifier.has(kept)) letGo();
       engine = reuse();
@@ -129,10 +128,8 @@ export function startTake(
           // 2.3 MB that only the checks of the pronunciation use.
           wordVerifier: verifies ? undefined : false,
           onProgress: ({ stage, fraction }) => {
-            if (signal.aborted) return;
-            progress[stage] = fraction;
-            // The 25 MB model and 8 MB reference download concurrently.
-            callbacks.progress(Math.round(75 * progress.model + 25 * progress.reference));
+            if (!signal.aborted && stage === "model")
+              callbacks.progress(Math.round(100 * fraction));
           },
         });
         if (!verifies) withoutVerifier.add(engine);
