@@ -48,8 +48,9 @@
  * session the last visit left.
  *
  * A visit in memorization is drawn from the line images alone (lines.ts): they are asked for once the page's data is
- * here, and neither the font nor the index that checks it. Not ahead of the scripts: the page came no sooner then on
- * slow 4G, with the code of the mode left to share the connection with the fonts of the controls.
+ * here, and neither the font nor the index that checks it. Safari holds an image of ordinary priority back while scripts
+ * are on their way, so there they are urgent. In Chromium (`userAgentData` is its alone) they are not: it sends them at
+ * once either way, and urgent ones made the page later on slow 4G.
  *
  * A page the reader asked for first (the catalog having arrived before this script's own copy of it) is left alone.
  * A guess that turns out wrong costs one page of downloads, never a wrong page. A soft navigation does not run the
@@ -78,7 +79,7 @@ function page(n){if(!(n>=1&&n<=604)||"page/"+n in b)return;
 var f="https://verses.quran.foundation/fonts/quran/hafs/v4/colrv1/ttf/p"+n+".ttf",e={},quit,p=json(get("page/"+n)),i="tajweed/"+Math.ceil(n/${PART_PAGES});
 if(t)try{text(n)}catch(e){}
 if(t&&!o&&!matchMedia("${spreadQuery}").matches)return;
-if(z){function draw(){p.then(function(d){if(d)d.lines.forEach(function(l){if(!l.empty)img("lines/"+n+"/"+l.line+".png")})}).then(frame,frame)}
+if(z){function draw(){p.then(function(d){if(d)d.lines.forEach(function(l){if(!l.empty)img("lines/"+n+"/"+l.line+".png","userAgentData"in navigator?"":"high")})}).then(frame,frame)}
 return k?k.match("/api/mushaf/page/"+n,{cacheName:"aywabayan-reader-v1"}).then(function(r){r?frame():draw()},draw):draw()}
 Promise.all([p,keep(i,fetch("/api/"+i)).then(function(r){return r.clone().text()})]).then(function(a){
 var g=a[1].split("\\n").filter(function(w){return w.indexOf(n+" ")===0})[0].split(" ")[3].split(",");
