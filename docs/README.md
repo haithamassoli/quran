@@ -47,6 +47,7 @@ change.
 | [themes.md](features/themes.md) | The backgrounds and «السمة» |
 | [account.md](features/account.md) | Signing in, and what an account keeps |
 | [web.md](features/web.md) | Only the site: offline, the pages around the reader, previews of links |
+| [search-engines.md](features/search-engines.md) | What the site tells search engines and assistants: `/about`, the words beside the mushaf |
 
 ## Internals
 

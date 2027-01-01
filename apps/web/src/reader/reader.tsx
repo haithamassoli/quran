@@ -300,7 +300,20 @@ async function start(surah?: number): Promise<Start | null> {
   };
 }
 
-export function Reader({ surah, children }: { surah?: number; children: ReactNode }) {
+/**
+ * The mushaf, over the whole window. [children] say in words what the address is about: in place of the mushaf on a
+ * site without the pack, with [index] under them, else beside it for who cannot see what is drawn (`.reader-words` in
+ * reader.css).
+ */
+export function Reader({
+  surah,
+  index,
+  children,
+}: {
+  surah?: number;
+  index?: ReactNode;
+  children: ReactNode;
+}) {
   const t = useFirstTranslations("Reader");
   useEffect(readerRuns, []);
   useEffect(watchImports, []);
@@ -326,21 +339,32 @@ export function Reader({ surah, children }: { surah?: number; children: ReactNod
       <>
         <p className="text-center py-3 bg-muted">{t("missing")}</p>
         {children}
+        {index}
       </>
     );
-  if (!initial)
-    return (
-      <div className="reader items-center justify-center">
-        {error ? (
-          <Retry retry={() => fail(false)} />
-        ) : (
-          // In the system's font: the interface font would load for this line alone, ahead of the page it announces.
-          <p role="status" className="font-[system-ui]">
-            {t("loading")}
-          </p>
-        )}
-      </div>
-    );
+  return (
+    <>
+      {initial ? (
+        <Opened initial={initial} />
+      ) : (
+        <div className="reader items-center justify-center">
+          {error ? (
+            <Retry retry={() => fail(false)} />
+          ) : (
+            // In the system's font: the interface font would load for this line alone, ahead of the page it announces.
+            <p role="status" className="font-[system-ui]">
+              {t("loading")}
+            </p>
+          )}
+        </div>
+      )}
+      {/* In the server's HTML too: it is all that a crawler or a browser without scripts gets of the page. */}
+      <section className="reader-words">{children}</section>
+    </>
+  );
+}
+
+function Opened({ initial }: { initial: Start }) {
   const opening = greeting({
     path: location.pathname,
     hash: location.hash,

@@ -7,6 +7,8 @@ import { formatNumber } from "@/lib/format";
 import { placeMetadata } from "@/lib/metadata";
 import { findLink, findSurahByParam, listSurahs } from "@/lib/quran";
 import { absoluteUrl, surahPath } from "@/lib/site";
+import { trailData } from "@/lib/structured-data";
+import { openPack } from "@/reader/pack";
 import { Reader } from "@/reader/reader";
 
 type Props = PageProps<"/surah/[id]">;
@@ -51,23 +53,24 @@ export default async function SurahPage({ params }: Props) {
 
   return (
     <>
-      {/* The trail search results show above the title: the index, then this surah. */}
       <JsonLd
-        data={{
-          "@type": "BreadcrumbList",
-          itemListElement: [
-            { "@type": "ListItem", position: 1, name: t("Home.title"), item: absoluteUrl("/") },
-            {
-              "@type": "ListItem",
-              position: 2,
-              name: title,
-              item: absoluteUrl(surahPath(surah.number)),
-            },
-          ],
-        }}
+        data={[
+          await trailData(
+            { name: t("SurahList.title"), path: "/surah" },
+            { name: title, path: surahPath(surah.number) },
+          ),
+          {
+            "@type": "Chapter",
+            name: title,
+            position: surah.number,
+            url: absoluteUrl(surahPath(surah.number)),
+            inLanguage: "ar",
+            isPartOf: { "@type": "Book", name: "القرآن الكريم", inLanguage: "ar" },
+          },
+        ]}
       />
       <Reader key={surah.number} surah={surah.number}>
-        <SurahArticle surah={surah} />
+        <SurahArticle surah={surah} goal={openPack()?.surahFacts()[surah.number - 1]?.goal} />
       </Reader>
     </>
   );

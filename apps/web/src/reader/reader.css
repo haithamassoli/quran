@@ -1082,6 +1082,47 @@ body:has(.reader) > header,
 body:has(.reader) > footer {
   display: none;
 }
+/*
+ * What the address is about, in words (reader.tsx `Reader`): for screen readers and search engines, since the page
+ * itself is drawn. Its links must not take the focus unseen, so it shows, under the reader, while one of them has it.
+ * In the system's font, as `.sr-only`, not to load a face for it ahead of the mushaf.
+ */
+.reader-words:not(:focus-within) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  font-family: system-ui, sans-serif;
+}
+.reader-words:not(:focus-within) * {
+  font-family: inherit;
+}
+/* Without scripts the mushaf never comes, and the words are the page. */
+@media (scripting: none) {
+  .reader {
+    display: none;
+  }
+  body:has(.reader) > header,
+  body:has(.reader) > footer {
+    display: block;
+  }
+  .reader-words:not(:focus-within) {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+    font-family: inherit;
+  }
+  .reader-words:not(:focus-within) * {
+    font-family: revert-layer;
+  }
+}
 .practice-stage {
   container-type: size;
 }
