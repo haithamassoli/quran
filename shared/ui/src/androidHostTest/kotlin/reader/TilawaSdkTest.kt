@@ -26,7 +26,7 @@ class TilawaSdkTest {
         assertContains(engine, "tierKey = (t) => `\${t.id}@\${t.version}/\${t.manifest.file}`")
         assertEquals(
             listOf("${base}model.onnx", "$id@$version/model.onnx", bytes, sha256),
-            TILAWA_MODEL.run { listOf(path, key, this.bytes.toString(), sha256) },
+            listOf(TILAWA_MODEL.path, TILAWA_MODEL.key, TILAWA_MODEL.bytes.toString(), TILAWA_MODEL.sha256),
         )
     }
 
