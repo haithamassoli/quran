@@ -90,9 +90,54 @@ class ReciterTest {
         assertEquals("https://example.org/9.mp3", surahUrl(plain, 9))
         assertEquals("https://web.wahy.net/api/verse-timing/17/114", timingUrl(padded, 114))
         assertEquals("https://web.wahy.net/api/timing/1/2", timingUrl(plain, 2))
-        val mp3Quran = RecitationAudio.PerSurah("https://example.org/{surah3}.mp3", SurahTiming.Mp3Quran(70))
-        assertEquals("https://www.mp3quran.net/api/v3/ayat_timing?read=70&surah=2", timingUrl(mp3Quran, 2))
+        val itqan = SurahTiming.Itqan(37, "1.1", "with-fx")
+        val itqanUrl = "https://api.cms.itqan.dev/recitations/37/?surah=2&version=1.1"
+        assertEquals("$itqanUrl&quality=with-fx", itqan.url(2))
+        assertEquals(itqanUrl, itqan.copy(quality = null).url(2))
         assertFailsWith<IllegalArgumentException> { surahUrl(padded, 115) }
+    }
+
+    @Test
+    fun aSurahThatOnlyTheFormerApiOfMp3QuranTimesIsStillAskedThere() {
+        val abkar = Reciters.require("idrees-abkar").audio as RecitationAudio.PerSurah
+        val former = "https://www.mp3quran.net/api/v3/ayat_timing?read=12&surah="
+        assertEquals(former + 33, timingUrl(abkar, 33))
+        val present = "https://api.mp3quran.net/v4/recitations/idrees-abkar/r1/surahs/2/ayah-timings"
+        assertEquals(present, timingUrl(abkar, 2))
+        assertEquals(former + 2, (abkar.timing as SurahTiming.Mp3Quran).formerUrl(2))
+    }
+
+    @Test
+    fun aVoiceOfAnotherRiwayaSaysSoInItsTag() {
+        for (reciter in Reciters.all) {
+            val recording = reciter.recording.orEmpty()
+            assertEquals(reciter.riwaya != Riwaya.HAFS, "رواية" in recording, reciter.id)
+            assertTrue(recording.startsWith(reciter.riwaya.recording.orEmpty()), reciter.id)
+        }
+    }
+
+    @Test
+    fun aSurahAVoiceLacksIsHeardFromThePersonInTheSameRiwaya() {
+        // Ahmad Deeban has the whole mushaf in Hafs, and only short surahs in the riwaya of ad-Duri of al-Kisai.
+        assertEquals(Reciters.all.first(), Reciters.forSurah(2, Reciters.require("ahmad-deeban-duri-kisai")))
+        assertEquals("minshawi", Reciters.forSurah(2, Reciters.require("minshawi-second").copy(partial = listOf(1))).id)
+    }
+
+    @Test
+    fun theAyahsOfTheOtherCountsAreMovedToTheCountOfTheMushaf() {
+        val totals =
+            mapOf(AyahNumbering.DURI to 6_217, AyahNumbering.SUSI to 6_218, AyahNumbering.MAKKI to 6_220)
+        for ((numbering, total) in totals) {
+            val opened = (1..TOTAL_SURAHS).map { numbering.mushafAyahs(it) }
+            assertEquals(total, opened.sumOf { it.size }, numbering.name)
+            for (ayahs in opened.map { it.filterNotNull() }) assertEquals(ayahs.distinct().sorted(), ayahs)
+        }
+        // The Meccan count has the basmala of al-Fatihah, and the Basran ones do not.
+        assertEquals(1, AyahNumbering.MAKKI.mushafAyahs(1).first())
+        assertEquals(2, AyahNumbering.DURI.mushafAyahs(1).first())
+        // «قد جاءنا نذير» is where as-Susi's count leaves that of ad-Duri.
+        assertEquals(listOf(9, null, 10), AyahNumbering.SUSI.mushafAyahs(67).slice(8..10))
+        assertEquals((1..30).toList(), AyahNumbering.DURI.mushafAyahs(67))
     }
 
     @Test

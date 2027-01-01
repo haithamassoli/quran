@@ -79,6 +79,7 @@ export {
   seededHifz,
   quizOrder,
   excerpts,
+  formerTimingUrl,
   listeningAfter,
   listeningRepeat,
   listeningSky,

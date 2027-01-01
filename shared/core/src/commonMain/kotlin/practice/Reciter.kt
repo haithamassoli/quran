@@ -40,15 +40,12 @@ data class Reciter(
     /** [surah], or where this voice can go on instead: its next surah, and its first after its last. */
     fun surahAtOrAfter(surah: Int): Int = surahs.firstOrNull { it >= surah } ?: surahs.first()
 
-    /**
-     * The count of the ayahs in what is recited, and so its riwaya: only a surah file can be of another than Hafs, for
-     * the files per ayah are cut by the mushaf's own count.
-     */
-    val numbering: AyahNumbering
+    /** Only a surah file can be of another riwaya than Hafs: the files per ayah are cut by the mushaf's own count. */
+    val riwaya: Riwaya
         get() =
             when (audio) {
-                is RecitationAudio.PerAyah -> AyahNumbering.HAFS
-                is RecitationAudio.PerSurah -> audio.timing.numbering
+                is RecitationAudio.PerAyah -> Riwaya.HAFS
+                is RecitationAudio.PerSurah -> audio.riwaya
             }
 
     /** Both in one line, «محمود خليل الحصري (مجوّد)», for a place without a layout: a widget, the car, a spoken label. */
@@ -64,45 +61,68 @@ sealed interface RecitationAudio {
 
     /**
      * One file per surah. [url] holds `{surah3}` for the surah number padded to three digits, or `{surah}` for the
-     * number alone. An ayah is a stretch of that file, found with [timing].
+     * number alone. An ayah is a stretch of that file, found with [timing], whose ayahs are counted as [riwaya] does.
      */
     data class PerSurah(
         val url: String,
         val timing: SurahTiming,
+        val riwaya: Riwaya = Riwaya.HAFS,
     ) : RecitationAudio
 }
 
 /**
  * The ayah timings of a surah file. [Wahy] is Wahy's own alignment of the file (https://web.wahy.net/mushaf),
- * [QuranCom] its copy of Quran.com's timings for that file, and [Mp3Quran] the timings MP3Quran publishes for its own
- * files (https://www.mp3quran.net/api): each fits only the file it was made for.
+ * [QuranCom] its copy of Quran.com's timings for that file, and [Mp3Quran] and [Itqan] what those two publish for their
+ * own files (https://docs.mp3quran.net, https://cms.itqan.dev): each fits only the file it was made for.
  */
 sealed interface SurahTiming {
-    /** The address without the surah number at its end. */
-    val url: String
-
-    /** How the timings number the ayahs: a recitation of Warsh counts them otherwise than the mushaf. */
-    val numbering: AyahNumbering
+    /** Where the timings of one surah are. */
+    fun url(surah: Int): String
 
     data class Wahy(
         val id: Int,
-        override val numbering: AyahNumbering = AyahNumbering.HAFS,
     ) : SurahTiming {
-        override val url get() = "https://web.wahy.net/api/verse-timing/$id/"
+        override fun url(surah: Int) = "https://web.wahy.net/api/verse-timing/$id/$surah"
     }
 
     data class QuranCom(
         val id: Int,
     ) : SurahTiming {
-        override val url get() = "https://web.wahy.net/api/timing/$id/"
-        override val numbering get() = AyahNumbering.HAFS
+        override fun url(surah: Int) = "https://web.wahy.net/api/timing/$id/$surah"
     }
 
+    /**
+     * @property folder the recitation, `<reciter>/r<number>`: the name of its files' folder too.
+     * @property formerRead its number in MP3Quran's former API (v3), for a voice that was released with the timings of
+     *   that one: a browser keeps them under their address, which [formerUrl] gives.
+     * @property former the surahs that are still timed by the former API alone.
+     */
     data class Mp3Quran(
-        val id: Int,
-        override val numbering: AyahNumbering = AyahNumbering.HAFS,
+        val folder: String,
+        val formerRead: Int? = null,
+        val former: List<Int> = emptyList(),
     ) : SurahTiming {
-        override val url get() = "https://www.mp3quran.net/api/v3/ayat_timing?read=$id&surah="
+        override fun url(surah: Int) =
+            formerUrl(surah)?.takeIf { surah in former }
+                ?: "https://api.mp3quran.net/v4/recitations/$folder/surahs/$surah/ayah-timings"
+
+        fun formerUrl(surah: Int): String? =
+            formerRead?.let { "https://www.mp3quran.net/api/v3/ayat_timing?read=$it&surah=$surah" }
+    }
+
+    /**
+     * @property version the published version that was checked. Itqan never changes one, so a correction there reaches
+     *   the apps with an update of theirs, after it was compared with the files.
+     * @property quality the encoding of the files that [version] is asked for, null for the recitation's own.
+     */
+    data class Itqan(
+        val id: Int,
+        val version: String,
+        val quality: String? = null,
+    ) : SurahTiming {
+        override fun url(surah: Int) =
+            "https://api.cms.itqan.dev/recitations/$id/?surah=$surah&version=$version" +
+                quality?.let { "&quality=$it" }.orEmpty()
     }
 }
 
@@ -146,7 +166,7 @@ fun timingUrl(
     surah: Int,
 ): String {
     require(surah in 1..TOTAL_SURAHS)
-    return audio.timing.url + surah
+    return audio.timing.url(surah)
 }
 
 /**
@@ -159,7 +179,7 @@ fun timedAyahs(
     surah: Int,
 ): List<Int?>? {
     require(surah in 1..TOTAL_SURAHS)
-    return audio.timing.numbering
+    return audio.riwaya.numbering
         .takeIf { it != AyahNumbering.HAFS }
         ?.mushafAyahs(surah)
 }

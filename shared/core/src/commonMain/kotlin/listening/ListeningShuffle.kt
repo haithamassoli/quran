@@ -37,7 +37,7 @@ fun ListeningShuffle.after(
 
     fun reciter(surah: Int) =
         Reciters.all
-            .filter { it.numbering == current.reciter.numbering && it != current.reciter && it.recites(surah) }
+            .filter { it.riwaya == current.reciter.riwaya && it != current.reciter && it.recites(surah) }
             .random(random)
 
     return when (this) {

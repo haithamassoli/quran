@@ -48,20 +48,22 @@ class ListeningTest {
     @Test
     fun aDrawnVoiceKeepsTheRiwaya() {
         val random = Random(0)
-        for (reciter in listOf(Reciters.require("husary"), Reciters.require("husary-warsh"))) {
+        // Qalun counts the ayahs as Warsh does, and Shu'bah as Hafs.
+        for (id in listOf("husary", "husary-warsh", "husary-qalun", "ahmad-deeban-shubah")) {
+            val reciter = Reciters.require(id)
             val heard = SurahInVoice(1, reciter)
             repeat(200) {
                 assertEquals(
-                    reciter.numbering,
+                    reciter.riwaya,
                     ListeningShuffle.RECITER
                         .after(heard, random)
-                        .reciter.numbering,
+                        .reciter.riwaya,
                 )
                 assertEquals(
-                    reciter.numbering,
+                    reciter.riwaya,
                     ListeningShuffle.ALL
                         .after(heard, random)
-                        .reciter.numbering,
+                        .reciter.riwaya,
                 )
             }
         }

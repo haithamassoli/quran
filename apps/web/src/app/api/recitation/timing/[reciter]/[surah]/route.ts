@@ -5,7 +5,7 @@ import { readLimited } from "../../../body";
 // Timings hold a few numbers per ayah, or per word: far more than any real answer, and still a bound.
 const timingLimit = 2 * 1024 * 1024;
 
-// Wahy's timings allow no other origin (reader/listening/sources.ts). Only a reciter id of the shared catalog and a
+// Not every host of timings allows another origin (reader/listening/sources.ts). Only a reciter id of the shared catalog and a
 // canonical surah number cross: the upstream address comes from the catalog, never from the request.
 export async function GET(
   request: Request,

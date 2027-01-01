@@ -14,17 +14,21 @@ import okio.IOException
 
 /**
  * Reads the timings of one surah file into one [AyahSpan] per ayah. Wahy's own alignment
- * (`{"ayas":[[ayah,start],…],"start":…,"end":…}`) gives where each ayah starts; Quran.com's
- * (`{"ayas":[[ayah,start,end,…],…]}`) and MP3Quran's (`[{"ayah":…,"start_time":…,"end_time":…},…]`, where ayah 0 is
- * the opening) also give where the last one ends.
+ * (`{"ayas":[[ayah,start],…],"start":…,"end":…}`) gives where each ayah starts; the others also give where the last
+ * one ends: Quran.com's (`{"ayas":[[ayah,start,end,…],…]}`), MP3Quran's (`{"data":{"ayahs":[[ayah,start,end],…]}}`, or
+ * `[{"ayah":…,"start_time":…,"end_time":…},…]` from its former API and on devices that kept it) and Itqan's
+ * (`{"results":[{"ayahs_timings":[{"ayah_key":"1:1","start_ms":…,"end_ms":…},…]}]}`).
+ *
+ * MP3Quran and Itqan list what is heard in order: the opening as ayah 0 or -1, and an ayah again where the reciter goes
+ * back to it. An ayah then starts where it is first heard, and what is repeated of the ones before is heard with it.
  *
  * Wahy's alignment skips an ayah here and there, most often the last of a surah. A skipped ayah is heard within the
  * one before it, so both get that one stretch. A response that numbers the ayahs out of order, misses the first one
  * or more than [MAX_MISSING], is refused, so a stretch never plays the wrong ayah.
  *
  * @param openings the ayah of the mushaf that each timed ayah opens, null for one that begins inside an ayah of the
- * mushaf (`timedAyahs` in core): a recitation of Warsh is timed by another count. An ayah of the mushaf that opens
- * none is heard like a skipped one.
+ * mushaf (`timedAyahs` in core): a recitation of Warsh, for one, is timed by another count. An ayah of the mushaf that
+ * opens none is heard like a skipped one.
  */
 internal fun parseTiming(
     timing: SurahTiming,
@@ -34,7 +38,12 @@ internal fun parseTiming(
 ): List<AyahSpan> {
     val root =
         runCatching { Json.parseToJsonElement(text) }.getOrElse { throw IOException("Unreadable timing", it) }
-    val timed = if (timing is SurahTiming.Mp3Quran) mp3QuranRows(root) else rows(root)
+    val timed =
+        when (timing) {
+            is SurahTiming.Wahy, is SurahTiming.QuranCom -> rows(root)
+            is SurahTiming.Mp3Quran -> mp3QuranRows(root).asFirstHeard().withOpeningAyah()
+            is SurahTiming.Itqan -> itqanRows(root).asFirstHeard()
+        }
     if (!fits(timed, openings.size)) throw IOException("Timing does not match the surah")
     val ayas = timed.inMushaf(openings)
     val numbers = ayas.map { it[0] }
@@ -46,7 +55,7 @@ internal fun parseTiming(
             }
 
             // The last timed ayah's own end would cut off a last ayah the timing skipped: run to the file's end then.
-            is SurahTiming.QuranCom, is SurahTiming.Mp3Quran -> {
+            is SurahTiming.QuranCom, is SurahTiming.Mp3Quran, is SurahTiming.Itqan -> {
                 ayahSpans(starts, null, timed.last().getOrNull(2).takeIf { timed.last()[0] == openings.size.toLong() })
             }
         }
@@ -59,18 +68,46 @@ internal fun parseTiming(
 private fun rows(root: JsonElement): List<List<Long>> =
     ((root as? JsonObject)?.get("ayas") as? JsonArray)?.map { (it as? JsonArray)?.numbers().orEmpty() }.orEmpty()
 
-/** MP3Quran's rows in the same form, without the opening. A row that lacks a number is empty, and so refused. */
+/** MP3Quran's rows in the same form. A row that lacks a number is empty, and so refused. */
 private fun mp3QuranRows(root: JsonElement): List<List<Long>> =
-    (root as? JsonArray)
+    when (root) {
+        is JsonArray -> root.map { it.longs("ayah", "start_time", "end_time") }
+        else -> (root["data"]["ayahs"] as? JsonArray)?.map { (it as? JsonArray)?.numbers().orEmpty() }.orEmpty()
+    }
+
+private fun itqanRows(root: JsonElement): List<List<Long>> =
+    (((root["results"] as? JsonArray)?.singleOrNull())["ayahs_timings"] as? JsonArray)
         ?.map { row ->
-            val names = listOf("ayah", "start_time", "end_time")
-            names.mapNotNull { row.long(it) }.takeIf { it.size == names.size }.orEmpty()
-        }?.filter { it.firstOrNull() != 0L }
-        .orEmpty()
+            val ayah = (row["ayah_key"] as? JsonPrimitive)?.content?.substringAfter(':')?.toLongOrNull()
+            val times = row.longs("start_ms", "end_ms")
+            if (ayah == null || times.isEmpty()) emptyList() else listOf(ayah) + times
+        }.orEmpty()
 
 /**
- * The timed ayahs under the numbers of the mushaf, without those that begin inside one of its ayahs. Warsh does not
- * count the basmala of al-Fatihah: it is what is heard before the first ayah.
+ * Each ayah once, where it is first heard, without the opening. The last ends where the recitation does, which is later
+ * than its first time when the reciter went back. A row that goes back to an ayah not heard yet stays, and is refused.
+ */
+private fun List<List<Long>>.asFirstHeard(): List<List<Long>> {
+    if (any { it.isEmpty() }) return this
+    val heard = mutableSetOf<Long>()
+    val recited = filter { it[0] > 0 }
+    val first = recited.filter { heard.add(it[0]) }
+    val end = recited.lastOrNull()?.getOrNull(2) ?: return first
+    return first.dropLast(1) + listOf(first.last().take(2) + end)
+}
+
+/**
+ * MP3Quran numbers the first ayah it hears, which is the second of al-Fatihah from a reciter who does not say the
+ * basmala aloud. Both are then what is heard from the beginning of the file.
+ */
+private fun List<List<Long>>.withOpeningAyah(): List<List<Long>> {
+    val first = firstOrNull()?.takeIf { it.firstOrNull() == 2L } ?: return this
+    return listOf(listOf(1L, 0L), listOf(2L, 0L) + first.drop(2)) + drop(1)
+}
+
+/**
+ * The timed ayahs under the numbers of the mushaf, without those that begin inside one of its ayahs. Most counts
+ * leave out the basmala of al-Fatihah: it is what is heard before the first ayah.
  */
 private fun List<List<Long>>.inMushaf(openings: List<Int?>): List<List<Long>> {
     val ayas = mapNotNull { row -> openings[row[0].toInt() - 1]?.let { listOf(it.toLong(), row[1]) } }
@@ -103,4 +140,10 @@ private fun JsonArray.numbers(): List<Long>? =
         .map { it.jsonPrimitive.longOrNull ?: return null }
         .takeIf { it.size >= 2 }
 
-private fun JsonElement.long(name: String) = ((this as? JsonObject)?.get(name) as? JsonPrimitive)?.longOrNull
+private operator fun JsonElement?.get(name: String): JsonElement? = (this as? JsonObject)?.get(name)
+
+private fun JsonElement.long(name: String) = (this[name] as? JsonPrimitive)?.longOrNull
+
+/** The numbers under [names], or none when one is missing. */
+private fun JsonElement.longs(vararg names: String): List<Long> =
+    names.mapNotNull { long(it) }.takeIf { it.size == names.size }.orEmpty()

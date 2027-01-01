@@ -70,9 +70,9 @@ describe("hasSearchTerm", () => {
 });
 
 describe("reciterCatalog", () => {
-  it("lists the 178 voices with the six the apps started with first", () => {
+  it("lists the 294 voices with the six the apps started with first", () => {
     const all = reciterCatalog();
-    expect(all).toHaveLength(178);
+    expect(all).toHaveLength(294);
     expect(all.slice(0, 6).map(({ id, name }) => [id, name])).toEqual([
       ["husary", "محمود خليل الحصري"],
       ["minshawi", "محمد صدّيق المنشاوي"],
@@ -98,6 +98,7 @@ describe("reciterCatalog", () => {
     expect(timingKind("maher-muaiqly")).toBe("wahy");
     expect(timingKind("abdulbasit-mujawwad")).toBe("qurancom");
     expect(timingKind("muhammad-al-luhaidan")).toBe("mp3quran");
+    expect(timingKind("omar-nabrawi")).toBe("itqan");
     expect(timingKind("husary")).toBeNull();
     expect(surahAudioUrl("husary", 1)).toBeNull();
   });
