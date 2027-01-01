@@ -45,6 +45,7 @@ import {
   showsText,
 } from "./modes";
 import { type NavigationProps, useLibrary } from "./navigation/library";
+import { prepareNextVisit } from "./next-deployment";
 import { Notices, notify } from "./notice";
 import { type Code, Coming, forget, forgetLeft, keepWish, useOpening } from "./opening";
 import { hintedPage } from "./page-hint";
@@ -123,7 +124,7 @@ import { hasWird, subscribeWird } from "./wird/present";
 import "./reader.css";
 
 // From here, although the home page alone passes it to the reader: every route then loads the same code, and a visit to
-// any of them has all that the kept home page needs (public/sw.js `codeHere`).
+// any of them has all that the kept home page needs (public/sw.js `codeOf`).
 export { SurahIndexLater } from "@/components/surah-index-later";
 
 // The page does not wait for the turning pages, which a reader who chose them draws it with, nor for what the controls
@@ -572,6 +573,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   useEffect(() => {
     void preload();
   }, []);
+  useEffect(prepareNextVisit, []);
   // The listening screen the last visit left open needs the player first: until it is made, a loading line stands in
   // for the mushaf, which would otherwise flash between the two.
   const [reopening, setReopening] = useState(initial.reopen === "listening");

@@ -12,7 +12,7 @@ test.use({ serviceWorkers: "allow" });
 const copied = (page: Page) =>
   page.evaluate(async () => {
     const copy = await caches.match("/", { cacheName: "aywabayan-home-v1" });
-    const [, name = ""] = /static\/chunks\/(new-|third-)?/.exec((await copy?.text()) ?? "") ?? [];
+    const [, name = ""] = /static\/chunks\/(new-)?/.exec((await copy?.text()) ?? "") ?? [];
     return copy ? name : null;
   });
 
@@ -32,10 +32,13 @@ async function edge(origin: string) {
     deployed: "",
     /** How long a visit waits for its page; the worker's own requests do not. */
     slow: async () => {},
+    /** The files of the code that were asked for. */
+    asked: [] as string[],
   };
   const server = createServer(async (request, response) => {
     const path = new URL(request.url ?? "/", origin).pathname;
     const chunk = path.startsWith("/_next/static/chunks/");
+    if (chunk) state.asked.push(path);
     // A deployment takes the files of the one before it away.
     if (chunk && state.deployed && !path.includes(state.deployed))
       return void response.writeHead(404).end();
@@ -68,6 +71,13 @@ async function edge(origin: string) {
   }).listen(0);
   await once(server, "listening");
   return { state, server, url: `http://localhost:${(server.address() as AddressInfo).port}` };
+}
+
+/** The files that the home page of the deployment of now loads, but for the script of older browsers. */
+async function codeOf(url: string) {
+  const html = await (await fetch(url)).text();
+  const files = html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"(?! noModule)/g);
+  return [...new Set(Array.from(files, ([, path = ""]) => path))];
 }
 
 const never = () => new Promise<void>(() => {});
@@ -110,6 +120,12 @@ test("a slow network opens the reader's last copy, and an older deployment's lea
   state.deployed = "new-";
   await page.goto(`${url}/page/54`);
   expect(await opened(54)).toBe("copy");
+  // The new one's files come here while the reader reads, and it is not kept: it has not run here.
+  const code = await codeOf(url);
+  expect(code.length).toBeGreaterThan(0);
+  await expect.poll(() => code.filter((path) => !state.asked.includes(path))).toEqual([]);
+  expect(await copied(page)).toBeNull();
+  state.asked = [];
   // What it did not open while its deployment was there is gone, and one press away.
   state.slow = async () => {};
   await page.getByRole("button", { name: "الوضع: المصحف" }).click();
@@ -117,6 +133,7 @@ test("a slow network opens the reader's last copy, and an older deployment's lea
   await page.getByRole("button", { name: "تحديث", exact: true }).click();
   await expect(page.locator('script[src*="/chunks/new-"]').first()).toBeAttached();
   expect(await opened(54)).toBe("network");
+  expect(code.filter((path) => state.asked.includes(path))).toEqual([]);
 
   await expect.poll(() => copied(page)).toBe("new-");
   state.slow = never;
@@ -135,28 +152,6 @@ test("a slow network opens the reader's last copy, and an older deployment's lea
   await page.reload();
   expect(await opened(70)).toBe("network");
   await expect(page).toHaveURL(`${url}/page/70`);
-  await expect.poll(() => copied(page)).toBe("new-");
-  state.slow = never;
-
-  // A download for offline reading that broke off brought the page's own files of a deployment that never ran here, but
-  // not those of the mode the reader is in (reader/offline.tsx `keepCode`).
-  state.deployed = "third-";
-  await page.goto(`${url}/page/56`);
-  expect(await opened(56)).toBe("copy");
-  await expect.poll(() => copied(page)).toBe("third-");
-  await page.evaluate(async () => {
-    const home = await (await fetch("/")).text();
-    const files = home.match(/\/_next\/static\/chunks\/[^"\\]+/g) ?? [];
-    await Promise.all(files.map(async (file) => (await fetch(file)).blob()));
-    localStorage.setItem("reader-mode", "text");
-  });
-  state.deployed = "fourth-";
-  await page.goto(`${url}/page/57`);
-  await expect(page.locator('script[src*="/chunks/third-"]').first()).toBeAttached();
-  state.slow = async () => {};
-  await page.getByRole("button", { name: "تحديث", exact: true }).click();
-  await expect(page.locator('script[src*="/chunks/fourth-"]').first()).toBeAttached();
-  await expect(page.locator(".text-column [data-page='57']")).toBeVisible();
 
   server.closeAllConnections();
   server.close();

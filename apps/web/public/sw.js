@@ -105,10 +105,10 @@ function readerPath(pathname) {
 // waits for, the rest is on the device. One page, the same for everybody, which opens at the address of any page, surah,
 // juz or hizb as the offline shell does.
 //
-// The site deploys several times a day, and its server has no file of the deployment before. So a copy is shown only if
-// its deployment has run in this browser, which then has the code of all that the reader uses, and once at the most:
-// every visit takes it away, shown or not, and only a page that has loaded has another one kept. What goes wrong with it
-// may only end in no copy, and a visit that waits for the network.
+// The site deploys several times a day, and its server has no file of the deployment before. So a copy is kept only if
+// its deployment runs in the page that asks for it: this browser then has the code of all that the reader uses. And it is
+// shown once at the most: every visit takes it away, shown or not, and only a page that runs has another one kept. What
+// goes wrong with it may only end in no copy, and a visit that waits for the network.
 const homeCache = "aywabayan-home-v1";
 /** An older copy is not shown: what a deployment mends must reach who comes back after a while at once. */
 const homeAge = 2 * 24 * 60 * 60_000;
@@ -123,14 +123,23 @@ const catalog = "/api/mushaf/catalog";
 let homeTurn = 0;
 
 /**
- * Rejects unless the files that the page [html] loads are in the browser's cache, but for the script that only older
- * browsers do. One of them holds the names of all the code that comes later, and is another one whenever any of it
- * changes: with it here, this very deployment has run in this browser.
+ * The files of the site's code that the page [html] loads, but for the script that only older browsers do. One of them
+ * holds the names of all the code that comes later, and is another one whenever any of it changes: a page that runs them
+ * all is of this very deployment, or of one with the same code.
  */
-async function codeHere(html, more = []) {
-  const files = html.matchAll(/\s(?:src|href)="(\/_next\/static\/[^"]+)"(?! noModule)/g);
+const codeOf = (html) => [
+  ...new Set(
+    Array.from(
+      html.matchAll(/\s(?:src|href)="(\/_next\/static\/[^"]+)"(?! noModule)/g),
+      ([, path]) => path,
+    ),
+  ),
+];
+
+/** Rejects unless the browser's own cache has all of [files]: it may have made room for others. */
+async function allHere(files) {
   await Promise.all(
-    [...more, ...new Set([...files].map((match) => match[1]))].map(async (path) => {
+    files.map(async (path) => {
       const response = await fetch(path, { cache: "only-if-cached", mode: "same-origin" });
       if (!response.ok) throw new Error(`Not on the device: ${path}`);
       await response.body?.cancel();
@@ -138,16 +147,25 @@ async function codeHere(html, more = []) {
   );
 }
 
-/** Keeps the home page as the network has it now. Without the reader's cookies: nothing in it is anybody's own. */
-async function keepHome() {
+/**
+ * Keeps the home page as the network has it now, for a page that [runs] these files. If the site has moved on from them,
+ * it keeps nothing and answers with the files of the site now. That they are on the device would not do in place of the
+ * page's word: the reader brings them ahead (src/reader/next-deployment.ts), and not what opens later in them.
+ *
+ * Without the reader's cookies: nothing in the page is anybody's own.
+ */
+async function keepHome(runs) {
   const turn = ++homeTurn;
   const response = await fetch("/", { cache: "no-cache", credentials: "omit" });
-  if (!isPage(response, "/")) return;
+  if (!isPage(response, "/")) return undefined;
+  const files = codeOf(await response.clone().text());
+  if (!files.every((path) => runs.includes(path))) return files;
   const cache = await caches.open(homeCache);
-  if (turn !== homeTurn) return;
+  if (turn !== homeTurn) return undefined;
   await cache.put("/", response);
   // Something came while it wrote.
   if (turn !== homeTurn) await cache.delete("/");
+  return undefined;
 }
 
 /** Safari does not tell. */
@@ -175,14 +193,20 @@ async function takeHome(wanted) {
   if (!home || !(await cache.delete("/")) || !wanted) return undefined;
   const age = Math.abs(Date.now() - Date.parse(home.headers.get("Date")));
   if (!(age < homeAge)) return undefined;
-  await codeHere(await home.clone().text(), [catalog]);
+  await allHere([catalog, ...codeOf(await home.clone().text())]);
   return home;
 }
 
-// A page has loaded (src/components/service-worker.tsx): nothing of it waits behind the next copy any more.
+// The reader runs, and says with which code (src/reader/next-deployment.ts): nothing of the page waits behind the next
+// copy any more. It hears back only of a newer deployment.
 self.addEventListener("message", (event) => {
-  if (event.origin !== self.location.origin) return;
-  if (event.data === "loaded") event.waitUntil(keepHome().catch(() => {}));
+  if (event.origin !== self.location.origin || !Array.isArray(event.data?.runs)) return;
+  event.waitUntil(
+    keepHome(event.data.runs).then(
+      (newer) => newer && event.source.postMessage({ newer }),
+      () => {},
+    ),
+  );
 });
 
 /**
@@ -203,7 +227,10 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function navigate(event, url) {
   try {
     const network = (async () => (await event.preloadResponse) ?? fetch(event.request))();
-    const home = takeHome(opensHome(event.request, url)).catch(() => undefined);
+    // «الخصوصية» and the other pages around the reader leave the copy alone: none of them has another one kept.
+    const home = readerPath(url.pathname)
+      ? takeHome(opensHome(event.request, url)).catch(() => undefined)
+      : undefined;
     // However soon the network answers.
     event.waitUntil(home);
     const late = Promise.all([home, wait(headStart)]).then(([kept]) => kept ?? network);

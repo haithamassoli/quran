@@ -35,6 +35,9 @@ function visitor() {
     server: undefined as undefined | ((path: string) => Response | Promise<Response>),
     /** What the browser's own cache holds: deployment "one" has run here. */
     browser: new Set([catalog, codeOf("one")]),
+    /** What the page of the latest visit runs, and what the worker has told it. */
+    runs: [codeOf("one")],
+    told: [] as unknown[],
     /** The addresses the worker asked for by itself, with the credentials it sent. */
     asked: [] as string[],
     /** Whether the worker's caches work. */
@@ -123,10 +126,10 @@ function visitor() {
     });
     return () => Promise.all(work);
   };
-  /** The page at [path] has loaded, and says so from [origin]. */
-  const loaded = async (path = "/", origin = site) => {
-    const source = { url: origin + path };
-    await (await run("message", { data: "loaded", source, origin }))();
+  /** The reader runs, and says so from [origin] with the code it has. */
+  const loaded = async (data: unknown = { runs: state.runs }, origin = site) => {
+    const source = { postMessage: (message: unknown) => state.told.push(message) };
+    await (await run("message", { data, source, origin }))();
   };
   return {
     state,
@@ -174,10 +177,13 @@ function visitor() {
       arrive();
       const text = await shown?.then((response) => response.text());
       // It runs, with the code it names.
-      const [, name] = /^(\w+) at /.exec(text ?? "") ?? [];
-      if (name) state.browser.add(codeOf(name));
+      const [, name] = /^(?:<html>)?(\w+)(?: at |<script)/.exec(text ?? "") ?? [];
+      if (name) {
+        state.runs = [codeOf(name)];
+        state.browser.add(codeOf(name));
+      }
       await over();
-      if (!leaves) await loaded(path);
+      if (!leaves) await loaded();
       return text;
     },
   };
@@ -216,10 +222,48 @@ it("shows an older deployment once at the most, and only one that has run here",
   await loaded();
   state.deployed = "two";
   expect(await visit("/page/53", slow)).toBe(page("one"));
-  // The newer one has not run here: what opens later in it may be missing, and gone from the server by the next visit.
-  expect(state.asked.filter((path) => path.startsWith("/_next/"))).toEqual([]);
-  expect(await visit("/page/53", slow)).toBe("two at /page/53");
+  // The page hears of the newer one, whose files it brings. They do not make up for a deployment that has not run here:
+  // what opens later in it may be missing, and gone from the server by the next visit.
+  expect(state.told).toEqual([{ newer: [codeOf("two")] }]);
+  state.browser.add(codeOf("two"));
+  // Two deployments in a row that a slow visit has only seen from afar.
+  state.deployed = "three";
+  expect(await visit("/page/53", slow)).toBe("three at /page/53");
+  expect(await visit("/page/53", slow)).toBe(page("three"));
+  expect(state.told).toHaveLength(1);
+});
+
+it("keeps no deployment for a page of another one, though its files are all here", async () => {
+  const { visit, loaded, state } = visitor();
+  state.deployed = "two";
+  // The downloaded reader is of its own deployment, however often it opens.
+  state.browser.add(codeOf("two"));
+  for (let opened = 0; opened < 2; opened++) await loaded({ runs: [codeOf("one")] });
+  expect(await visit("/page/53", { ...slow, leaves: true })).toBe("two at /page/53");
+  // Nor for one that runs a part of its files.
+  state.browser.add("/_next/static/chunks/two.css");
+  const more = `${page("two")}<link rel="stylesheet" href="/_next/static/chunks/two.css"/>`;
+  state.server = () => html(more);
+  await loaded({ runs: [codeOf("two")] });
+  state.server = undefined;
+  expect(await visit("/page/53", { ...slow, leaves: true })).toBe("two at /page/53");
+  // A page that has opened more than it began with.
+  await loaded({ runs: [codeOf("two"), codeOf("later")] });
   expect(await visit("/page/53", slow)).toBe(page("two"));
+});
+
+it("keeps nothing for a page that does not say what it runs", async () => {
+  const { visit, loaded } = visitor();
+  // A tab of before, and a message of something else.
+  for (const data of ["loaded", undefined, { runs: codeOf("one") }]) await loaded(data ?? null);
+  expect(await visit("/page/53", slow)).toBe("one at /page/53");
+});
+
+it("leaves the copy to the next visit of the reader on the pages around it", async () => {
+  const { visit, loaded } = visitor();
+  await loaded();
+  expect(await visit("/privacy", { ...slow, leaves: true })).toBe("one at /privacy");
+  expect(await visit("/page/53", slow)).toBe(page("one"));
 });
 
 it("shows the copy once when no network renews it", async () => {
@@ -262,7 +306,7 @@ it("does not put an older copy over that of a later refresh", async () => {
   const site = visitor();
   const end = refreshOnItsWay(site);
   site.state.browser.add(codeOf("two"));
-  await site.loaded();
+  await site.loaded({ runs: [codeOf("two")] });
   await end();
   expect(await site.visit("/page/53", slow)).toBe(page("two"));
 });
@@ -295,7 +339,7 @@ it("goes on after a storage that failed", async () => {
 
 it("hears the site's own pages alone", async () => {
   const { loaded, state } = visitor();
-  await loaded("/", "https://elsewhere.test");
+  await loaded(undefined, "https://elsewhere.test");
   expect(state.asked).toEqual([]);
 });
 
