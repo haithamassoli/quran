@@ -28,7 +28,8 @@ shortcuts, Siri and Spotlight. If you are here to test something else, the next 
 
 ## What stands in the way on a first launch
 
-1. The pack is installed first. A build without one stops at «لا تتضمن هذه النسخة بيانات المصحف».
+1. The pack is installed first. Android copies its databases while the tour is on screen, and shows the progress to who
+   is through it sooner. A build without one stops at «لا تتضمن هذه النسخة بيانات المصحف».
 2. «جولة في التطبيق»: «تخطَّ», then «افتح المصحف». On the phones only that button, or signing in from its first page,
    ends it for good; a launch through a link puts it off to the next one. On the web ✕ ends it too, and it shows only
    at `/`.
