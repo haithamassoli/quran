@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.ui.listening
 
 import com.haithamassoli.aywabayan.data.listening.RecitationClip
+import kotlin.time.Duration
 
 /** System commands and the in-app buttons share one playback cursor. All callbacks run on main. */
 internal interface RemoteControls {
@@ -16,6 +17,15 @@ internal interface RemoteControls {
     fun nextSurah()
 
     fun previousSurah()
+
+    /**
+     * The file that is heard after the one that ends in [left], for a player that opens it ahead; null when none is, or
+     * not surely, and also while it is still being looked up: ask again until the end.
+     */
+    fun comingUp(left: Duration): RecitationClip?
+
+    /** The file being heard came to a halt that another request may end: the ayah is loaded again. */
+    fun startOver()
 
     /** The system gives a recording that loads in the background no more time. */
     fun giveUpLoading()

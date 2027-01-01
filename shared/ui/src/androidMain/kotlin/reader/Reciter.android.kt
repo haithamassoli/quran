@@ -15,6 +15,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.withResumed
 import com.haithamassoli.aywabayan.core.practice.TILAWA_ASSET_BASE
+import com.haithamassoli.aywabayan.data.recitation.TILAWA_MODEL
+import com.haithamassoli.aywabayan.data.recitation.fetchTilawaModel
 import dev.tilawa.DownloadProgress
 import dev.tilawa.SessionPolicy
 import dev.tilawa.Tilawa
@@ -41,6 +43,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.io.IOException
 import kotlin.math.roundToInt
 import dev.tilawa.Passage as TilawaPassage
@@ -215,6 +218,12 @@ private class AndroidReciter(
                         onProgress = { progress.value = downloads.fraction(it) },
                     )
                 cacheLock.withLock {
+                    // Cancelling the take ends this download, and the next take goes on with it.
+                    fetchTilawaModel(File(context.noBackupFilesDir, TILAWA_FOLDER).path) { fraction ->
+                        val loaded = (fraction * TILAWA_MODEL.bytes).toLong()
+                        progress.value =
+                            downloads.fraction(DownloadProgress(TILAWA_MODEL.key, loaded, TILAWA_MODEL.bytes))
+                    }
                     withContext(NonCancellable + Dispatchers.IO) {
                         Tilawa.create(context, options).also { engine = it }
                     }
@@ -225,8 +234,11 @@ private class AndroidReciter(
         }
 }
 
-// The SDK uses a single .part file for each download, even across activity recreation.
+// The SDK uses a single .part file for each download, even across activity recreation. So does ours.
 private val cacheLock = Mutex()
+
+// The SDK's own folder among the files that are not backed up. It offers neither another one nor its name.
+internal const val TILAWA_FOLDER = "tilawa"
 
 /**
  * Tilawa fetches the lite model (~25 MB), its v5 word verifier (~2 MB) and the reference (~8.5 MB), reporting each

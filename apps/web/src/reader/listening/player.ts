@@ -10,6 +10,7 @@ import {
   repeatMovedTo,
   surahAudioUrl,
   surahCount,
+  voiceForSurah,
 } from "@/lib/quran";
 import { pageOf } from "../page-of";
 import { recall, remember } from "../settings";
@@ -25,7 +26,7 @@ import {
   surahTiming,
 } from "./audio";
 import { hasArrived, openAhead, opensAhead, opensBefore } from "./next-surah";
-import { findReciter, recitedSurahs, recitesRepeat, surahIn, voiceFor } from "./reciters";
+import { findReciter, recitedSurahs, recitesRepeat, surahIn } from "./reciters";
 import { inRepeat, inRound, reachOf, sameAyahs } from "./repeat";
 
 /** What is drawn by lot when a surah ends (shared/core `ListeningShuffle`); `off` keeps the order of the mushaf. */
@@ -569,19 +570,24 @@ export class Player {
   }
 
   /**
-   * Opens the next surah once, shortly before this one ends. It stops with this start, also when the voice goes on to
-   * that surah: an outage may have left its request without an answer, and the element would wait for it.
+   * Opens the next surah once, shortly before this one ends, or asks for its timings where the file is no use ahead. It
+   * stops with this start, also when the voice goes on to that surah: an outage may have left its request without an
+   * answer, and the element would wait for it.
    */
   private openNext(signal: AbortSignal) {
     const { audio } = this;
-    if (!audio || signal.aborted || !opensAhead()) return;
+    if (!audio || signal.aborted) return;
     const left = (audio.duration - audio.currentTime) / audio.playbackRate;
     if (!(left <= opensBefore) || !hasArrived(audio)) return;
     const after = this.surahAfter(left * 1000);
     if (!after || after.id === this.opened) return;
     this.opened = after.id;
-    // Without it the surah is opened when it is its turn, as in the other browsers.
-    void openAhead(after, signal).catch(() => {});
+    const { reader, surah, count } = after;
+    const ready = opensAhead()
+      ? openAhead(after, signal)
+      : surahTiming(reader, surah, count, signal);
+    // Without it the surah is opened when it is its turn.
+    void ready.catch(() => {});
   }
 
   private get active() {
@@ -624,7 +630,7 @@ export class Player {
     // The mushaf is recited in its own order.
     this.keepShuffle("off");
     this.leaveSurahFor(surah);
-    this.move(surah, ayah, true, "reader", page, voiceFor(this.state.reader, surah));
+    this.move(surah, ayah, true, "reader", page, voiceForSurah(this.state.reader, surah));
   }
 
   /**
@@ -638,7 +644,7 @@ export class Player {
     this.update({
       surah,
       ayah,
-      reader: voiceFor(findReciter(reader ?? "")?.id ?? this.state.reader, surah),
+      reader: voiceForSurah(findReciter(reader ?? "")?.id ?? this.state.reader, surah),
       excerpt: undefined,
       repeat: undefined,
       repeated: undefined,
@@ -729,7 +735,7 @@ export class Player {
     if (!this.catalog.surahs[surah - 1]) return;
     this.continuous = false;
     this.drawnFrom = [];
-    const reader = voiceFor(this.state.reader, surah);
+    const reader = voiceForSurah(this.state.reader, surah);
     this.leaveSurahFor(surah);
     this.move(surah, this.resumeAt(surah), true, "reader", undefined, reader);
   }

@@ -245,12 +245,8 @@ describe("the engine between the takes", () => {
     await first.stop();
     const followed = await listening({});
     followed.cancel();
-    const last = await listening({ passage, checks: ["ghunna"] });
+    const last = await listening();
     expect(sdk.createTilawa).toHaveBeenCalledOnce();
-    expect(engines[0]?.startMemorization).toHaveBeenLastCalledWith(
-      passage,
-      expect.objectContaining({ pronunciation: { classes: ["ghunna"] } }),
-    );
     for (const session of sessions) session.emit({ type: "position" });
     expect(first.callbacks.event).not.toHaveBeenCalled();
     expect(followed.callbacks.event).not.toHaveBeenCalled();
@@ -262,6 +258,33 @@ describe("the engine between the takes", () => {
     expect(sessions.map(({ dispose }) => dispose.mock.calls.length)).toEqual([1, 1, 0]);
     expect(microphones.map(({ stop }) => stop.mock.calls.length)).toEqual([1, 1, 0]);
     last.cancel();
+  });
+  it("fetches the checker of the pronunciation for the takes that use it alone", async () => {
+    const { sdk, engines, listening } = manyTakes();
+    (await listening()).cancel();
+    expect(sdk.createTilawa).toHaveBeenLastCalledWith(
+      expect.objectContaining({ wordVerifier: false }),
+    );
+    expect(engines[0]?.startMemorization).toHaveBeenLastCalledWith(
+      passage,
+      expect.objectContaining({ pronunciation: false }),
+    );
+    // The reader has turned the checks on: the engine that waits cannot do them.
+    (await listening({ passage, checks: ["ghunna"] })).cancel();
+    expect(engines[0]?.dispose).toHaveBeenCalledOnce();
+    expect(sdk.createTilawa).toHaveBeenCalledTimes(2);
+    expect(sdk.createTilawa).toHaveBeenLastCalledWith(
+      expect.objectContaining({ wordVerifier: undefined }),
+    );
+    expect(engines[1]?.startMemorization).toHaveBeenLastCalledWith(
+      passage,
+      expect.objectContaining({ pronunciation: { classes: ["ghunna"] } }),
+    );
+    // One that can serves the takes without them too.
+    (await listening()).cancel();
+    (await listening({ passage, checks: ["ghunna"] })).cancel();
+    expect(sdk.createTilawa).toHaveBeenCalledTimes(2);
+    expect(engines[1]?.dispose).not.toHaveBeenCalled();
   });
   it("loads again after a load that failed", async () => {
     const { sdk, start, listening } = manyTakes();

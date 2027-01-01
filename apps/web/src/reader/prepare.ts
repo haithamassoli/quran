@@ -28,9 +28,18 @@ export function preparedLines(page: ReaderPage) {
   return plainLines.get(page);
 }
 
+/** How often the line images of a page were asked for in vain. */
+const tries = new WeakMap<ReaderPage, number>();
+/**
+ * Gives the line images of `page` another address, for when the requests for them hang: whoever asked for the same one
+ * would only join those, in Safari even after the images have let go of them.
+ */
+export const askAnew = (page: ReaderPage) => tries.set(page, (tries.get(page) ?? 0) + 1);
+
 /** The line image of `line` on `page`: embedded in an installed page, from the pack otherwise. */
 export const lineImage = (page: ReaderPage, line: { line: number; image?: string }) =>
-  line.image ?? `/api/mushaf/lines/${page.page}/${line.line}.png`;
+  line.image ??
+  `/api/mushaf/lines/${page.page}/${line.line}.png${tries.has(page) ? `?${tries.get(page)}` : ""}`;
 
 /** Decodes an image as the line masks fetch it, with the same CORS mode as CSS. */
 export async function decodeImage(src: string, priority?: RequestPriority) {
@@ -49,6 +58,9 @@ export interface Ways {
   decode: (src: string) => Promise<void>;
 }
 
+/** Nobody waits for a page any more whose font has not come: its line images are not worth asking for. */
+export class LeftBehind extends Error {}
+
 /** Prepares `page` with its font when it can, with its line images otherwise; resolves once it can be drawn whole. */
 export async function preparePage(page: ReaderPage, ways: Ways) {
   const embedded = page.lines.some((line) => line.image);
@@ -66,7 +78,8 @@ export async function preparePage(page: ReaderPage, ways: Ways) {
   try {
     if (!embedded || (await ways.kept(page.page)))
       lines = layoutRuns(page, (await ways.font()).row);
-  } catch {
+  } catch (error) {
+    if (error instanceof LeftBehind) throw error;
     // The line images draw the page instead.
   }
   // With the font, only the lines it leaves to their images; without it, every line.

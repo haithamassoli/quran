@@ -10,7 +10,7 @@ class RecitationsTest {
     @Test
     fun listsEveryVoiceWithTheSixFirst() {
         val all = recitations()
-        assertEquals(178, all.size)
+        assertEquals(295, all.size)
         assertContentEquals(
             arrayOf("husary", "minshawi", "alafasy", "abdulbasit", "sudais", "shuraym"),
             all.take(6).map { it.id }.toTypedArray(),
@@ -33,6 +33,12 @@ class RecitationsTest {
         )
         assertEquals("qurancom", surahTimingKind("abdulbasit-mujawwad"))
         assertEquals("mp3quran", surahTimingKind("laayoun-al-kouchi-warsh"))
+        assertEquals("itqan", surahTimingKind("omar-nabrawi"))
+        assertEquals(
+            "https://www.mp3quran.net/api/v3/ayat_timing?read=16&surah=1",
+            formerTimingUrl("laayoun-al-kouchi-warsh", 1),
+        )
+        assertNull(formerTimingUrl("omar-nabrawi", 1))
         assertContentEquals(arrayOf(2, 3, 4, 5, 6, 7, 0), surahTimedAyahs("laayoun-al-kouchi-warsh", 1))
         assertNull(surahTimedAyahs("maher-muaiqly", 1))
     }
@@ -44,6 +50,14 @@ class RecitationsTest {
         assertNull(surahAudioUrl("maher-muaiqly", 115))
         assertNull(surahTimingUrl("nobody", 1))
         assertNull(surahTimedAyahs("husary", 1))
+    }
+
+    @Test
+    fun namesWhoIsHeardWhereAVoiceLacksTheSurah() {
+        assertEquals("saleh-talib", voiceForSurah("saleh-talib", 25))
+        assertEquals("husary", voiceForSurah("saleh-talib", 2))
+        assertEquals("alafasy", voiceForSurah("alafasy-duri-kisai", 2))
+        assertEquals("nobody", voiceForSurah("nobody", 2))
     }
 
     @Test

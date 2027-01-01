@@ -1,5 +1,6 @@
 import {
   type AyahSpan,
+  formerTimingUrl,
   recitationUrl,
   surahAudioUrl,
   surahTimingUrl,
@@ -115,6 +116,21 @@ export async function awaitedClip(
 const spansInMemory = new Map<string, AyahSpan[]>();
 const spansKept = 4;
 
+/**
+ * The addresses a surah's timings may be kept under, the present one first. MP3Quran's moved, and what was kept before
+ * that is as good: without it a downloaded surah would no longer play offline.
+ */
+const timingKeys = (reader: string, surah: number) =>
+  [surahTimingUrl(reader, surah), formerTimingUrl(reader, surah)].filter((url) => url != null);
+
+async function keptTiming(reader: string, surah: number) {
+  for (const url of timingKeys(reader, surah)) {
+    const kept = await caches.match(url, { cacheName: timings });
+    if (kept) return kept;
+  }
+  return undefined;
+}
+
 /** Fetches and checks one surah's timings. */
 async function fetchTiming(reader: string, surah: number, count: number, signal: AbortSignal) {
   const kind = timingKind(reader);
@@ -177,11 +193,10 @@ export async function surahTiming(
   const known = spansInMemory.get(id);
   if (known) return known;
   const kind = timingKind(reader);
-  const url = surahTimingUrl(reader, surah);
-  if (!kind || !url) throw new Error("No timings");
+  if (!kind || !surahTimingUrl(reader, surah)) throw new Error("No timings");
   let spans: AyahSpan[] | undefined;
   if (typeof caches !== "undefined") {
-    const saved = await caches.match(url, { cacheName: timings }).catch(() => undefined);
+    const saved = await keptTiming(reader, surah).catch(() => undefined);
     if (saved) {
       try {
         spans = parseTiming(kind, await saved.text(), count, timedAyahs(reader, surah));
@@ -230,7 +245,7 @@ export async function savedAyahs(reader: string, catalog: Catalog): Promise<Map<
     const url = surahAudioUrl(reader, surah) ?? "";
     const whole =
       (files.has(url) || files.has(wholeMark(url))) &&
-      timed.has(surahTimingUrl(reader, surah) ?? "");
+      timingKeys(reader, surah).some((key) => timed.has(key));
     return [surah, whole ? count : 0];
   });
   return new Map(saved.filter(([, ayahs]) => ayahs > 0));
@@ -339,8 +354,7 @@ async function downloadFile(
   const url = surahAudioUrl(reader, surah);
   const request = surahFileRequest(reader, surah);
   if (!url || !request) throw new Error("No surah file");
-  const kept = await caches.match(surahTimingUrl(reader, surah) ?? "", { cacheName: timings });
-  if (!kept)
+  if (!(await keptTiming(reader, surah)))
     await keepTiming(reader, surah, (await fetchTiming(reader, surah, count, signal)).text);
   const report = (fraction: number) => progress({ ayahs: 0, fraction });
   if (!(await cache.match(url)) && !(await downloadInPieces(cache, url, request, signal, report))) {

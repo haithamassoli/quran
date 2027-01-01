@@ -63,17 +63,19 @@ export function spansFromStarts(
 }
 
 /** How the timings of a surah file are written. */
-export type TimingKind = "wahy" | "qurancom" | "mp3quran";
+export type TimingKind = (typeof timingKinds)[number];
+
+const timingKinds = ["wahy", "qurancom", "mp3quran", "itqan"] as const;
 
 /** How a surah-file reciter's timings are written, or null for a reciter with a file per ayah. */
 export function timingKind(reciter: string): TimingKind | null {
   const kind = surahTimingKind(reciter);
-  return kind === "wahy" || kind === "qurancom" || kind === "mp3quran" ? kind : null;
+  return timingKinds.find((known) => known === kind) ?? null;
 }
 
 /**
  * The ayah of the mushaf that each ayah timed in one surah file opens, 0 for one that begins inside an ayah of the
- * mushaf: a recitation of Warsh is timed by another count. Undefined when the timings count as the mushaf does.
+ * mushaf: a recitation of Warsh, for one, is timed by another count. Undefined when the timings count as the mushaf does.
  */
 export function timedAyahs(reciter: string, surah: number): number[] | undefined {
   const ayahs = surahTimedAyahs(reciter, surah);

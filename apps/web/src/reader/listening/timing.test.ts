@@ -76,6 +76,69 @@ describe("parseTiming", () => {
     expect(() => parseTiming("mp3quran", '{"error":"none"}', 2)).toThrow();
   });
 
+  it("hears what the reciter repeats with the ayahs around it", () => {
+    const parse = (rows: number[][], ayahs: number) =>
+      parseTiming("mp3quran", JSON.stringify({ data: { surah: 1, ayahs: rows }, meta: {} }), ayahs);
+    // The isti'adha, the basmala, and the second ayah once more after the third.
+    const rows = [
+      [-1, 0, 900],
+      [0, 900, 2000],
+      [1, 2100, 3000],
+      [2, 3000, 4000],
+      [3, 4000, 5000],
+      [2, 5000, 6000],
+      [3, 6000, 7000],
+    ];
+    expect(parse(rows, 3)).toEqual([
+      { start: 0, end: 3000 },
+      { start: 3000, end: 4000 },
+      { start: 4000, end: 7000 },
+    ]);
+    expect(parse([...rows, [4, 8000, 9000]], 4)[2]).toEqual({ start: 4000, end: 8000 });
+    // An ayah heard for the first time after a later one is not a repetition.
+    expect(() =>
+      parse(
+        [
+          [1, 0, 1000],
+          [3, 1000, 2000],
+          [2, 2000, 3000],
+        ],
+        3,
+      ),
+    ).toThrow();
+    // Without the basmala aloud the first ayah timed is the second: both are heard from the beginning.
+    const silent = parse(
+      [
+        [2, 900, 2000],
+        [3, 2000, 3000],
+      ],
+      3,
+    );
+    expect(silent[0]).toEqual({ start: 0, end: 2000 });
+    expect(silent[1]).toBe(silent[0]);
+  });
+
+  it("reads Itqan's ayahs by their keys", () => {
+    const text = JSON.stringify({
+      results: [
+        {
+          surah_number: 112,
+          ayahs_timings: [
+            { ayah_key: "112:1", start_ms: 11910, end_ms: 14670, duration_ms: 2760 },
+            { ayah_key: "112:2", start_ms: 14670, end_ms: 17363 },
+          ],
+        },
+      ],
+      count: 1,
+    });
+    expect(parseTiming("itqan", text, 2)).toEqual([
+      { start: 0, end: 14670 },
+      { start: 14670, end: 17363 },
+    ]);
+    expect(() => parseTiming("itqan", text.replace('"112:2"', "null"), 2)).toThrow();
+    expect(() => parseTiming("itqan", '{"results":[]}', 2)).toThrow();
+  });
+
   it("cuts a recitation of Warsh at the ayahs of the mushaf", () => {
     const fatihah = (first: number) =>
       JSON.stringify({

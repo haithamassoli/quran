@@ -1,18 +1,23 @@
-import { surahTimingUrl } from "@/lib/quran";
+import { formerTimingUrl, surahTimingUrl } from "@/lib/quran";
 import { askUpstream, relayed } from "../../../../relay";
 import { readLimited } from "../../../body";
 
 // Timings hold a few numbers per ayah, or per word: far more than any real answer, and still a bound.
 const timingLimit = 2 * 1024 * 1024;
 
-// Wahy's timings allow no other origin (reader/listening/sources.ts). Only a reciter id of the shared catalog and a
+// Not every host of timings allows another origin (reader/listening/sources.ts). Only a reciter id of the shared catalog and a
 // canonical surah number cross: the upstream address comes from the catalog, never from the request.
 export async function GET(
   request: Request,
   context: RouteContext<"/api/recitation/timing/[reciter]/[surah]">,
 ) {
   const { reciter, surah } = await context.params;
-  const url = /^[1-9]\d{0,2}$/.test(surah) ? surahTimingUrl(reciter, Number(surah)) : null;
+  const number = /^[1-9]\d{0,2}$/.test(surah) ? Number(surah) : 0;
+  // A page that was open before MP3Quran's timings moved reads only their former form, and does not say `v`.
+  const former = new URL(request.url).searchParams.has("v")
+    ? null
+    : formerTimingUrl(reciter, number);
+  const url = former ?? surahTimingUrl(reciter, number);
   if (!url) return new Response(null, { status: 404 });
   try {
     const result = await askUpstream(request, url, 30_000);

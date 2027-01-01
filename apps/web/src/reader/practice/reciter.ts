@@ -13,6 +13,7 @@ import type {
 import type { Microphone, PreparedMicrophone } from "@tilawa/core/web";
 import { tilawaAssetBase } from "@/lib/quran";
 import { type Recording, record } from "./recorder";
+import { loadTilawa } from "./speech-files";
 
 export type Sdk = typeof import("@tilawa/core/web");
 export type Failure = "denied" | "micError" | "loadError" | "error";
@@ -46,6 +47,8 @@ const KEEP_MS = 60_000;
  */
 let kept: Tilawa | undefined;
 let timer: ReturnType<typeof setTimeout> | undefined;
+/** The engines that came without the checker of the pronunciation. */
+const withoutVerifier = new WeakSet<Tilawa>();
 
 function reuse() {
   const engine = kept;
@@ -112,22 +115,28 @@ export function startTake(
       }
       failure = "loadError";
       const progress = { model: 0, reference: 0, warmup: 0 };
-      // The load belongs to this take, which ends it when it is cancelled: only an engine that is ready is kept.
-      engine =
-        reuse() ??
-        (await sdk.createTilawa({
+      const verifies = checks.length > 0;
+      if (verifies && kept && withoutVerifier.has(kept)) letGo();
+      engine = reuse();
+      if (!engine) {
+        // The load belongs to this take, which ends it when it is cancelled: only an engine that is ready is kept.
+        engine = await loadTilawa(sdk, {
           assetBase: tilawaAssetBase(),
           tier: "lite",
           telemetry: false,
           recordEvidence: false,
           signal,
+          // 2.3 MB that only the checks of the pronunciation use.
+          wordVerifier: verifies ? undefined : false,
           onProgress: ({ stage, fraction }) => {
             if (signal.aborted) return;
             progress[stage] = fraction;
             // The 25 MB model and 8 MB reference download concurrently.
             callbacks.progress(Math.round(75 * progress.model + 25 * progress.reference));
           },
-        }));
+        });
+        if (!verifies) withoutVerifier.add(engine);
+      }
       if (signal.aborted) return void engine.dispose().catch(() => {});
       const policy: SessionPolicy = {
         confirm: { after: "next-word" },

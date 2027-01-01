@@ -2,7 +2,7 @@
 paths:
   - "shared/core/src/*/kotlin/study/{DownloadableTafsir,HostedTafsir}*.kt"
   - "shared/core/src/*/kotlin/study/quranpedia/**"
-  - "shared/core/src/*/kotlin/practice/{Reciters,Reciter,AyahNumbering}*.kt"
+  - "shared/core/src/*/kotlin/practice/{Reciters,Reciter,Riwaya,AyahNumbering}*.kt"
   - "shared/core/src/*/kotlin/listening/Excerpt*.kt"
   - "shared/data/src/*/kotlin/study/{Wahy,Quranpedia,Hosted,DownloadedTafsir,TafsirSource}*.kt"
   - "shared/data/src/*/kotlin/study/{AssetTafsirSource,DownloadResuming,TafsirFiles}*.kt"
@@ -68,15 +68,26 @@ books, put a new reciter in the order of the names, and never remove, rename or 
   of a surah has to be there. A reciter without all 114 is listed with the surahs that pass (`Reciter.partial`), not
   with those the source has files of. At most three ayahs of a surah may lack a time of their own; they are heard with the
   ayah before. `Reciters.kt` says who was left out and why, so nobody checks them again.
-- **Only files of constant bitrate.** The players seek a stream by its bitrate, or by a table too coarse for ayahs:
-  in a file whose bitrate varies, the ayah heard is seconds away from the one marked. Look for a `Xing` tag, and
-  compare the bitrate of frames from several places.
+- **Only files of constant bitrate, with padded frames.** The players seek a stream by its bitrate, or by a table too
+  coarse for ayahs: in a file whose bitrate varies, the ayah heard is seconds away from the one marked. Look for a
+  `Xing` tag, and compare the bitrate of frames from several places. At 44.1 kHz a frame also needs a padding byte now
+  and then to reach its bitrate. Some encoders leave it out, and the error grows with the surah: compare the length the
+  bitrate gives with that of the frames. A surah more than a second off is left out of the voice, also where the phone
+  would seek a downloaded copy exactly.
+- **MP3Quran** (v4) names a recitation by the folder of its files, and lists the ayahs as they are heard, with the
+  opening and repetitions. A few surahs are timed by its former API (v3) alone, and are still asked there
+  (`SurahTiming.Mp3Quran.former`): compare both before you drop that. Browsers keep the timings under their address, so
+  the former one has to be known for every voice released with it.
+- **Itqan** freezes each version it publishes. The catalog names the version that was checked, and a newer one is
+  checked again before it is named. Where a recitation has a second encoding with padded frames and timings, that one
+  is used.
 - **Selected recitations** (`Excerpts`) are files without timings. Theirs were made once, offline, by the model that
   hears the reader, and are kept in the catalog: `Excerpts.kt` says how far they were checked. An ayah may have
   several marks, so code that follows one keeps the number of the mark. The files stay at TvQuran: it offers them for
   download, which is no permission to serve them from elsewhere.
-- **Warsh counts 6,214 ayahs**, not the 6,236 of the mushaf. `AyahNumbering` moves its timings: an ayah that begins
-  inside one of Warsh is heard with the one before.
+- **Other riwayat may count the ayahs otherwise** than the mushaf: Warsh has 6,214, not 6,236. `AyahNumbering` moves
+  their timings: an ayah that begins inside one of theirs is heard with the one before. A shared count is not a shared
+  riwaya, so whatever keeps the reader in one asks `Riwaya`.
 - **What arrived of a surah before the connection was lost** stays on the phone, and asking for the surah again goes on
   from there. It is never counted or weighed as a download, and never joined to another version of the file: a new
   host has to answer `Range` and `If-Range`, or a cut download starts over. It goes when the reader stops the download

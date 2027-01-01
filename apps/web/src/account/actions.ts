@@ -3,8 +3,8 @@
  * Loaded for a reader who signed in, or opens the section of the account.
  *
  * The data is synced when the reader opens, when the page comes back into view or online, a while after a change, when
- * the page is left with a change still to send, and when the reader asks. What fails is tried again by itself, ever
- * more rarely; the section says so, and nothing else does.
+ * the page is hidden or closed with a change still to send, and when the reader asks. What fails is tried again by
+ * itself, ever more rarely; the section says so, and nothing else does.
  */
 import { annotationsKey, forgetAnnotations } from "@/reader/annotations/store";
 import { stateKey } from "@/reader/aside";
@@ -30,7 +30,7 @@ import {
 } from "./session";
 import { Overtaken, owner, spaceNames, spaces } from "./spaces";
 import { lastSync, noteSync, setStatus, status, syncedKey } from "./status";
-import { exchange, sender } from "./sync";
+import { exchange, sender, sendLast } from "./sync";
 
 const second = 1000;
 const minute = 60 * second;
@@ -62,6 +62,17 @@ let due = Number.POSITIVE_INFINITY;
 let failures = 0;
 let last = 0;
 let running: Promise<void> | undefined;
+
+/**
+ * The tab that synced last. A page that closes cannot wait for the lock of the sync, and two tabs that write the state
+ * at once would each send a push of their own: so only the tab named here sends as it closes.
+ */
+const tabKey = "aywabayan.sync.tab";
+const tab = crypto.randomUUID();
+/** Until a tab that is just closing sees who is named: a change in localStorage takes a moment to reach the others. */
+const named = 100;
+/** The page is being closed or left. */
+let leaving = false;
 
 /** Runs after [delay] at the latest: a run asked for sooner is not put off by a change that can wait. */
 function plan(delay: number, onlyWaiting = true) {
@@ -117,6 +128,10 @@ async function turn({ user, session }: { user: string; session: string }, onlyWa
   last = Date.now();
   setStatus({ syncing: true });
   try {
+    if (localStorage.getItem(tabKey) !== tab) {
+      localStorage.setItem(tabKey, tab);
+      await new Promise((seen) => setTimeout(seen, named));
+    }
     const asked = await exchange(spaces, user, sender(session), onlyWaiting && !first);
     failures = 0;
     if (asked) noteSync(user);
@@ -153,10 +168,36 @@ function noteChange(event: Event) {
   if (delay && failures === 0) plan(delay);
 }
 
+/** Sends what waits from a page that ends: a lock, a database or an answer would come too late. False when it cannot. */
+function sentLast() {
+  const who = reader();
+  if (!who || status.snapshot().trouble || localStorage.getItem(tabKey) !== tab) return false;
+  try {
+    return sendLast(spaces, who.user, who.session);
+  } catch (error) {
+    // It goes with the next sync, as what is not sent here does.
+    console.error("Nothing was sent as the page closed", error);
+    return false;
+  }
+}
+
 function seen() {
   if (document.hidden) {
-    if (changed && !running) void sync({ onlyWaiting: true });
-  } else if (Date.now() - last > rest) void sync();
+    if (changed && !running && !(leaving && sentLast())) void sync({ onlyWaiting: true });
+    return;
+  }
+  // Also back from the browser's cache of pages: what was sent then has had no answer, and [changed] still says so.
+  leaving = false;
+  if (Date.now() - last > rest) void sync();
+}
+
+/**
+ * A page that is closed or left is told so, and right after that it is hidden: by then the others that listen have
+ * written what they still held, the time read above all. One that was hidden before is told nothing more.
+ */
+function ending() {
+  leaving = true;
+  if (document.hidden) seen();
 }
 
 /** Keeps the data synced from here on, however often it is called, and finishes a sign-in that came [back]. */
@@ -165,6 +206,7 @@ export function startAccount(back?: Return) {
     started = true;
     for (const key of Object.keys(changes)) window.addEventListener(key, noteChange);
     document.addEventListener("visibilitychange", seen);
+    window.addEventListener("pagehide", ending);
     window.addEventListener("online", () => void sync());
     // Someone signed in, here or in another tab; signed out, there is nobody to sync for.
     subscribeAccount(() => {
@@ -232,7 +274,7 @@ function eraseData(then?: () => void, first?: () => Promise<void>) {
         readPractice(practice).preferences;
       localStorage.setItem(practiceKey, JSON.stringify({ ...options, marks: {} }));
     }
-    const erased = [slotsKey, savedKey, hifzKey, wirdKey, pageKey, pageTimeKey, syncedKey];
+    const erased = [slotsKey, savedKey, hifzKey, wirdKey, pageKey, pageTimeKey, syncedKey, tabKey];
     erased.push("aywabayan.history", ...spaceNames.map(stateKey), ...Object.values(favoriteKeys));
     for (const key of erased) localStorage.removeItem(key);
     for (const key of Object.keys(localStorage))

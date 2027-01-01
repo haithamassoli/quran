@@ -21,6 +21,7 @@ import platform.Foundation.runUntilDate
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
@@ -37,14 +38,24 @@ internal class TextDispatcherTest {
     @Test
     fun theCoverOfASurahWaitsForTheMainThread() {
         val title = ArtworkTitle("البقرة", font = null, labelFont = FontFamily.Default)
-        waitsForMain { artworkImage(surah = 2, title, widgetFonts()) }
+        assertNotNull(waitsForMain { artworkImage(surah = 2, title, widgetFonts()) })
     }
 
     @Test
-    fun theAyahOfAWidgetWaitsForTheMainThread() =
-        waitsForMain { picture("بسم الله", FontFamily.Default, width = 300, height = 200, largest = 60) }
+    fun theAyahOfAWidgetWaitsForTheMainThread() {
+        assertNotNull(waitsForMain { ayah(height = 200) })
+    }
 
-    private fun waitsForMain(draw: suspend () -> ImageBitmap?) {
+    /** Too low for one line, so it is only measured: a drawing that waits cannot hide measuring that does not. */
+    @Test
+    fun measuringTheAyahOfAWidgetWaitsForTheMainThread() {
+        assertNull(waitsForMain { ayah(height = 1) })
+    }
+
+    private suspend fun ayah(height: Int) =
+        picture("بسم الله", FontFamily.Default, width = 300, height = height, largest = 60)
+
+    private fun waitsForMain(draw: suspend () -> ImageBitmap?): ImageBitmap? {
         assertTrue(NSThread.isMainThread)
         val drawn = CoroutineScope(Job() + Dispatchers.Default).async { draw() }
         NSThread.sleepForTimeInterval(HELD_SECONDS)
@@ -54,7 +65,7 @@ internal class TextDispatcherTest {
             if (!drawn.isCompleted) NSRunLoop.mainRunLoop.runUntilDate(NSDate.dateWithTimeIntervalSinceNow(TRY_SECONDS))
         }
         assertTrue(drawn.isCompleted, "Not drawn on the main thread either")
-        assertNotNull(drawn.getCompleted())
+        return drawn.getCompleted()
     }
 
     private companion object {

@@ -5,7 +5,7 @@ import { takeEarly } from "./data";
 import { LINES_AFTER_MS } from "./late";
 
 /** The images asked for, by their address; one given up has none any more. */
-let images: { src: string; complete: boolean }[];
+let images: { src: string; complete: boolean; fetchPriority?: RequestPriority }[];
 const asked = () =>
   images
     .map(({ src }) => src.slice("/api/mushaf/".length))
@@ -162,5 +162,36 @@ describe.each([
     await vi.advanceTimersByTimeAsync(0);
     expect(fetched).toContain("font");
     expect(preloaded).toEqual([]);
+  });
+});
+
+describe("a visit in memorization", () => {
+  it.each([
+    ["by its address", "/page/1?mode=practice", {}],
+    ["left open by the last visit", "/", { "reader-session": "practice" }],
+  ])("asks for the images it draws and for no font, %s", async (_, address, kept) => {
+    stored = kept;
+    visit(address);
+    await vi.advanceTimersByTimeAsync(LINES_AFTER_MS);
+    expect(asked()).toEqual([ornament, ...all]);
+    expect(fetched).toEqual(["/api/mushaf/catalog", "/api/mushaf/page/1"]);
+  });
+
+  it.each([
+    ["Safari, which would hold them back behind the scripts", {}, "high"],
+    ["Chromium, where they would hold back the scripts", { userAgentData: {} }, undefined],
+  ])("makes the images urgent or not in %s", async (_, browser, priority) => {
+    vi.stubGlobal("navigator", browser);
+    visit("/page/1?mode=practice");
+    await vi.advanceTimersByTimeAsync(0);
+    const lines = images.filter((image) => all.some((line) => image.src.endsWith(line)));
+    expect(lines.map((image) => image.fetchPriority)).toEqual(all.map(() => priority));
+  });
+
+  it("leaves an installed page to the images inside it", async () => {
+    vi.stubGlobal("window", { caches: { match: async () => new Response() } });
+    visit("/page/1?mode=practice");
+    await vi.advanceTimersByTimeAsync(LINES_AFTER_MS);
+    expect(asked()).toEqual([ornament]);
   });
 });
