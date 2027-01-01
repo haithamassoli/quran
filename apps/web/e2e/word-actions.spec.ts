@@ -636,6 +636,8 @@ test("beside the page a panel leaves it in use: a press goes on in its place, th
   await expect(sheet).toHaveAccessibleName("نموذج: ٢");
   // The number of an ayah has its sheet there, and Escape gives the focus back to it.
   const number = page.locator("[data-page='3'] [data-ayah='1001']");
+  // Once it has come in: to press what still moves, Playwright would scroll the pages itself.
+  await expect(page.locator("[data-page='3']")).toBeInViewport({ ratio: 1 });
   await number.click();
   await expect(sheet).toHaveAccessibleName("نموذج: ١");
   await expect(button(sheet, "إضافة إلى المفضلة")).toBeVisible();

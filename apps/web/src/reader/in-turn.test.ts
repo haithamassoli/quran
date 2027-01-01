@@ -1,8 +1,10 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import type { ReaderPage } from "./types";
 
-const { asked, fontless, settle } = vi.hoisted(() => ({
+const { asked, fontless, fonts, hostless, settle } = vi.hoisted(() => ({
   asked: [] as string[],
+  fonts: new Map<number, () => Promise<unknown>>(),
+  hostless: new Set<number>(),
   fontless: new Set<number>(),
   settle: new Map<number, { come: () => void; fail: () => void }>(),
 }));
@@ -10,7 +12,7 @@ vi.mock("./qcf", () => ({
   cachedPlainPage: () => ({}),
   loadPlainPage: (page: number, priority: string) => {
     asked.push(`${page} ${priority}`);
-    return Promise.resolve({});
+    return hostless.has(page) ? new Promise(() => {}) : Promise.resolve({});
   },
   plainFontKept: () => Promise.resolve(true),
 }));
@@ -21,8 +23,9 @@ vi.mock("./data", () => ({
 vi.mock("./prepare", async (original) => ({
   ...(await original<typeof import("./prepare")>()),
   preparedLines: (page: ReaderPage) => (fontless.has(page.page) ? undefined : []),
-  preparePage: (page: ReaderPage) =>
+  preparePage: (page: ReaderPage, { font }: { font: () => Promise<unknown> }) =>
     new Promise((come, fail) => {
+      fonts.set(page.page, font);
       settle.set(page.page, { come: () => come(page), fail: () => fail(new Error("No page")) });
     }),
 }));
@@ -40,6 +43,8 @@ beforeEach(async () => {
   asked.length = 0;
   fontless.clear();
   settle.clear();
+  fonts.clear();
+  hostless.clear();
   vi.resetModules();
   pages = await import("./pages");
 });
@@ -137,4 +142,41 @@ it("forgets a page that never comes once the reader has left and newer pages too
     await finish(page);
   }
   expect(pages.pagesComing()).toBe(false);
+});
+
+it("draws a page without a font that does not come, but gives up one that the reader has left behind", async () => {
+  for (const page of [20, 30, 50]) hostless.add(page);
+  // The first page that is prepared, which the reader opens on, waits for its font in another way.
+  void pages.loadPage(1);
+  await finish(1);
+  const leaves = new AbortController();
+  void pages.loadInTurn([[20], [21]], () => {}, leaves.signal);
+  await idle();
+  leaves.abort();
+  void pages.loadInTurn([[30], [31]], () => {}, new AbortController().signal);
+  // For a list, say, that shows it far from the page read.
+  void pages.loadPage(50);
+  await idle();
+  vi.useFakeTimers({ toFake: ["setTimeout"] });
+  try {
+    const without: number[] = [];
+    for (const page of [20, 30, 50])
+      fonts
+        .get(page)?.()
+        .catch(() => without.push(page));
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(without).toEqual([30, 50]);
+    // Nothing waits for it any more, as what is read ahead would.
+    for (const page of [30, 50]) settle.get(page)?.come();
+    await vi.advanceTimersByTimeAsync(0);
+    settle.get(31)?.come();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(pages.pagesComing()).toBe(false);
+    // They come back to it.
+    void pages.loadInTurn([[20]], () => {}, new AbortController().signal);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(asked.filter((page) => page === "20 auto")).toHaveLength(2);
+  } finally {
+    vi.useRealTimers();
+  }
 });

@@ -96,8 +96,6 @@ describe("the first load", () => {
       "next/font/local",
       "react",
       "react-dom",
-      // Of the turning pages alone.
-      "@ui-sdk/react/carousel",
     ];
     const others = [...first].flatMap(([file, { code }]) =>
       importsOf(code)

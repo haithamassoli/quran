@@ -630,6 +630,158 @@ test("landscape pairs pages in RTL order and keeps the linked page on rotation",
   await expect(button(page, "الصفحة التالية")).toBeDisabled();
 });
 
+// Turned faster than the pages can come, as by a reader who leafs through the mushaf.
+test.describe("the turning pages, turned one after another", () => {
+  const middle = (page: Page) =>
+    page.locator(".pager-viewport").evaluate((pages) => 1 - pages.scrollLeft / pages.clientWidth);
+  const number = (page: Page, text: string) =>
+    page.locator(".pager .page-placeholder").filter({ hasText: new RegExp(`^${text}$`) });
+
+  test("by keys go at once, and load the page they end on alone", async ({ page }) => {
+    await turning(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await reader(page);
+    const asked: number[] = [];
+    let answer = () => {};
+    const answered = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    await page.route(/\/api\/mushaf\/page\/\d+$/, async (route) => {
+      const n = Number(route.request().url().split("/").at(-1));
+      asked.push(n);
+      if (n > 52) await answered;
+      await route.fallback();
+    });
+    await page.goto("/page/50");
+    await expect.poll(() => asked.includes(52)).toBe(true);
+    for (let i = 0; i < 10; i++) await page.keyboard.press("ArrowLeft");
+    await expect.poll(() => middle(page)).toBe(60);
+    await expect(number(page, "٦٠")).toBeInViewport();
+    await expect.poll(() => asked.includes(60)).toBe(true);
+    expect(asked.filter((n) => n > 53 && n < 60)).toEqual([]);
+    answer();
+    await expect(page.locator(".pager [data-page='60'] .word")).toBeInViewport();
+    await expect(page).toHaveURL(/\/page\/60(\?|$)/);
+  });
+
+  test("do not go back to a page asked for that comes late", async ({ page }) => {
+    await turning(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await reader(page);
+    const late = await hold(page, 51);
+    await page.goto("/page/50");
+    await expect.poll(() => late.asked()).toBe(1);
+    await page.keyboard.press("ArrowLeft");
+    await expect(number(page, "٥١")).toBeInViewport({ ratio: 0.9 });
+    await page.mouse.move(195, 400);
+    await page.mouse.wheel(0, 120);
+    await expect(page.locator(".pager [data-page='52']")).toBeInViewport({ ratio: 0.9 });
+    await expect(page).toHaveURL(/\/page\/52(\?|$)/);
+    late.release();
+    await expect(page.locator(".pager [data-page='51']")).toBeAttached();
+    expect(await middle(page)).toBe(52);
+    await expect(page).toHaveURL(/\/page\/52(\?|$)/);
+  });
+
+  test("by the mouse turn once for each flick, and keep the focus in the pages", async ({
+    page,
+  }) => {
+    await turning(page);
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await reader(page);
+    await page.goto("/page/50");
+    await page.locator(".pager [data-page='50'] .word").first().focus();
+    // With times of its own: on a busy machine a flick takes as long as a drag.
+    const mouse = await page.context().newCDPSession(page);
+    const start = Date.now() / 1000;
+    for (let i = 0; i < 4; i++) {
+      for (const [at, type, x] of [
+        [0, "mousePressed", 400],
+        [1, "mouseMoved", 430],
+        [2, "mouseMoved", 460],
+        [3, "mouseReleased", 460],
+      ] as const)
+        await mouse.send("Input.dispatchMouseEvent", {
+          type,
+          x,
+          y: 600,
+          button: "left",
+          buttons: 1,
+          clickCount: 1,
+          timestamp: start + i * 0.15 + at * 0.016,
+        });
+    }
+    await expect.poll(() => middle(page)).toBe(54);
+    await expect(page).toHaveURL(/\/page\/54(\?|$)/);
+    await expect(page.locator(".pager-viewport")).toBeFocused();
+  });
+
+  test("go on from the page a wheel turned to, before it is here", async ({ page }) => {
+    await turning(page);
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await reader(page);
+    const late = await hold(page, 51);
+    await page.goto("/page/50");
+    await expect.poll(() => late.asked()).toBe(1);
+    await page.mouse.move(400, 600);
+    await page.mouse.wheel(0, 120);
+    await sliderAt(page, "٥١");
+    await button(page, "الصفحة التالية").click();
+    await expect.poll(() => middle(page)).toBe(52);
+    late.release();
+    await expect(page).toHaveURL(/\/page\/52(\?|$)/);
+  });
+
+  test("by the finger show a page or its number all the way", async ({ browser, baseURL }) => {
+    const context = await browser.newContext({
+      baseURL,
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+      serviceWorkers: "block",
+    });
+    const page = await context.newPage();
+    await page.addInitScript(() => localStorage.setItem("reader-news", "1"));
+    await turning(page);
+    await reader(page);
+    await page.goto("/page/50");
+    await expect(page.locator(".pager [data-page='51']")).toBeAttached();
+    // What stands in the middle, at every frame.
+    const seen = page.evaluate(
+      () =>
+        new Promise<string[]>((resolve) => {
+          const seen: string[] = [];
+          const look = () => {
+            const pages = document.querySelector(".pager-viewport") as HTMLElement;
+            const at = Math.round(-pages.scrollLeft / pages.clientWidth);
+            const slide = pages.children[at] as HTMLElement;
+            const drawn = slide.querySelector("[data-page],.page-placeholder");
+            seen.push(drawn ? "drawn" : getComputedStyle(slide, "::before").content);
+            if (at < 57) requestAnimationFrame(look);
+            else resolve(seen);
+          };
+          look();
+        }),
+    );
+    const touch = await context.newCDPSession(page);
+    const send = (type: "touchStart" | "touchMove" | "touchEnd", x?: number) =>
+      touch.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: x === undefined ? [] : [{ x, y: 420 }],
+      });
+    // Until the eighth page on, however many of the swipes the browser takes.
+    // The next one begins before the slides rest. The browser may take none of a swipe over slides that still move.
+    await expect(async () => {
+      await send("touchStart", 90);
+      for (let x = 120; x <= 300; x += 30) await send("touchMove", x);
+      await send("touchEnd");
+      expect(await middle(page)).toBeGreaterThanOrEqual(58);
+    }).toPass({ intervals: [100] });
+    expect((await seen).filter((what) => what === "none" || what === '""')).toEqual([]);
+    await context.close();
+  });
+});
+
 async function trainingPage(page: Page) {
   await reader(page);
   await page.route("**/api/mushaf/texts/ayahs", (route) =>
