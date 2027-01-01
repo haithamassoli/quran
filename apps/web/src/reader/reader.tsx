@@ -56,6 +56,7 @@ import {
   Alone,
   askForLetters,
   Continuous,
+  hasImages,
   leaveAwaited,
   loadAwaited,
   loadedPage,
@@ -108,7 +109,7 @@ import { TwoPages } from "./sheet";
 import { split, useSplit } from "./split";
 import { useSteady } from "./steady";
 import { takeQuranOnly, useTafsir } from "./study/choices";
-import { loadText } from "./study/page-text";
+import { loadText, pageText } from "./study/page-text";
 import { textSight } from "./study/recited";
 import type { Segment, StudyChoices } from "./study/tabs";
 import { TipCard, useCoarsePointer, useLearned, useTip } from "./tip";
@@ -666,11 +667,13 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   const [settled, settle] = useState(0);
   // The jumps that arrived, which the continuous view follows even to the page the reader already has.
   const [jumps, setJumps] = useState(0);
-  // The page the reader asked for or turned to while it is on its way, in the turning pages.
+  // The page the reader asked for while it is on its way, or that they turned to in the turning pages.
   const [going, setGoing] = useState<Going>();
-  // The one that the slides go to at once (pager.tsx). None where the reader has chosen «عمودية» since: that goes to a
-  // page once it is here.
-  const heading = turns && going && !going.turned ? going : undefined;
+  // The one asked for. The turning pages go to it at once (pager.tsx) and show its number there. The others keep the page
+  // they have, to read and press, until it comes: the number of the one on its way stands over it ([away]).
+  const asks = going && !going.turned ? going : undefined;
+  const heading = turns ? asks : undefined;
+  const away = turns && Pager ? undefined : asks?.page;
   const slides = useRef<() => number>(null);
   const lastTurn = useRef(Number.NEGATIVE_INFINITY);
   const touch = useRef({ x: 0, y: 0 });
@@ -1001,17 +1004,21 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       if (key === undefined && by === "jump" && panelBeside()) forget();
       else close();
     }
-    setGoing(turns && how !== "follow" ? { page: n, turned: how === "scroll" } : undefined);
+    // The scrolling views show the page they scrolled to themselves.
+    const turned = how === "jump" || (how === "scroll" && turns);
+    setGoing(turned ? { page: n, turned: how === "scroll" } : undefined);
     const now = performance.now();
-    const leafs = turns && how !== "follow" && now - lastTurn.current < QUICK_MS;
-    if (how !== "follow") lastTurn.current = now;
+    const leafs = turned && now - lastTurn.current < QUICK_MS;
+    if (turned) lastTurn.current = now;
     const load = () =>
       mode === "practice"
         ? loadTurn(n, () => pending.current === target)
         : (drawsPage(mode) ? loadAwaited : loadText)(n);
-    // Of the pages a reader leafs past only the one they stop on is loaded: it would come after all the others. The
-    // turning pages show its number meanwhile.
-    const passes = leafs && !loadedPage(n);
+    // Of the pages a reader leafs past only the one they stop on is loaded: it would come after all the others. Its
+    // number shows meanwhile.
+    const practises = mode === "practice";
+    const known = drawsPage(mode) && !practises ? loadedPage(n) : pageText(n);
+    const passes = leafs && !(known && (!practises || hasImages(known)));
     if (passes) leaveAwaited();
     const loaded = passes
       ? new Promise((resolve) => setTimeout(resolve, LEAFED_MS)).then(() =>
@@ -1078,7 +1085,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     // Where the reader scrolled the column in the meantime, and the pages stand.
     const rested = coming.current?.passed;
     // The turning pages are at it already.
-    if (going) setJumps((value) => value + 1);
+    if (going && turns) setJumps((value) => value + 1);
     setGoing(undefined);
     pending.current = stood.current;
     coming.current = undefined;
@@ -1567,7 +1574,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       ? onPage
       : null;
   // The controls go on from the page the reader sees, its number alone if it is still on its way.
-  const at = (turns && going?.page) || page.page;
+  const at = going?.page ?? page.page;
   const slider = { page: at, catalog, goTo };
   const stacked = Boolean(session) && !shape.rails && visible && mode !== "practice";
   return (
@@ -1766,6 +1773,11 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
             </>
           )}
         </div>
+      )}
+      {away !== undefined && (
+        <p aria-hidden="true" className="page-away">
+          {t("page", { page: formatNumber(away) })}
+        </p>
       )}
       {sizes}
       {voice.dialog}

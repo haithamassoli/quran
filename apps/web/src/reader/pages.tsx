@@ -353,7 +353,7 @@ export function loadedPage(number: number) {
  * leave its words blank without a word. A page prepared with its images has them decoded already.
  */
 const decoded = new WeakSet<ReaderPage>();
-const hasImages = (page: ReaderPage) =>
+export const hasImages = (page: ReaderPage) =>
   decoded.has(page) || (isPrepared(page) && !preparedLines(page));
 const decodedLines = new WeakMap<ReaderPage, Promise<void>>();
 // No image for this long most often means that the connection is gone, which a browser may not notice for minutes.

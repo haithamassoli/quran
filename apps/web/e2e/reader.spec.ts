@@ -802,6 +802,41 @@ test.describe("the turning pages, turned one after another", () => {
   });
 });
 
+for (const [name, mode, vertical] of [
+  ["the vertical pages", "", "1"],
+  ["the text mushaf", "?mode=text", "0"],
+  ["the memorization", "?mode=practice", "0"],
+] as const)
+  test(`${name} say which page a key held down has come to, and load the last one alone`, async ({
+    page,
+  }) => {
+    await page.addInitScript((value) => localStorage.setItem("reader-vertical", value), vertical);
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await reader(page);
+    const asked = new Set<number>();
+    let answer = () => {};
+    const answered = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    await page.route(/\/api\/mushaf\/page\/\d+$/, async (route) => {
+      const n = Number(route.request().url().split("/").at(-1));
+      asked.add(n);
+      if (n > 52) await answered;
+      await route.fallback();
+    });
+    await page.goto(`/page/50${mode}`);
+    await expect(page.locator("[data-page='50']").first()).toBeInViewport();
+    for (let i = 0; i < 40; i++) await page.keyboard.press("ArrowLeft");
+    await expect(page.locator(".page-away")).toHaveText("الصفحة ٩٠");
+    await expect.poll(() => asked.has(90)).toBe(true);
+    // The pages around the last one that came are loaded, as at any time.
+    expect([...asked].filter((n) => n > 54 && n < 90)).toEqual([]);
+    answer();
+    await expect(page).toHaveURL(/\/page\/90(\?|$)/);
+    await expect(page.locator(".page-away")).toHaveCount(0);
+    await expect(page.locator("[data-page='90']").first()).toBeInViewport();
+  });
+
 async function trainingPage(page: Page) {
   await reader(page);
   await page.route("**/api/mushaf/texts/ayahs", (route) =>

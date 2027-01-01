@@ -796,6 +796,28 @@
     animation: page-awaited 1.4s ease-in-out 0.6s infinite alternate;
   }
 }
+/* Over the old page, which stands until the one asked for has come (reader.tsx `away`): which that is, if it takes long. */
+.page-away {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  width: fit-content;
+  height: fit-content;
+  margin: auto;
+  padding: 0.75rem 1.5rem;
+  border-radius: 1rem;
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 0.25rem 1.5rem rgb(0 0 0 / 0.2);
+  font-size: 1.5rem;
+  pointer-events: none;
+  animation: page-away 0.15s 0.25s both;
+}
+@keyframes page-away {
+  from {
+    opacity: 0;
+  }
+}
 @keyframes page-awaited {
   to {
     opacity: 0.45;
