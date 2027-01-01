@@ -965,6 +965,11 @@ test("listen repeats the selected recording then offers recitation without openi
     requests.push(route.request().url());
     return route.fulfill({ contentType: "audio/wav", body: clip });
   });
+  // Where the ayahs stand is counted from the catalog, not looked up in the text of the whole Quran.
+  let texts = 0;
+  page.on("request", (request) => {
+    if (request.url().endsWith("/texts/ayahs")) texts++;
+  });
   await trainingPage(page);
   await openTool(page, "استمع وردّد");
   const reciters = page.getByRole("combobox", { name: "القارئ" });
@@ -977,6 +982,9 @@ test("listen repeats the selected recording then offers recitation without openi
   expect(requests).toEqual(
     Array(2).fill("https://everyayah.com/data/Minshawy_Murattal_128kbps/001001.mp3"),
   );
+  await button(page, "ابدأ التسميع").click();
+  await expect(button(page, "بدء التسميع")).toBeVisible();
+  expect(texts).toBe(0);
 });
 
 test("a passage that goes on over the page has the next page's images wait for the ayah to sound", async ({
@@ -992,6 +1000,12 @@ test("a passage that goes on over the page has the next page's images wait for t
   });
   await savesData(page);
   await reader(page);
+  await page.route("**/api/tajweed/1", (route) => route.fulfill({ body: pageFontIndex }));
+  const fonts: string[] = [];
+  await page.route("https://verses.quran.foundation/**", (route) => {
+    fonts.push(new URL(route.request().url()).pathname.split("/").at(-1) ?? "");
+    return route.abort();
+  });
   // An ayah a page, for two pages.
   await mushaf(page, {
     ...texts,
@@ -1013,7 +1027,9 @@ test("a passage that goes on over the page has the next page's images wait for t
     events.push("images");
     return route.abort();
   });
-  await enterPractice(page);
+  // Not from reading, which asks for the fonts of the pages around.
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await page.goto("/page/1?mode=practice");
   await openTool(page, "استمع وردّد");
   const screen = page.getByRole("dialog", { name: "استمع وردّد" });
   await screen.getByRole("slider", { name: "نهاية المقطع" }).press("ArrowLeft");
@@ -1022,6 +1038,8 @@ test("a passage that goes on over the page has the next page's images wait for t
   await button(page, "ابدأ الاستماع").click();
   await expect.poll(() => events).toContain("images");
   expect(events).toEqual(["ayah asked for", "ayah sent", "images"]);
+  // The pages are drawn from their images alone.
+  expect(fonts).not.toContain("p2.ttf");
 });
 
 /** Al-Minshawi's download, of which these tests need one ayah. */

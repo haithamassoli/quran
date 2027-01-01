@@ -247,9 +247,7 @@ export function Tools({
             ))}
         </div>
       </Sheet>
-      {range && rows && (
-        <Guided rows={rows} range={range} catalog={catalog} close={() => setRange(undefined)} />
-      )}
+      {range && <Guided range={range} catalog={catalog} close={() => setRange(undefined)} />}
     </>
   );
 }
