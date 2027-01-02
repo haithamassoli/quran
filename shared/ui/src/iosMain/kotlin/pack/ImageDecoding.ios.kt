@@ -60,7 +60,7 @@ private fun decodeWithSkia(bytes: ByteArray): Bitmap =
  * A new immutable bitmap with the pixels [fill] gives it, `null` when it cannot. Only a bitmap that is returned
  * outlives this call, so another is closed here; it would otherwise hold its pixels until the collector found it.
  */
-private inline fun newBitmap(fill: Bitmap.() -> Boolean): Bitmap? {
+internal inline fun newBitmap(fill: Bitmap.() -> Boolean): Bitmap? {
     val bitmap = Bitmap()
     var returned = false
     try {
