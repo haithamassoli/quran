@@ -415,7 +415,9 @@ internal class ListeningController(
     }
 
     fun selectAyah(number: Int) {
-        AyahKey.of(current.key.surah, number)?.let { switch(it, current.playing) }
+        val key = AyahKey.of(current.key.surah, number) ?: return
+        val file = openedFor(key, current.reciter)
+        if (current.playing || file == null) switch(key, current.playing) else waitWithin(file, key)
     }
 
     /**
@@ -624,15 +626,36 @@ internal class ListeningController(
     ) {
         kept = null
         if (!start) return rest(key, voice)
-        val before = current
-        val file =
-            opened?.takeIf {
-                before.excerpt == null && before.key.surah == key.surah && before.reciter == voice &&
-                    voice.audio is RecitationAudio.PerSurah
-            }
+        val file = openedFor(key, voice)
         val token = move(key, start = true, voice)
         save()
         if (file == null) load(token, key, voice.id) else stepWithin(file, token, key, voice.id)
+    }
+
+    /** The file the player has open, when [key] of [voice] is in it as far as known here. */
+    private fun openedFor(
+        key: AyahKey,
+        voice: Reciter,
+    ) = opened?.takeIf {
+        current.excerpt == null && current.key.surah == key.surah && current.reciter == voice &&
+            voice.audio is RecitationAudio.PerSurah
+    }
+
+    /** Paused at [key] of the [file] the player has open, from where [play] goes on without fetching it again. */
+    private fun waitWithin(
+        file: OpenedFile,
+        key: AyahKey,
+    ) {
+        kept = null
+        val voice = current.reciter
+        val token = move(key, start = false, voice)
+        save()
+        loading =
+            scope.launch {
+                val clip = attempt { library.clip(voice.id, key) }
+                if (token != generation) return@launch
+                if (clip?.source == file.source) player.waitAt(clip, title(key)) else stopPlayer()
+            }
     }
 
     /**

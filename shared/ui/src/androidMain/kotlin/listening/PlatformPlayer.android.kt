@@ -279,6 +279,13 @@ private class AndroidPlayer(
         clip?.let { start(it) {} }
     }
 
+    override fun waitAt(
+        clip: RecitationClip,
+        title: String,
+    ) {
+        session?.waitAt(title, clip.start)
+    }
+
     override fun stop() {
         forgetInterruption()
         if (buffering.isHeld) buffering.release()

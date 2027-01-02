@@ -101,6 +101,12 @@ internal interface PlatformPlayer {
 
     fun resume()
 
+    /** Paused, tells the system's controls that the voice goes on at [clip] of the same file: [goBackTo] takes it there. */
+    fun waitAt(
+        clip: RecitationClip,
+        title: String,
+    )
+
     fun stop()
 }
 

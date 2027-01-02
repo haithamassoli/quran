@@ -768,6 +768,9 @@ internal class TestPlayer : PlatformPlayer {
     var prepared = 0
     var started: () -> Unit = {}
     var stretch: RecitationClip? = null
+
+    /** Where the controls of the system say that the voice waits. */
+    var waiting: RecitationClip? = null
     override var speed = 1f
     override var playsArriving = false
 
@@ -832,5 +835,14 @@ internal class TestPlayer : PlatformPlayer {
         resumes++
     }
 
-    override fun stop() = Unit
+    override fun waitAt(
+        clip: RecitationClip,
+        title: String,
+    ) {
+        waiting = clip
+    }
+
+    override fun stop() {
+        waiting = null
+    }
 }

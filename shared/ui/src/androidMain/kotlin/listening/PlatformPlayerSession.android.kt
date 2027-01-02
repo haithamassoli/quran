@@ -256,6 +256,15 @@ internal class AndroidSession(
         publish(PlaybackState.STATE_PLAYING, player, speed)
     }
 
+    /** Paused, the voice will go on at [position] instead, in the ayah that [title] says. */
+    fun waitAt(
+        title: String,
+        position: Long,
+    ) {
+        this.title = title
+        publish(PlaybackState.STATE_PAUSED, position, duration)
+    }
+
     /** What the station says it broadcasts now. */
     fun describe(artist: String) {
         if (this.artist == artist) return

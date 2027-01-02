@@ -211,4 +211,41 @@ class StepWithinFileTest {
             assertFalse(controller.now.playing)
             assertEquals(1, files)
         }
+
+    @Test
+    fun aStepInAPauseWaitsInTheOpenFile() =
+        runTest {
+            val controller = controller()
+            controller.pause()
+            controller.nextAyah()
+            controller.nextAyah()
+            runCurrent()
+            assertEquals(AyahKey(2, 3), controller.now.key)
+            assertFalse(controller.now.playing)
+            assertEquals(3_000, player.waiting?.start)
+            assertEquals(0, player.returns)
+            controller.play()
+            runCurrent()
+            assertTrue(controller.now.heard)
+            assertEquals(3_000, player.stretch?.start)
+            assertEquals(0, player.resumes)
+            assertEquals(1, files)
+        }
+
+    @Test
+    fun aStepInAPauseLetsGoOfAFileThatIsOnTheDeviceByNow() =
+        runTest {
+            val controller = controller()
+            controller.pause()
+            controller.nextAyah()
+            runCurrent()
+            library.host = "/files/"
+            controller.nextAyah()
+            runCurrent()
+            assertEquals(null, player.waiting)
+            controller.play()
+            runCurrent()
+            assertEquals("/files/$SURAH_RECITER/2", player.path)
+            assertEquals(2, files)
+        }
 }

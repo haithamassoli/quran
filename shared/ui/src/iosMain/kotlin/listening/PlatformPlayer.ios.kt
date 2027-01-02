@@ -284,6 +284,15 @@ private class IosPlayer(
         if (!startPlayback(current.audio)) fail(PlaybackFailure.BUSY)
     }
 
+    override fun waitAt(
+        clip: RecitationClip,
+        title: String,
+    ) {
+        interrupted = false
+        this.title = title
+        publish(elapsed = clip.start.toDouble() / MILLIS)
+    }
+
     override fun stop() {
         interrupted = false
         closeNext()
@@ -337,7 +346,7 @@ private class IosPlayer(
         stretch = null
     }
 
-    private fun publish() {
+    private fun publish(elapsed: Double? = null) {
         val current = stretch
         val audio = current?.audio
         val duration =
@@ -346,13 +355,13 @@ private class IosPlayer(
                 ?.duration
                 ?.let { CMTimeGetSeconds(it) }
                 ?.takeIf { it.isFinite() } ?: 0.0
-        val elapsed = audio?.currentTime()?.let { CMTimeGetSeconds(it) }?.takeIf { it.isFinite() } ?: 0.0
+        val place = elapsed ?: audio?.currentTime()?.let { CMTimeGetSeconds(it) }?.takeIf { it.isFinite() } ?: 0.0
         MPNowPlayingInfoCenter.defaultCenter().nowPlayingInfo =
             mapOf<Any?, Any>(
                 MPMediaItemPropertyTitle to title,
                 MPMediaItemPropertyArtist to artist,
                 MPMediaItemPropertyPlaybackDuration to duration,
-                MPNowPlayingInfoPropertyElapsedPlaybackTime to elapsed,
+                MPNowPlayingInfoPropertyElapsedPlaybackTime to place,
                 MPNowPlayingInfoPropertyPlaybackRate to
                     if (paused || current?.stage != Stage.PLAYING) 0.0 else speed.toDouble(),
             ) + listOfNotNull(artwork.current?.let { MPMediaItemPropertyArtwork to it })
