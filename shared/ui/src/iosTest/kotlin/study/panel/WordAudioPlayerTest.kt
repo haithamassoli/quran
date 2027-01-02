@@ -5,10 +5,16 @@ import com.haithamassoli.aywabayan.ui.listening.RecitationHost
 import com.haithamassoli.aywabayan.ui.listening.silence
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
+import platform.AVFoundation.AVPlayer
+import platform.AVFoundation.currentTime
+import platform.AVFoundation.pause
+import platform.AVFoundation.play
+import platform.CoreMedia.CMTimeGetSeconds
 import platform.Foundation.NSDate
 import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSRunLoop
 import platform.Foundation.NSTemporaryDirectory
+import platform.Foundation.NSURL
 import platform.Foundation.dateWithTimeIntervalSinceNow
 import platform.Foundation.runUntilDate
 import platform.Foundation.writeToFile
@@ -38,12 +44,22 @@ internal class WordAudioPlayerTest {
         host.close()
     }
 
+    /** Asked of a plain [AVPlayer]: where that plays a file of the device, ours has to play it too. */
     private fun canPlay(): Boolean {
         val isOld = NSProcessInfo.processInfo.operatingSystemVersion.useContents { majorVersion < 27 }
         val path = NSTemporaryDirectory() + "a-clip.mp3"
         silence(1).toNSData().writeToFile(path, atomically = true)
-        val plays = !isOld && hear(0, null, path) == PlaybackState.IDLE
-        if (!plays) println("Skipped: this simulator plays no sound, or is older than iOS 27")
+        val plain = AVPlayer(uRL = NSURL.fileURLWithPath(path))
+        plain.play()
+        val isHeard = { CMTimeGetSeconds(plain.currentTime()) > 0.5 }
+        if (!isOld) until(done = isHeard)
+        val plays = !isOld && isHeard()
+        plain.pause()
+        if (plays) {
+            assertEquals(PlaybackState.IDLE, hear(0, null, path))
+        } else {
+            println("Skipped: this simulator plays no sound, or is older than iOS 27")
+        }
         return plays
     }
 
