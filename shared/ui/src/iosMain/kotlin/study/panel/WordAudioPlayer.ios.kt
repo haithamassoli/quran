@@ -45,10 +45,16 @@ import platform.darwin.NSObjectProtocol
 
 internal actual fun createWordAudioPlayer(): WordAudioPlayer = AvWordAudioPlayer()
 
-internal actual fun wordAudioPlayers(): () -> WordAudioPlayer {
-    val file = if (assetsKeepWhatWasRead) ReadFile() else null
-    return { AvWordAudioPlayer(file) }
-}
+internal actual fun wordAudioPlayers(): WordAudioPlayers =
+    object : WordAudioPlayers {
+        private val file = if (assetsKeepWhatWasRead) ReadFile() else null
+
+        override fun create(): WordAudioPlayer = AvWordAudioPlayer(file)
+
+        override fun release() {
+            file?.asset = null
+        }
+    }
 
 /**
  * The file heard last. An [asset] keeps what was read of it for the next item made of it. Opened anew for each

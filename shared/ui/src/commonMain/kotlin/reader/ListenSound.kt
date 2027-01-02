@@ -29,16 +29,21 @@ import org.koin.compose.koinInject
 @Composable
 internal fun ListenSound(session: ListenSession) {
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { session.paused = true }
-    DisposableEffect(session) { onDispose { session.paused = true } }
     // A stopped activity may not recompose until it becomes visible again. Release the clip on stop itself.
     val owner = LocalLifecycleOwner.current
     val library = koinInject<ListeningLibrary>()
     val turn = koinInject<PlaybackTurn>()
     val sound = rememberSoundHold()
     val players = remember(session) { wordAudioPlayers() }
+    DisposableEffect(session) {
+        onDispose {
+            session.paused = true
+            players.release()
+        }
+    }
     LaunchedEffect(session, session.paused, owner) {
         owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            if (!session.paused) session.playAlone(turn, sound, players, library::stream)
+            if (!session.paused) session.playAlone(turn, sound, players::create, library::stream)
         }
     }
 }

@@ -62,4 +62,11 @@ internal expect fun createWordAudioPlayer(): WordAudioPlayer
  * Makes the players of clips that follow one another, which are often stretches of one file: what one player read of it
  * serves the next where the platform can.
  */
-internal expect fun wordAudioPlayers(): () -> WordAudioPlayer
+internal expect fun wordAudioPlayers(): WordAudioPlayers
+
+internal interface WordAudioPlayers {
+    fun create(): WordAudioPlayer
+
+    /** Lets go of what was read: no clip follows. */
+    fun release()
+}

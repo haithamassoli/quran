@@ -12,7 +12,12 @@ import java.io.IOException
 internal actual fun createWordAudioPlayer(): WordAudioPlayer = MediaPlayerWordAudioPlayer()
 
 // MediaPlayer has no file that outlives it.
-internal actual fun wordAudioPlayers(): () -> WordAudioPlayer = ::createWordAudioPlayer
+internal actual fun wordAudioPlayers(): WordAudioPlayers =
+    object : WordAudioPlayers {
+        override fun create() = createWordAudioPlayer()
+
+        override fun release() = Unit
+    }
 
 /**
  * [WordAudioPlayer] over one reused [MediaPlayer]. `prepareAsync` keeps the network fetch off the main thread;

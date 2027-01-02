@@ -29,7 +29,7 @@ internal class WordAudioPlayerTest {
     private val host = RecitationHost(mapOf("surah" to silence(SURAH_SECONDS)))
     private val source = "http://127.0.0.1:${host.port}/surah.mp3"
     private val players = wordAudioPlayers()
-    private var player = players()
+    private var player = players.create()
 
     @AfterTest
     fun stop() {
@@ -63,7 +63,7 @@ internal class WordAudioPlayerTest {
         end: Long?,
         source: String = this.source,
     ) {
-        player = players()
+        player = players.create()
         player.play(source, start, end)
     }
 
@@ -87,6 +87,17 @@ internal class WordAudioPlayerTest {
         assertEquals(PlaybackState.IDLE, hear(20_000, 21_500))
         val size = host.size("surah")
         assertTrue(host.sent("surah") < size * 1.5, "${host.sent("surah")} bytes of $size")
+    }
+
+    /** A surah file takes up to some 35 MB of memory. */
+    @Test
+    fun aClosedSessionKeepsNothingOfTheFile() {
+        if (!canPlay()) return
+        assertEquals(PlaybackState.IDLE, hear(20_000, 21_000))
+        val asked = host.asked("surah").size
+        players.release()
+        assertEquals(PlaybackState.IDLE, hear(20_000, 21_000))
+        assertTrue(host.asked("surah").size > asked)
     }
 
     /**
