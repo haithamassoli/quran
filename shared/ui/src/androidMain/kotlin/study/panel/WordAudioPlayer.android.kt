@@ -109,13 +109,14 @@ private class MediaPlayerWordAudioPlayer(
     }
 
     override fun release() {
-        if (isKept && mutableState.value == PlaybackState.PLAYING) stop()
+        // Not by the state: a file opened anew in the middle of a clip is not prepared yet.
+        if (isKept && player?.isPlaying == true) stop()
         if (!isResting) letGo()
     }
 
     fun letGo() {
         isResting = false
-        main.removeCallbacks(watch)
+        main.removeCallbacksAndMessages(null)
         player?.release()
         player = null
         currentUrl = null
@@ -123,7 +124,7 @@ private class MediaPlayerWordAudioPlayer(
     }
 
     private fun stop() {
-        main.removeCallbacks(watch)
+        main.removeCallbacksAndMessages(null)
         isResting = isKept
         if (isKept) player?.pause() else player?.reset()
         mutableState.value = PlaybackState.IDLE
@@ -131,7 +132,7 @@ private class MediaPlayerWordAudioPlayer(
 
     private fun fail() {
         isResting = false
-        main.removeCallbacks(watch)
+        main.removeCallbacksAndMessages(null)
         player?.reset()
         mutableState.value = PlaybackState.FAILED
     }
@@ -144,21 +145,28 @@ private class MediaPlayerWordAudioPlayer(
             }
             setOnSeekCompleteListener { if (!it.isPlaying) begin(it) }
             setOnCompletionListener {
-                main.removeCallbacks(watch)
+                main.removeCallbacksAndMessages(null)
                 isResting = isKept
                 mutableState.value = PlaybackState.IDLE
             }
             // Returning true marks the error handled, so the completion listener does not also fire.
             setOnErrorListener { _, _, _ ->
-                main.removeCallbacks(watch)
+                main.removeCallbacksAndMessages(null)
                 val source = currentUrl?.takeIf { isAgain }
                 isAgain = false
-                if (source != null) open(source) else fail()
+                if (source == null) {
+                    fail()
+                } else {
+                    // The session already hears this clip, and would wait for it far longer.
+                    main.postDelayed(::fail, REOPENING_MILLIS)
+                    open(source)
+                }
                 true
             }
         }
 
     private fun begin(audio: MediaPlayer) {
+        main.removeCallbacksAndMessages(null)
         audio.start()
         mutableState.value = PlaybackState.PLAYING
         if (end != null) main.post(watch)
@@ -166,5 +174,8 @@ private class MediaPlayerWordAudioPlayer(
 
     private companion object {
         const val WATCH_MILLIS = 40L
+
+        /** As long as the session waits for a clip to begin. */
+        const val REOPENING_MILLIS = 25_000L
     }
 }

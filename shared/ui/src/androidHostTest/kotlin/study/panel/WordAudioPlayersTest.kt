@@ -1,7 +1,7 @@
 package com.haithamassoli.aywabayan.ui.study.panel
 
 import android.media.MediaPlayer
-import kotlin.test.BeforeTest
+import android.os.Handler
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -11,8 +11,9 @@ internal class WordAudioPlayersTest {
     private val players = wordAudioPlayers()
     private val phone get() = MediaPlayer.all.last()
 
-    @BeforeTest
-    fun noPlayerYet() = MediaPlayer.all.clear()
+    init {
+        MediaPlayer.all.clear()
+    }
 
     private fun begin(
         start: Long,
@@ -64,6 +65,30 @@ internal class WordAudioPlayersTest {
         phone.breakOff()
         assertEquals(PlaybackState.FAILED, clip.state.value)
         assertEquals(2, opened())
+    }
+
+    /** The session would otherwise show for minutes that it plays. */
+    @Test
+    fun aFileOpenedAnewThatDoesNotComeFails() {
+        begin(FIRST).also { open(FIRST) }.isHeard()
+        val clip = begin(SECOND)
+        phone.arrive()
+        phone.breakOff()
+        Handler.all.last().runAll()
+        assertEquals(PlaybackState.FAILED, clip.state.value)
+    }
+
+    /** To the next ayah, while the one before is fetched once more. */
+    @Test
+    fun aClipCutShortWhileItsFileOpensAnewLeavesNothingToSeekIn() {
+        begin(FIRST).also { open(FIRST) }.isHeard()
+        val clip = begin(SECOND)
+        phone.arrive()
+        phone.breakOff()
+        clip.release()
+        val next = begin(THIRD)
+        open(THIRD)
+        next.isHeard()
     }
 
     /** As in the pause after an ayah. */

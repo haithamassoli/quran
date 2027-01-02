@@ -63,7 +63,9 @@ internal class MediaPlayer {
         isPlaying = true
     }
 
+    /** The real one goes into its error state instead. */
     fun pause() {
+        check(isPlaying)
         isPlaying = false
     }
 
