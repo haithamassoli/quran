@@ -1085,7 +1085,8 @@ body:has(.reader) > footer {
 /*
  * What the address is about, in words (reader.tsx `Reader`), until the mushaf is open: for search engines and screen
  * readers. Its links must not take the focus unseen, so it shows, under the reader, while one of them has it.
- * In the system's font, as `.sr-only`, not to load a face for it ahead of the mushaf.
+ * In the system's font, as `.sr-only`, not to load a face for it ahead of the mushaf, and all in one size and weight:
+ * with their own, laying out these hidden words held Chromium up for 0.1 s before the mushaf (CPU slowed down 4 times).
  */
 .reader-words:not(:focus-within) {
   position: absolute;
@@ -1098,7 +1099,7 @@ body:has(.reader) > footer {
   font-family: system-ui, sans-serif;
 }
 .reader-words:not(:focus-within) * {
-  font-family: inherit;
+  font: inherit;
 }
 /* Without scripts the mushaf never comes, and the words are the page. */
 @media (scripting: none) {
@@ -1120,7 +1121,7 @@ body:has(.reader) > footer {
     font-family: inherit;
   }
   .reader-words:not(:focus-within) * {
-    font-family: revert-layer;
+    font: revert-layer;
   }
 }
 .practice-stage {
