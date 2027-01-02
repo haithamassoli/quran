@@ -142,6 +142,97 @@ it("takes a connection that brings nothing for lost", () => {
   expect(sound.opened).toBe(2);
 });
 
+/** The clock of [sound] comes to [seconds], and the browser says so. */
+function reach(sound: FakeMedia, seconds: number) {
+  sound.currentTime = seconds;
+  sound.say("timeupdate");
+}
+
+it("asks again for a station that stands still while the browser says that it plays", () => {
+  const { radio, sound } = heard();
+  for (let i = 1; i < 20; i++) {
+    reach(sound, i);
+    vi.advanceTimersByTime(1000);
+  }
+  expect(radio.snapshot().loading).toBe(false);
+  vi.advanceTimersByTime(2000);
+  expect(radio.snapshot()).toMatchObject({ playing: true, loading: true });
+  vi.advanceTimersByTime(1000);
+  expect(sound.opened).toBe(2);
+  // It is no better the next times.
+  for (let i = 0; i < 12; i++) {
+    if (sound.src) sound.say("playing");
+    if (sound.src) reach(sound, 1);
+    vi.advanceTimersByTime(4000);
+  }
+  expect(radio.snapshot()).toMatchObject({ playing: false, failure: "connection" });
+});
+
+it("does not start a slow station over that says it waits", () => {
+  const { radio, sound } = heard();
+  reach(sound, 20);
+  const slow = () => {
+    for (let i = 0; i < 12; i++) {
+      vi.advanceTimersByTime(1000);
+      sound.say("progress");
+    }
+    expect(sound.opened).toBe(1);
+    sound.say("playing");
+    expect(radio.snapshot()).toMatchObject({ playing: true, loading: false });
+  };
+  sound.say("waiting");
+  slow();
+  reach(sound, 21);
+  sound.say("waiting");
+  // The last word of the clock may come after it.
+  sound.say("timeupdate");
+  slow();
+});
+
+it("takes no pause for a lost connection", () => {
+  const { radio, sound } = heard();
+  reach(sound, 0);
+  radio.pause();
+  vi.advanceTimersByTime(60_000);
+  expect(sound.opened).toBe(1);
+  radio.play();
+  sound.say("playing");
+  reach(sound, 20);
+  // The system's, before its event.
+  sound.paused = true;
+  vi.advanceTimersByTime(4000);
+  expect(sound.opened).toBe(2);
+  const held = heard(programsOf("tabari")[0]);
+  reach(held.sound, 20);
+  held.radio.pause();
+  vi.advanceTimersByTime(60_000);
+  expect(held.sound.src).not.toBe("");
+});
+
+it("raises no false alarm when the page is told late of the clock", () => {
+  const { sound } = heard();
+  reach(sound, 20);
+  // In the background the clock moves on without a word.
+  for (let i = 0; i < 10; i++) {
+    sound.currentTime += 3;
+    vi.advanceTimersByTime(3000);
+  }
+  expect(sound.opened).toBe(1);
+  // The computer slept: a minute went by, and the sound had no time to go on.
+  vi.setSystemTime(Date.now() + 60_000);
+  vi.advanceTimersByTime(4000);
+  expect(sound.opened).toBe(1);
+  sound.currentTime += 1;
+  vi.advanceTimersByTime(3000);
+  expect(sound.opened).toBe(1);
+  // It does not come back, and every timer is late.
+  for (let i = 0; i < 4; i++) {
+    vi.setSystemTime(Date.now() + 60_000);
+    vi.advanceTimersByTime(3000);
+  }
+  expect(sound.opened).toBe(2);
+});
+
 it("gives up a connection that brings a little now and then and never sounds", () => {
   const { radio, sound } = heard();
   sound.say("waiting");

@@ -31,6 +31,8 @@ const STEADY_MS = 30_000;
 const LONGEST_WAIT_MS = 8000;
 /** A connection that brings nothing for this long is lost, though no browser says so. */
 const SILENT_MS = 15_000;
+/** A station whose clock stands still for this long is not heard, though the browser says that it plays. */
+const STILL_MS = 3000;
 
 const hls = "application/vnd.apple.mpegurl";
 
@@ -73,6 +75,7 @@ export class RadioPlayer implements Radio {
   private heardAt: number | undefined;
   private retry: number | undefined;
   private silence: number | undefined;
+  private still: number | undefined;
   /** Runs while it is asked to play and nothing is heard. */
   private patience: number | undefined;
   private timing: number | undefined;
@@ -233,12 +236,14 @@ export class RadioPlayer implements Radio {
       element.addEventListener(event, heard, { signal });
     on("playing", () => this.heard());
     on("waiting", () => {
+      window.clearTimeout(this.still);
       if (!this.state.playing) return;
       this.update({ loading: true });
       this.expectSound();
       this.listen();
     });
     on("progress", () => this.state.loading && this.listen());
+    on("timeupdate", () => this.follow(element));
     on("ended", () => this.ended());
     on("error", () => this.failed());
     // Not by [pause]: the headphones are gone, or another app took the speaker. The event of a pause that was taken back
@@ -266,6 +271,29 @@ export class RadioPlayer implements Radio {
   private listen() {
     window.clearTimeout(this.silence);
     this.silence = window.setTimeout(() => this.recover(), SILENT_MS);
+  }
+
+  /**
+   * Takes a station for lost once its clock stands still. Safari on the Mac says nothing of a connection that broke off:
+   * what had come is heard to its end, and then the element goes on as if it played. A station that is only slow says
+   * `waiting`, and [listen] has more patience with it: asked for again, it would have to start over.
+   */
+  private follow(element: HTMLMediaElement, again = false) {
+    window.clearTimeout(this.still);
+    const { program, playing, loading } = this.state;
+    if (!program.live || program.picture || !playing || loading) return;
+    const place = element.currentTime;
+    const since = Date.now();
+    this.still = window.setTimeout(() => {
+      // A pause of the system's, whose event is on its way.
+      if (element.paused) return;
+      // A page in the background, or of a computer that slept, may be told late that the clock moved, or look at it
+      // before it can have moved.
+      const late = Date.now() - since > 2 * STILL_MS;
+      if (element.currentTime !== place) this.follow(element);
+      else if (late && !again) this.follow(element, true);
+      else this.recover();
+    }, STILL_MS);
   }
 
   /**
@@ -341,6 +369,7 @@ export class RadioPlayer implements Radio {
   private leave() {
     window.clearTimeout(this.retry);
     window.clearTimeout(this.silence);
+    window.clearTimeout(this.still);
     this.opening.abort();
     this.opening = new AbortController();
     this.heardAt = undefined;
