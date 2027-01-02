@@ -43,7 +43,12 @@ internal fun ListenSound(session: ListenSession) {
     }
     LaunchedEffect(session, session.paused, owner) {
         owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            if (!session.paused) session.playAlone(turn, sound, players::create, library::stream)
+            if (session.paused) return@repeatOnLifecycle
+            try {
+                session.playAlone(turn, sound, players::create, library::stream)
+            } finally {
+                players.pause()
+            }
         }
     }
 }
