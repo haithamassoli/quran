@@ -20,7 +20,12 @@ import type { Catalog } from "../types";
 
 export type Phase = "edit" | "playing" | "gap" | "paused" | "error" | "done";
 
-/** The surah file in the element, for a reciter with one file per surah; `local` is a downloaded copy's blob URL. */
+/** How long a paused voice keeps what was read of its file: it is memory that a reader who left does not need. */
+const KEPT_MS = 10 * 60_000;
+/** How long a kept file may be silent in an ayah before it counts as lost: WebKit can wait for a lost one for ever. */
+const SILENT_MS = 10_000;
+
+/** The recording in the element: a surah file or an ayah's; `local` is the blob URL of a downloaded surah file. */
 interface Loaded {
   reader: string;
   surah: number;
@@ -48,6 +53,13 @@ async function surahSource(
   const url = local ?? surahAudioUrl(reader, surah);
   if (!url) throw new Error("No surah file");
   return { file: { reader, surah, url, local }, span };
+}
+
+/** Whether the element has its recording at [seconds]. A little later also counts: what was read begins at a frame. */
+function arrived({ buffered }: HTMLAudioElement, seconds: number) {
+  for (let i = 0; i < buffered.length; i++)
+    if (buffered.start(i) <= seconds + 0.5 && buffered.end(i) > seconds) return true;
+  return false;
 }
 
 export function useRepeat({
@@ -80,6 +92,9 @@ export function useRepeat({
   const stretch = useRef<AyahSpan | undefined>(undefined);
   const gapEnd = useRef(0);
   const loaded = useRef<Loaded | undefined>(undefined);
+  /** Whether [loaded] came through a pause, in which its connection may have been lost. */
+  const rested = useRef(false);
+  const silence = useRef(0);
   /** The blob URL of a downloaded ayah clip in the element, released when another replaces it. */
   const clip = useRef<string | undefined>(undefined);
   const loading = useRef<AbortController | undefined>(undefined);
@@ -105,22 +120,48 @@ export function useRepeat({
     clip.current = undefined;
   }, []);
 
-  const stop = useCallback(() => {
-    clearTimeout(timer.current);
-    loading.current?.abort();
-    const element = audio.current;
+  const unload = useCallback(() => {
     if (loaded.current?.local) URL.revokeObjectURL(loaded.current.local);
     loaded.current = undefined;
+    rested.current = false;
+  }, []);
+
+  const stop = useCallback(() => {
+    clearTimeout(timer.current);
+    clearTimeout(silence.current);
+    loading.current?.abort();
+    const element = audio.current;
+    unload();
     release();
     if (!element) return;
     audio.current = undefined;
     element.onended = element.onerror = element.ontimeupdate = element.onpause = null;
+    element.onplay = null;
     element.pause();
     element.removeAttribute("src");
     element.load();
-  }, [release]);
+  }, [release, unload]);
+  /**
+   * Silent until the reader goes on, with what was read of the file: WebKit reads 32 MB ahead and fetched them again after
+   * each pause.
+   */
+  const rest = useCallback(() => {
+    const element = audio.current;
+    if (!element || !loaded.current || element.error) return stop();
+    clearTimeout(timer.current);
+    clearTimeout(silence.current);
+    loading.current?.abort();
+    turn.current++;
+    rested.current = true;
+    element.onended = element.onerror = element.ontimeupdate = element.onpause = null;
+    element.pause();
+    // The keys of the system reach an element that keeps its file. It would play on past the ayah.
+    element.onplay = () => element.pause();
+    timer.current = window.setTimeout(stop, KEPT_MS);
+  }, [stop]);
   useEffect(() => {
     const interrupt = () => {
+      // Nothing is kept out of sight: on the lock screen a player would appear that plays nothing.
       if (document.hidden && audio.current) {
         stop();
         setPhase("paused");
@@ -144,22 +185,28 @@ export function useRepeat({
     clearTimeout(timer.current);
     const element = audio.current ?? new Audio();
     audio.current = element;
+    element.onplay = null;
     allowSound(element);
     const own = ++turn.current;
     setIndex(i);
     setPhase("playing");
     const fail = () => {
-      if (current()) {
-        stop();
-        setPhase("error");
+      if (!current()) return;
+      if (rested.current) {
+        // Its connection was lost in the pause: the same element, which may sound, takes the file once more.
+        unload();
+        play(i);
+        return;
       }
+      stop();
+      setPhase("error");
     };
     // Paused by something else, as a call or the headphones: the reader goes on when they are back. Listened for once it
     // sounds, when the pause of the ayah before it has passed.
     const current = () => audio.current === element && turn.current === own;
     const interrupted = () => {
       if (element.ended || !current()) return;
-      stop();
+      rest();
       setPhase("paused");
     };
     const sound = async () => {
@@ -174,7 +221,13 @@ export function useRepeat({
         else throw error;
       }
     };
+    /** A kept file has to go on being heard. */
+    const listen = () => {
+      clearTimeout(silence.current);
+      if (rested.current) silence.current = window.setTimeout(fail, SILENT_MS);
+    };
     const finished = () => {
+      clearTimeout(silence.current);
       element.onended = element.ontimeupdate = element.onpause = null;
       if (gap) {
         setPhase("gap");
@@ -185,15 +238,21 @@ export function useRepeat({
     element.onerror = fail;
     element.onended = finished;
     // An ayah skipped to: the end of the one before it is not this one's.
-    element.ontimeupdate = element.onpause = null;
+    element.ontimeupdate = listen;
+    element.onpause = null;
+    listen();
     stretch.current = undefined;
     loading.current?.abort();
     if (reciterKind(reader) !== "surah") {
       const url = recitationUrl(reader, surah, item.ayah);
       if (!device?.any) {
         // At once, still within the click that started it: Safari refuses a later start.
-        release();
-        element.src = url;
+        if (loaded.current?.url === url) element.currentTime = 0;
+        else {
+          unload();
+          element.src = url;
+          loaded.current = { reader, surah, url };
+        }
         void sound().catch(fail);
         return;
       }
@@ -226,15 +285,21 @@ export function useRepeat({
           if (file !== loaded.current && file.local) URL.revokeObjectURL(file.local);
           return;
         }
+        const start = (span?.start ?? 0) / 1000;
         if (file !== loaded.current) {
-          if (loaded.current?.local) URL.revokeObjectURL(loaded.current.local);
+          unload();
           loaded.current = file;
+          element.src = file.url;
+        } else if (rested.current && !arrived(element, start)) {
+          // Nothing of this ayah was kept: what a new connection tells at once, a lost one may never.
+          rested.current = false;
           element.src = file.url;
         }
         stretch.current = span;
         if (span) {
           // The ayah's stretch of the surah file ends where the next ayah starts.
           element.ontimeupdate = () => {
+            listen();
             if (span.end !== null && element.currentTime * 1000 >= span.end) {
               element.onpause = null;
               element.pause();
@@ -242,8 +307,8 @@ export function useRepeat({
             }
           };
         }
-        const start = span ? seekTo(element, span.start / 1000, controller.signal) : undefined;
-        void Promise.resolve(start)
+        const there = span ? seekTo(element, start, controller.signal) : undefined;
+        void Promise.resolve(there)
           .then(sound)
           .catch(() => {
             if (!controller.signal.aborted) fail();
@@ -273,7 +338,7 @@ export function useRepeat({
     toggle() {
       if (phase === "paused" || phase === "error") play(index);
       else {
-        stop();
+        rest();
         setPhase("paused");
       }
     },

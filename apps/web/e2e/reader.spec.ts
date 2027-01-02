@@ -1442,9 +1442,8 @@ test("listen repeats the selected recording then offers recitation without openi
   await button(page, "مهلة الترديد: أقل").click({ clickCount: 2 });
   await button(page, "ابدأ الاستماع").click();
   await expect(button(page, "ابدأ التسميع")).toBeVisible();
-  expect(requests).toEqual(
-    Array(2).fill("https://everyayah.com/data/Minshawy_Murattal_128kbps/001001.mp3"),
-  );
+  // Heard twice, loaded once.
+  expect(requests).toEqual(["https://everyayah.com/data/Minshawy_Murattal_128kbps/001001.mp3"]);
   await button(page, "ابدأ التسميع").click();
   await expect(button(page, "بدء التسميع")).toBeVisible();
   expect(texts).toBe(0);
@@ -1646,6 +1645,12 @@ test("listen and repeat takes its passage from the page, hides its words and ste
   await expect(state).toHaveText("متوقّف · نموذج: ٢ · المرة ٢ من ٢");
   await expect(screen.locator(".word-ink")).toHaveCount(4);
   await expect(screen.getByText(/كلمة/)).toHaveCount(0);
+  // It goes on with what was loaded before the pause.
+  const before = requests.length;
+  await button(page, "تابع من بداية الآية").click();
+  await expect(state).toHaveText("استمع · نموذج: ٢ · المرة ٢ من ٢");
+  await button(page, "إيقاف مؤقت").click();
+  expect(requests).toHaveLength(before);
   await page.keyboard.press("Escape");
   await expect(button(page, "ابدأ الاستماع")).toBeVisible();
   await expect(from).toHaveAttribute("aria-valuetext", "الآية ٢");
