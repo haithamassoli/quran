@@ -284,11 +284,11 @@ private class AvWordAudioPlayer(
         /** A file may end this much before the time it says. */
         const val ARRIVAL_MILLIS = 250L
 
-        /** 3 s: what is not here yet was heard within one over slow 4G, and a file opened anew is heard within two. */
-        const val AFRESH_POLLS = 30
+        /** 5 s: at 192 kbps an ayah further on, of which nothing was here yet, was heard after 3.7. */
+        const val AFRESH_POLLS = 50
 
         /** So 10 s of a halt. */
-        const val HALTED_POLL = 0.3f
+        const val HALTED_POLL = 0.5f
     }
 }
 
