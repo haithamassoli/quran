@@ -255,9 +255,37 @@ async function navigate(event, url) {
 const browserKeeps =
   /^\/api\/(?:tajweed\/|similar\/|mushaf\/(?:lookup$|(?:lines|texts|tafsir|similar)\/))/;
 
+/** What ends the first answer of a station, by the page and the address that it was asked for. */
+const probes = new Map();
+
+/**
+ * Lets Safari have a station once instead of twice. Before it asks for a sound it asks for two bytes of it. The host of
+ * the stations knows no parts and answers with the whole broadcast, which Safari goes on receiving beside the one that
+ * is heard, and keeps in memory, for as long as that lasts. So this first answer passes through here, as it is, and ends
+ * as soon as the sound is asked for: its two bytes have been read by then.
+ *
+ * The sound itself goes its way without this worker, which the browser may stop at any time. And a station that does not
+ * sound this way is asked for as if this was not here (src/reader/radio/player.ts).
+ */
+function endProbe({ request, clientId }) {
+  const key = `${clientId} ${request.url}`;
+  probes.get(key)?.abort();
+  probes.delete(key);
+  if (request.headers.get("Range") !== "bytes=0-1") return;
+  const probe = new AbortController();
+  probes.set(key, probe);
+  return fetch(request, { signal: probe.signal });
+}
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
+  // Only what the radio marked (src/reader/radio/player.ts), which are stations of its list.
+  if (url.origin === "https://backup.qurango.net" && url.hash === "#radio=station") {
+    const probe = endProbe(event);
+    if (probe) event.respondWith(probe);
+    return;
+  }
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
   if (request.mode === "navigate") {
     event.respondWith(navigate(event, url));

@@ -34,6 +34,11 @@ const SILENT_MS = 15_000;
 
 const hls = "application/vnd.apple.mpegurl";
 
+/** The host of all stations but one, whose own sends the listener on in a way that a service worker may not go. */
+const stations = "https://backup.qurango.net/";
+/** What the service worker knows a station by, to keep Safari from fetching it twice (public/sw.js, `endProbe`). */
+const mark = "#radio=station";
+
 /**
  * «الإذاعة» (native `radio/RadioController.kt` with its players), for as long as the page is open: it goes on behind the
  * other screens.
@@ -41,8 +46,8 @@ const hls = "application/vnd.apple.mpegurl";
  * A station is heard live or not at all: a pause closes its connection, and playing goes on with what is broadcast then.
  * A recording or a video keeps its place. What is lost on the way is asked for again for [PATIENCE_MS].
  *
- * The browser streams from where the stations are, without the app's server and without the service worker, which
- * leaves other origins alone.
+ * The browser streams from where the stations are, without the app's server. The service worker leaves other origins
+ * alone, but for the first two bytes of a station in Safari ([mark]).
  */
 export class RadioPlayer implements Radio {
   private state: RadioState = {
@@ -76,6 +81,9 @@ export class RadioPlayer implements Radio {
   /** Runs while it is asked to play and nothing is heard. */
   private patience: number | undefined;
   private timing: number | undefined;
+  /** Whether stations are marked: in Safari only, and no more once one did not hold that way. */
+  private marking = navigator.vendor?.startsWith("Apple") ?? false;
+  private marked = false;
 
   snapshot = () => this.state;
   subscribe = (listener: () => void) => {
@@ -248,7 +256,11 @@ export class RadioPlayer implements Radio {
       const { videoWidth, videoHeight } = this.picture;
       if (videoWidth && videoHeight) this.update({ ratio: videoWidth / videoHeight });
     });
-    element.src = program.url;
+    this.marked =
+      this.marking &&
+      program.url.startsWith(stations) &&
+      Boolean(navigator.serviceWorker?.controller);
+    element.src = this.marked ? program.url + mark : program.url;
     if (this.kept) element.currentTime = this.kept;
     this.listen();
     this.start(element, signal);
@@ -307,7 +319,11 @@ export class RadioPlayer implements Radio {
     // fails without a network, is worth another try.
     const refused = this.element?.error?.code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED;
     const found = this.heardAt !== undefined || this.lostAt !== undefined;
-    if (refused && !found && navigator.onLine) this.fail("unavailable");
+    if (refused && !found && this.marked) {
+      // The station, or the way through the service worker.
+      this.marking = false;
+      this.open();
+    } else if (refused && !found && navigator.onLine) this.fail("unavailable");
     else this.recover();
   }
 
@@ -323,6 +339,7 @@ export class RadioPlayer implements Radio {
       this.lostAt = now;
       this.tries = 0;
     }
+    if (this.marked && !steady) this.marking = false;
     if (now - this.lostAt > PATIENCE_MS) return this.fail("connection");
     this.close({ loading: true });
     this.expectSound();
