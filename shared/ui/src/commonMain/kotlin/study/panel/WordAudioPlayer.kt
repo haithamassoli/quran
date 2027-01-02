@@ -67,6 +67,9 @@ internal expect fun wordAudioPlayers(): WordAudioPlayers
 internal interface WordAudioPlayers {
     fun create(): WordAudioPlayer
 
+    /** The reader paused or left the app: what costs the device something while nothing sounds is let go. */
+    fun pause()
+
     /** Lets go of what was read: no clip follows. */
     fun release()
 }

@@ -51,6 +51,9 @@ internal actual fun wordAudioPlayers(): WordAudioPlayers =
 
         override fun create(): WordAudioPlayer = AvWordAudioPlayer(file)
 
+        // Going on would fetch the file again, and an asset without a player only takes memory.
+        override fun pause() = Unit
+
         override fun release() {
             file?.asset = null
         }

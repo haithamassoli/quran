@@ -11,20 +11,39 @@ import java.io.IOException
 
 internal actual fun createWordAudioPlayer(): WordAudioPlayer = MediaPlayerWordAudioPlayer()
 
-// MediaPlayer has no file that outlives it.
+/**
+ * One player for all clips: MediaPlayer has no file that outlives it. Prepared anew for each repetition of an ayah, it
+ * fetched some 20 MB of the surah file each time.
+ */
 internal actual fun wordAudioPlayers(): WordAudioPlayers =
     object : WordAudioPlayers {
-        override fun create() = createWordAudioPlayer()
+        private val player = MediaPlayerWordAudioPlayer(isKept = true)
 
-        override fun release() = Unit
+        override fun create() = player
+
+        // It would hold its connection.
+        override fun pause() = player.letGo()
+
+        override fun release() = player.letGo()
     }
 
 /**
  * [WordAudioPlayer] over one reused [MediaPlayer]. `prepareAsync` keeps the network fetch off the main thread;
  * the listeners run on the main looper because the player is created on the main thread (from a tap). A stretch of
  * a longer file seeks to its start and is watched for its end, since MediaPlayer has no stop point of its own.
+ *
+ * One that [isKept] stays prepared after a clip, until [letGo]: the next clip of the same file is only a seek. Its
+ * connection may be lost by then, so after an error there the file is opened anew, and the clip starts over.
  */
-private class MediaPlayerWordAudioPlayer : WordAudioPlayer {
+private class MediaPlayerWordAudioPlayer(
+    private val isKept: Boolean = false,
+) : WordAudioPlayer {
+    /** Prepared with the file at [currentUrl], and silent. */
+    private var isResting = false
+
+    /** What sounds now is a clip of the file the player was prepared with for an earlier one. */
+    private var isAgain = false
+
     private val mutableState = MutableStateFlow(PlaybackState.IDLE)
     override val state: StateFlow<PlaybackState> = mutableState.asStateFlow()
 
@@ -66,11 +85,17 @@ private class MediaPlayerWordAudioPlayer : WordAudioPlayer {
     ) {
         this.start = start
         this.end = end
+        isAgain = isResting && source == currentUrl
+        isResting = false
+        currentUrl = source
+        mutableState.value = PlaybackState.LOADING
+        if (isAgain) player?.seekTo(start, MediaPlayer.SEEK_CLOSEST) else open(source)
+    }
+
+    private fun open(source: String) {
         val player = player ?: newPlayer().also { player = it }
         // reset() is legal in every state, including Error, and drops a pending prepareAsync.
         player.reset()
-        currentUrl = source
-        mutableState.value = PlaybackState.LOADING
         try {
             player.setDataSource(source)
             player.prepareAsync()
@@ -84,6 +109,12 @@ private class MediaPlayerWordAudioPlayer : WordAudioPlayer {
     }
 
     override fun release() {
+        if (isKept && mutableState.value == PlaybackState.PLAYING) stop()
+        if (!isResting) letGo()
+    }
+
+    fun letGo() {
+        isResting = false
         main.removeCallbacks(watch)
         player?.release()
         player = null
@@ -93,11 +124,13 @@ private class MediaPlayerWordAudioPlayer : WordAudioPlayer {
 
     private fun stop() {
         main.removeCallbacks(watch)
-        player?.reset()
+        isResting = isKept
+        if (isKept) player?.pause() else player?.reset()
         mutableState.value = PlaybackState.IDLE
     }
 
     private fun fail() {
+        isResting = false
         main.removeCallbacks(watch)
         player?.reset()
         mutableState.value = PlaybackState.FAILED
@@ -112,11 +145,15 @@ private class MediaPlayerWordAudioPlayer : WordAudioPlayer {
             setOnSeekCompleteListener { if (!it.isPlaying) begin(it) }
             setOnCompletionListener {
                 main.removeCallbacks(watch)
+                isResting = isKept
                 mutableState.value = PlaybackState.IDLE
             }
             // Returning true marks the error handled, so the completion listener does not also fire.
             setOnErrorListener { _, _, _ ->
-                fail()
+                main.removeCallbacks(watch)
+                val source = currentUrl?.takeIf { isAgain }
+                isAgain = false
+                if (source != null) open(source) else fail()
                 true
             }
         }
