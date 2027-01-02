@@ -17,6 +17,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
@@ -93,8 +94,13 @@ internal class WordAudioPlayerTest {
     @Test
     fun aClosedSessionKeepsNothingOfTheFile() {
         if (!canPlay()) return
-        assertEquals(PlaybackState.IDLE, hear(20_000, 21_000))
+        begin(0, 20_000)
+        // Once all of it is here, nothing more is asked for.
+        until { host.sent("surah") >= host.size("surah") }
+        player.release()
         val asked = host.asked("surah").size
+        assertEquals(PlaybackState.IDLE, hear(20_000, 21_000))
+        assertEquals(asked, host.asked("surah").size)
         players.release()
         assertEquals(PlaybackState.IDLE, hear(20_000, 21_000))
         assertTrue(host.asked("surah").size > asked)
@@ -117,6 +123,20 @@ internal class WordAudioPlayerTest {
         host.refused = null
         host.pace = FAST
         assertEquals(PlaybackState.IDLE, hear(200_000, 201_000))
+    }
+
+    /** The clock would already run over what is still on its way, and the ayah would lose its beginning. */
+    @Test
+    fun anAyahStartsOnlyOnceItsBeginningIsHere() {
+        if (!canPlay()) return
+        host.pace = SLOW
+        assertEquals(PlaybackState.IDLE, hear(0, 1_000))
+        host.delay = ANSWER_MILLIS
+        val asked = TimeSource.Monotonic.markNow()
+        begin(200_000, 201_000)
+        until { player.state.value == PlaybackState.PLAYING }
+        assertEquals(PlaybackState.PLAYING, player.state.value)
+        assertTrue(asked.elapsedNow() > ANSWER_MILLIS.milliseconds, "after ${asked.elapsedNow()}")
     }
 
     @Test
@@ -194,6 +214,9 @@ internal class WordAudioPlayerTest {
         /** Bytes a second: little more than the sound takes. */
         const val SLOW = 40_000
         const val FAST = 2_000_000
+
+        /** Until the host answers. */
+        const val ANSWER_MILLIS = 1_500
 
         /** The byte after which nothing comes for a while, some six seconds of sound. */
         const val STALLED_AT = 100_000

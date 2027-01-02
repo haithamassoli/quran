@@ -159,7 +159,11 @@ private class AvWordAudioPlayer(
         }
     }
 
-    /** Starts [item] once it can, and says what becomes of it. [isKnown]: its file is the one heard before. */
+    /**
+     * Starts [item] once it can, and says what becomes of it. [isKnown]: its file is the one heard before. What is here
+     * of that is heard at once: on a connection hardly faster than the voice AVPlayer would first judge it for seconds.
+     * But not before it is here: told to, the player's clock sets off without a sound, and the ayah loses its beginning.
+     */
     private fun follow(
         player: AVPlayer,
         item: AVPlayerItem,
@@ -170,18 +174,12 @@ private class AvWordAudioPlayer(
 
         val isHere = { !isKnown || item.hasArrived(player.currentTime().millis()) }
 
-        val center = NSNotificationCenter.defaultCenter
-        notificationObservers +=
-            center.addObserverForName(AVPlayerItemDidPlayToEndTimeNotification, item, NSOperationQueue.mainQueue) {
-                if (isHere()) finish(PlaybackState.IDLE) else fail()
-            }
-        notificationObservers +=
-            center.addObserverForName(AVPlayerItemFailedToPlayToEndTimeNotification, item, NSOperationQueue.mainQueue) {
-                fail()
-            }
+        watchEnd(item, isHere, fail)
         val patience = if (isKnown) AFRESH_POLLS else LOADING_TIMEOUT_POLLS
         var polls = 0f
         var seeking = start > 0
+        var arriving = false
+        val begin = { if (isKnown) arriving = true else player.play() }
         val timer =
             NSTimer.timerWithTimeInterval(POLL_SECONDS, repeats = true) { _ ->
                 polls += player.silence()
@@ -189,9 +187,12 @@ private class AvWordAudioPlayer(
                     // A seek with a completion is only accepted once the item is ready.
                     seeking && item.status == AVPlayerItemStatusReadyToPlay -> {
                         seeking = false
-                        player.seekToTime(CMTimeMake(start, MILLIS), CMTimeMake(0, 1), CMTimeMake(0, 1)) { done ->
-                            if (done && this.player === player) player.start(isKnown)
-                        }
+                        seek(player, begin)
+                    }
+
+                    arriving && item.hasArrived(start, slack = 0L) -> {
+                        arriving = false
+                        player.playImmediatelyAtRate(1f)
                     }
 
                     // A stalled network keeps the player waiting with no error; give up as MediaPlayer would.
@@ -213,7 +214,30 @@ private class AvWordAudioPlayer(
         // The common modes keep the timer firing while UIKit tracks a touch, where the default mode pauses it.
         NSRunLoop.mainRunLoop.addTimer(timer, NSRunLoopCommonModes)
         pollTimer = timer
-        if (!seeking) player.start(isKnown)
+        if (!seeking) begin()
+    }
+
+    private fun seek(
+        player: AVPlayer,
+        then: () -> Unit,
+    ) = player.seekToTime(CMTimeMake(start, MILLIS), CMTimeMake(0, 1), CMTimeMake(0, 1)) { done ->
+        if (done && this.player === player) then()
+    }
+
+    private fun watchEnd(
+        item: AVPlayerItem,
+        isHere: () -> Boolean,
+        fail: () -> Unit,
+    ) {
+        val center = NSNotificationCenter.defaultCenter
+        notificationObservers +=
+            center.addObserverForName(AVPlayerItemDidPlayToEndTimeNotification, item, NSOperationQueue.mainQueue) {
+                if (isHere()) finish(PlaybackState.IDLE) else fail()
+            }
+        notificationObservers +=
+            center.addObserverForName(AVPlayerItemFailedToPlayToEndTimeNotification, item, NSOperationQueue.mainQueue) {
+                fail()
+            }
     }
 
     /**
@@ -224,12 +248,6 @@ private class AvWordAudioPlayer(
         val isHalted = timeControlStatus == AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate
         return if (isHalted && mutableState.value == PlaybackState.PLAYING) HALTED_POLL else 1f
     }
-
-    /**
-     * What is here of a known file is heard at once: on a connection hardly faster than the voice AVPlayer would first
-     * judge it for seconds, also when the whole stretch is here.
-     */
-    private fun AVPlayer.start(isKnown: Boolean) = if (isKnown) playImmediatelyAtRate(1f) else play()
 
     private fun finish(state: PlaybackState) {
         tearDown()
@@ -247,26 +265,24 @@ private class AvWordAudioPlayer(
     }
 
     /** Whether the sound at [position] is here. What the item says of it can be a moment old. */
-    private fun AVPlayerItem.hasArrived(position: Long): Boolean =
+    private fun AVPlayerItem.hasArrived(
+        position: Long,
+        slack: Long = ARRIVAL_MILLIS,
+    ): Boolean =
         loadedTimeRanges.any {
             val range = (it as NSValue).CMTimeRangeValue
             val from = range.useContents { this.start.readValue() }.millis()
-            position in from..CMTimeRangeGetEnd(range).millis() + ARRIVAL_MILLIS
+            position in from..CMTimeRangeGetEnd(range).millis() + slack
         }
-
-    /** 0 while it is not known, as the duration of a stream is at first. */
-    private fun CValue<CMTime>?.millis(): Long =
-        this?.let { CMTimeGetSeconds(it) }?.takeIf { it.isFinite() }?.let { (it * MILLIS).toLong() } ?: 0L
 
     private companion object {
         const val POLL_SECONDS = 0.1
-        const val MILLIS = 1000
 
         /** 15 s of loading: far more than a one-second clip needs on a working connection. */
         const val LOADING_TIMEOUT_POLLS = 150
 
         /** A file may end this much before the time it says. */
-        const val ARRIVAL_MILLIS = 250
+        const val ARRIVAL_MILLIS = 250L
 
         /** 3 s: what is not here yet was heard within one over slow 4G, and a file opened anew is heard within two. */
         const val AFRESH_POLLS = 30
@@ -275,3 +291,10 @@ private class AvWordAudioPlayer(
         const val HALTED_POLL = 0.3f
     }
 }
+
+private const val MILLIS = 1000
+
+/** 0 while it is not known, as the duration of a stream is at first. */
+@OptIn(ExperimentalForeignApi::class)
+private fun CValue<CMTime>?.millis(): Long =
+    this?.let { CMTimeGetSeconds(it) }?.takeIf { it.isFinite() }?.let { (it * MILLIS).toLong() } ?: 0L
