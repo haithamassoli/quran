@@ -2,6 +2,8 @@ package com.haithamassoli.aywabayan.ui.study.panel
 
 import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.readValue
+import kotlinx.cinterop.useContents
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,26 +16,46 @@ import platform.AVFoundation.AVPlayerItemFailedToPlayToEndTimeNotification
 import platform.AVFoundation.AVPlayerItemStatusFailed
 import platform.AVFoundation.AVPlayerItemStatusReadyToPlay
 import platform.AVFoundation.AVPlayerTimeControlStatusPlaying
+import platform.AVFoundation.AVURLAsset
+import platform.AVFoundation.CMTimeRangeValue
 import platform.AVFoundation.currentItem
 import platform.AVFoundation.currentTime
 import platform.AVFoundation.duration
 import platform.AVFoundation.forwardPlaybackEndTime
+import platform.AVFoundation.loadedTimeRanges
 import platform.AVFoundation.pause
 import platform.AVFoundation.play
+import platform.AVFoundation.playImmediatelyAtRate
 import platform.AVFoundation.seekToTime
 import platform.AVFoundation.timeControlStatus
 import platform.CoreMedia.CMTime
 import platform.CoreMedia.CMTimeGetSeconds
 import platform.CoreMedia.CMTimeMake
+import platform.CoreMedia.CMTimeRangeGetEnd
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
 import platform.Foundation.NSRunLoop
 import platform.Foundation.NSRunLoopCommonModes
 import platform.Foundation.NSTimer
 import platform.Foundation.NSURL
+import platform.Foundation.NSValue
 import platform.darwin.NSObjectProtocol
 
 internal actual fun createWordAudioPlayer(): WordAudioPlayer = AvWordAudioPlayer()
+
+internal actual fun wordAudioPlayers(): () -> WordAudioPlayer {
+    val file = ReadFile()
+    return { AvWordAudioPlayer(file) }
+}
+
+/**
+ * The file heard last. An [asset] keeps what was read of it for the next item made of it. Opened anew for each
+ * repetition of an ayah, a surah file was fetched each time from the ayah to its end: AVPlayer has no limit to what it
+ * reads ahead on a fast connection, and does not take the file from a cache.
+ */
+private class ReadFile {
+    var asset: AVURLAsset? = null
+}
 
 /**
  * [WordAudioPlayer] over a fresh [AVPlayer] per clip. Without key-value observing, a timer on the main run loop
@@ -42,9 +64,16 @@ internal actual fun createWordAudioPlayer(): WordAudioPlayer = AvWordAudioPlayer
  * missing file, a stalled network) is noticed; a periodic time observer would not do, as it follows the item's
  * clock, which never moves then. The end of a clip, or a failure while it plays, arrives as an item notification.
  * A stretch of a longer file waits for the item to be ready, seeks to its start and ends at the item's end time.
+ *
+ * An asset that was refused the rest of its file once, as its connection was lost, may never ask for it again. The
+ * player then waits for ever, or its clock runs over the ayah without a sound and says that it was heard to its end.
+ * So of one taken from [file] only what has arrived counts as heard, and [AFRESH_POLLS] without it open the file anew,
+ * as if it had not been here.
  */
 @OptIn(ExperimentalForeignApi::class)
-private class AvWordAudioPlayer : WordAudioPlayer {
+private class AvWordAudioPlayer(
+    private val file: ReadFile? = null,
+) : WordAudioPlayer {
     private val mutableState = MutableStateFlow(PlaybackState.IDLE)
     override val state: StateFlow<PlaybackState> = mutableState.asStateFlow()
 
@@ -73,33 +102,52 @@ private class AvWordAudioPlayer : WordAudioPlayer {
         start: Long,
         end: Long?,
     ) {
-        tearDown()
         currentUrl = source
         this.start = start
         this.end = end
+        mutableState.value = PlaybackState.LOADING
+        open(source)
+    }
+
+    private fun open(source: String) {
+        tearDown()
         val nsUrl = if (source.startsWith("/")) NSURL.fileURLWithPath(source) else NSURL.URLWithString(source)
-        if (nsUrl == null) {
-            mutableState.value = PlaybackState.FAILED
-            return
-        }
+        if (nsUrl == null) return finish(PlaybackState.FAILED)
         // The playback category keeps recitation audible with the ring/silent switch on silent.
         AVAudioSession.sharedInstance().setCategory(AVAudioSessionCategoryPlayback, error = null)
 
-        val item = AVPlayerItem(uRL = nsUrl)
-        if (end != null) item.forwardPlaybackEndTime = CMTimeMake(end, MILLIS)
-        val player = AVPlayer(playerItem = item)
+        // A file on the device has nothing to fetch.
+        val file = file?.takeIf { !source.startsWith("/") }
+        val known = file?.asset?.takeIf { it.URL == nsUrl }
+        val item = AVPlayerItem(asset = known ?: AVURLAsset(nsUrl, null).also { file?.asset = it })
+        end?.let { item.forwardPlaybackEndTime = CMTimeMake(it, MILLIS) }
+        follow(AVPlayer(playerItem = item), item, isKnown = known != null) {
+            file?.asset = null
+            if (known != null) open(source) else finish(PlaybackState.FAILED)
+        }
+    }
+
+    /** Starts [item] once it can, and says what becomes of it. [isKnown]: its file is the one heard before. */
+    private fun follow(
+        player: AVPlayer,
+        item: AVPlayerItem,
+        isKnown: Boolean,
+        fail: () -> Unit,
+    ) {
         this.player = player
-        mutableState.value = PlaybackState.LOADING
+
+        val isHere = { !isKnown || item.hasArrived(player.currentTime().millis()) }
 
         val center = NSNotificationCenter.defaultCenter
         notificationObservers +=
             center.addObserverForName(AVPlayerItemDidPlayToEndTimeNotification, item, NSOperationQueue.mainQueue) {
-                finish(PlaybackState.IDLE)
+                if (isHere()) finish(PlaybackState.IDLE) else fail()
             }
         notificationObservers +=
             center.addObserverForName(AVPlayerItemFailedToPlayToEndTimeNotification, item, NSOperationQueue.mainQueue) {
-                finish(PlaybackState.FAILED)
+                fail()
             }
+        val patience = if (isKnown) AFRESH_POLLS else LOADING_TIMEOUT_POLLS
         var polls = 0
         var seeking = start > 0
         val timer =
@@ -110,19 +158,22 @@ private class AvWordAudioPlayer : WordAudioPlayer {
                     seeking && item.status == AVPlayerItemStatusReadyToPlay -> {
                         seeking = false
                         player.seekToTime(CMTimeMake(start, MILLIS), CMTimeMake(0, 1), CMTimeMake(0, 1)) { done ->
-                            if (done && this.player === player) player.play()
+                            if (done && this.player === player) player.start(isKnown)
                         }
                     }
 
                     // A stalled network keeps the player waiting with no error; give up as MediaPlayer would.
-                    item.status == AVPlayerItemStatusFailed || polls > LOADING_TIMEOUT_POLLS -> {
-                        finish(PlaybackState.FAILED)
+                    item.status == AVPlayerItemStatusFailed || polls > patience -> {
+                        fail()
                     }
 
                     player.timeControlStatus == AVPlayerTimeControlStatusPlaying -> {
-                        // Only loading needs watching; the notifications above take it from here.
-                        pollTimer?.invalidate()
-                        pollTimer = null
+                        if (!isKnown) {
+                            // Only loading needs watching; the notifications above take it from here.
+                            pollTimer?.invalidate()
+                            pollTimer = null
+                        }
+                        if (isHere()) polls = 0
                         mutableState.value = PlaybackState.PLAYING
                     }
                 }
@@ -130,8 +181,14 @@ private class AvWordAudioPlayer : WordAudioPlayer {
         // The common modes keep the timer firing while UIKit tracks a touch, where the default mode pauses it.
         NSRunLoop.mainRunLoop.addTimer(timer, NSRunLoopCommonModes)
         pollTimer = timer
-        if (!seeking) player.play()
+        if (!seeking) player.start(isKnown)
     }
+
+    /**
+     * What is here of a known file is heard at once: on a connection hardly faster than the voice AVPlayer would first
+     * judge it for seconds, also when the whole stretch is here.
+     */
+    private fun AVPlayer.start(isKnown: Boolean) = if (isKnown) playImmediatelyAtRate(1f) else play()
 
     private fun finish(state: PlaybackState) {
         tearDown()
@@ -148,6 +205,14 @@ private class AvWordAudioPlayer : WordAudioPlayer {
         player = null
     }
 
+    /** Whether the sound at [position] is here. What the item says of it can be a moment old. */
+    private fun AVPlayerItem.hasArrived(position: Long): Boolean =
+        loadedTimeRanges.any {
+            val range = (it as NSValue).CMTimeRangeValue
+            val from = range.useContents { this.start.readValue() }.millis()
+            position in from..CMTimeRangeGetEnd(range).millis() + ARRIVAL_MILLIS
+        }
+
     /** 0 while it is not known, as the duration of a stream is at first. */
     private fun CValue<CMTime>?.millis(): Long =
         this?.let { CMTimeGetSeconds(it) }?.takeIf { it.isFinite() }?.let { (it * MILLIS).toLong() } ?: 0L
@@ -158,5 +223,11 @@ private class AvWordAudioPlayer : WordAudioPlayer {
 
         /** 15 s of loading: far more than a one-second clip needs on a working connection. */
         const val LOADING_TIMEOUT_POLLS = 150
+
+        /** A file may end this much before the time it says. */
+        const val ARRIVAL_MILLIS = 250
+
+        /** 3 s: what is not here yet was heard within one over slow 4G, and a file opened anew is heard within two. */
+        const val AFRESH_POLLS = 30
     }
 }

@@ -3,6 +3,7 @@ package com.haithamassoli.aywabayan.ui.reader
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -12,7 +13,7 @@ import com.haithamassoli.aywabayan.data.listening.ListeningLibrary
 import com.haithamassoli.aywabayan.data.listening.RecitationClip
 import com.haithamassoli.aywabayan.ui.listening.PlaybackTurn
 import com.haithamassoli.aywabayan.ui.study.panel.WordAudioPlayer
-import com.haithamassoli.aywabayan.ui.study.panel.createWordAudioPlayer
+import com.haithamassoli.aywabayan.ui.study.panel.wordAudioPlayers
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
@@ -34,9 +35,10 @@ internal fun ListenSound(session: ListenSession) {
     val library = koinInject<ListeningLibrary>()
     val turn = koinInject<PlaybackTurn>()
     val sound = rememberSoundHold()
+    val players = remember(session) { wordAudioPlayers() }
     LaunchedEffect(session, session.paused, owner) {
         owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            if (!session.paused) session.playAlone(turn, sound, ::createWordAudioPlayer, library::stream)
+            if (!session.paused) session.playAlone(turn, sound, players, library::stream)
         }
     }
 }
