@@ -209,13 +209,14 @@ let now = 0;
 beforeEach(() => {
   now = 1_700_000_000_000;
   vi.spyOn(Date, "now").mockImplementation(() => now);
+  vi.spyOn(performance, "now").mockImplementation(() => now);
   vi.stubEnv("NEXT_PUBLIC_CONVEX_URL", "https://cloud.test");
   vi.stubEnv("NEXT_PUBLIC_CONVEX_SITE_URL", "https://site.test");
   vi.stubGlobal("history", { replaceState() {} });
   vi.stubGlobal("location", { reload() {} });
   // What is planned for later never comes by itself: the tests say when there is a sync.
   vi.stubGlobal("setTimeout", (run: (...args: unknown[]) => void, ms = 0, ...args: unknown[]) =>
-    ms <= 100 ? setImmediate(run, ...args) : undefined,
+    ms <= 250 ? setImmediate(run, ...args) : undefined,
   );
 });
 afterEach(() => {
@@ -335,12 +336,37 @@ describe("a tab that is closed", () => {
     expect(pagesRead(net, "reader")).toBe(4);
   });
 
-  it("sends what a hidden tab still had", async () => {
+  it("leaves it to the next visit in a hidden tab, which may not know yet that another one syncs", async () => {
     await tab.hide();
+    net.sent.length = 0;
+    await staysAsItIs();
+  });
+
+  it("leaves it to the next visit when it took so long that another tab may be syncing", async () => {
+    vi.spyOn(performance, "now").mockImplementation(() => {
+      now += 200;
+      return now;
+    });
+    await staysAsItIs();
+  });
+
+  it("leaves it to the next visit, whole, when the browser has no more room", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
     tab.read(4);
+    const { local } = browser;
+    const before = new Map(local);
+    const set = vi.spyOn(local, "set").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
     tab.close();
     await quiet();
-    expect(pagesRead(net, "reader")).toBe(4);
+    set.mockRestore();
+    expect(net.sent).toEqual([]);
+    expect(local).toEqual(before);
+    const next = await browser.open();
+    next.read(3);
+    await next.sync();
+    expect(pagesRead(net, "reader")).toBe(7);
   });
 
   it("asks for nothing when there is nothing to send", async () => {
@@ -571,8 +597,8 @@ class World {
     }
   }
 
-  /** Closes [tab], or leaves it for another page; [fate] is what becomes of what it sends. */
-  async leave(tab: Tab, fate: number, closed: boolean) {
+  /** Closes [tab], or leaves it for another page; [fate] is what becomes of what it sends. [busy] goes on beside it. */
+  async leave(tab: Tab, fate: number, closed: boolean, busy?: Tab) {
     const { browser } = tab;
     // A browser gives such a request up within a minute: none is on its way for longer than a whole visit.
     await this.deliver(browser);
@@ -587,6 +613,7 @@ class World {
     }
     tab.document.hidden = true;
     if (closed) browser.tabs = browser.tabs.filter((other) => other !== tab);
+    busy?.use();
     await quiet();
   }
   async deliver(from?: Browser) {
@@ -617,6 +644,15 @@ class World {
       if (other && more) await this.leave(other, fate, true);
       tab.use();
     };
+    if (kind === 10 && other) {
+      // Closed just before this tab is named, while it waits, or once it went on.
+      this.edit(other, edits);
+      tab.use();
+      const synced = tab.sync();
+      for (let i = 0; i < more + fate; i++) await new Promise((done) => setImmediate(done));
+      await this.leave(other, fate, true, tab);
+      return synced;
+    }
     this.net.next = {
       ...(fate === 0 && { lost: "push" }),
       ...(fate === 1 && { lost: "answer" }),

@@ -87,15 +87,20 @@ const mostAtOnce = 200_000;
  * another push, and what was read since would count twice.
  *
  * Whatever does not go at once (a large account, a token to be asked for, a long body, a refusal) goes with the next
- * sync, as ever.
+ * sync, as ever. So does all of it once it is no longer [inTime], for another tab may then be at the same state.
  */
-export function sendLast(spaces: Space[], user: string, session: string): boolean {
+export function sendLast(
+  spaces: Space[],
+  user: string,
+  session: string,
+  inTime: () => boolean,
+): boolean {
   const token = heldSyncToken(session);
   const size = spaces.reduce((sum, space) => sum + (space.size?.() ?? 0), 0);
   if (!token || size > mostAtOnce) return false;
   const pushes = spaces.flatMap((space) => space.prepareLast?.(user) ?? []);
   const request = requestOf(bodyOf(pushes.map(({ request }) => request)), token);
-  if (!pushes.length || !request.keepalive) return false;
+  if (!pushes.length || !request.keepalive || !inTime()) return false;
   for (const { store } of pushes) store();
   fetch(endpoint, { ...request, credentials: "omit" }).catch(() => {});
   return true;

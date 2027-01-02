@@ -69,8 +69,12 @@ let running: Promise<void> | undefined;
  */
 const tabKey = "aywabayan.sync.tab";
 const tab = crypto.randomUUID();
-/** Until a tab that is just closing sees who is named: a change in localStorage takes a moment to reach the others. */
-const named = 100;
+/**
+ * Until the tab that was named before has sent, if it is closing just now, and what it stored is here. It sends nothing
+ * once it took longer than [sentBy]; the rest is for a change in localStorage to reach the other tab, both ways.
+ */
+const named = 250;
+const sentBy = 150;
 /** The page is being closed or left. */
 let leaving = false;
 
@@ -170,10 +174,11 @@ function noteChange(event: Event) {
 
 /** Sends what waits from a page that ends: a lock, a database or an answer would come too late. False when it cannot. */
 function sentLast() {
+  const began = performance.now();
   const who = reader();
   if (!who || status.snapshot().trouble || localStorage.getItem(tabKey) !== tab) return false;
   try {
-    return sendLast(spaces, who.user, who.session);
+    return sendLast(spaces, who.user, who.session, () => performance.now() - began < sentBy);
   } catch (error) {
     // It goes with the next sync, as what is not sent here does.
     console.error("Nothing was sent as the page closed", error);
@@ -193,11 +198,11 @@ function seen() {
 
 /**
  * A page that is closed or left is told so, and right after that it is hidden: by then the others that listen have
- * written what they still held, the time read above all. One that was hidden before is told nothing more.
+ * written what they still held, the time read above all. One that was hidden before sent then, and is told nothing more:
+ * it may have been asleep since, and not know which tab is named.
  */
 function ending() {
   leaving = true;
-  if (document.hidden) seen();
 }
 
 /** Keeps the data synced from here on, however often it is called, and finishes a sign-in that came [back]. */
