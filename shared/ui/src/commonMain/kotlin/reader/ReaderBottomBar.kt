@@ -1,6 +1,5 @@
 package com.haithamassoli.aywabayan.ui.reader
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.BoundsTransform
@@ -43,6 +42,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.haithamassoli.aywabayan.ui.designsystem.AnimatedKind
 import com.haithamassoli.aywabayan.ui.designsystem.LocalNotices
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.SystemBack
@@ -300,10 +300,12 @@ private const val LISTEN_MORPH_KEY = "listen"
 
 /** The row of what runs over the page, floating above the toolbar in a rounded bar of its own. */
 @Composable
-private fun SharedTransitionScope.SessionPill(controls: SessionControls?) {
+internal fun SharedTransitionScope.SessionPill(controls: SessionControls?) {
     val motion = MaterialTheme.motionScheme
-    AnimatedContent(
-        targetState = controls,
+    AnimatedKind(
+        // New in each composition of the reader.
+        target = controls,
+        kind = { it?.listening },
         transitionSpec = {
             (
                 fadeIn(motion.defaultEffectsSpec()) +
@@ -312,7 +314,6 @@ private fun SharedTransitionScope.SessionPill(controls: SessionControls?) {
                 .using(SizeTransform(clip = false))
         },
         contentAlignment = Alignment.BottomCenter,
-        contentKey = { it?.listening },
     ) { shown ->
         if (shown != null) {
             val morph = if (shown.listening) listenMorph(this) else null

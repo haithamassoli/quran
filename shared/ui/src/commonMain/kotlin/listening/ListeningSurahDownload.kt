@@ -1,6 +1,5 @@
 package com.haithamassoli.aywabayan.ui.listening
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
@@ -32,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.SurahInfo
 import com.haithamassoli.aywabayan.core.practice.Reciter
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.AnimatedKind
 import com.haithamassoli.aywabayan.ui.designsystem.components.AppDialog
 import com.haithamassoli.aywabayan.ui.designsystem.rememberReducedMotion
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -128,9 +128,10 @@ private fun SurahDownloadIcon(
     val still = rememberReducedMotion()
     val fade = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
     val scale = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
-    AnimatedContent(
+    AnimatedKind(
         download,
-        modifier,
+        // The ring grows; it does not enter again at each percent, nor when its turn comes.
+        kind = { if (it is SurahDownload.Running) SurahDownload.Waiting::class else it::class },
         transitionSpec = {
             if (still) {
                 EnterTransition.None togetherWith ExitTransition.None
@@ -139,8 +140,7 @@ private fun SurahDownloadIcon(
             }
         },
         contentAlignment = Alignment.Center,
-        // The ring grows; it does not enter again at each percent, nor when its turn comes.
-        contentKey = { if (it is SurahDownload.Running) SurahDownload.Waiting::class else it::class },
+        modifier,
     ) { shown ->
         Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
             when (shown) {
