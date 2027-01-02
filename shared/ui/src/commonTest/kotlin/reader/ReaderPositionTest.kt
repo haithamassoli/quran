@@ -42,6 +42,19 @@ class ReaderPositionTest {
     }
 
     @Test
+    fun thePagesAfterTheOneOnScreenAreWantedBeforeThoseBeforeIt() {
+        fun ReaderPosition.wanted(pages: IntRange) = pages.sortedBy { order(it - 1) }
+        for (vertical in listOf(false, true)) {
+            val single = ReaderPosition(ReadingAnchor(page = 46), vertical)
+            assertEquals(listOf(47, 48, 49, 46, 45), single.wanted(45..49))
+        }
+        // Page 48 was asked for, and 47 is as much on screen.
+        val pair = ReaderPosition(ReadingAnchor(page = 47), vertical = false, spread = true)
+        assertEquals(listOf(47, 48, 49, 50, 46, 45), pair.wanted(45..50))
+        assertEquals(listOf(0, 0), listOf(pair.order(46), pair.order(47)))
+    }
+
+    @Test
     fun theTextMushafAndTheMushafShareThePageButNotTheRow() {
         val inText = ReadingAnchor(page = 322, first = 3700, offset = 40, inText = true)
         val text = ReaderPosition(inText, vertical = true, textPages = true)

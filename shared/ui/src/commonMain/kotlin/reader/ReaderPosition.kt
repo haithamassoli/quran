@@ -132,6 +132,20 @@ internal class ReaderPosition(
     /** Whether page [index] is the current one, one of the current pair, or on screen in the text [column]. */
     override fun shows(index: Int) = column?.shows(index + 1) ?: (index / step == currentPage / step)
 
+    /**
+     * When page [index] is wanted among those still loading: 0 for a page on screen ([shows]), then the pages after it,
+     * the nearest first, then those before it.
+     */
+    fun order(index: Int): Int {
+        val shown = pages
+        val number = index + 1
+        return when {
+            shows(index) -> 0
+            number > shown.last -> number - shown.last
+            else -> Mushaf.PAGE_COUNT + shown.first - number
+        }
+    }
+
     /** The text on screen, while it is one; `null` until it is laid out. */
     private val text get() = (column?.list ?: textPage.list)?.takeIf { it.layoutInfo.visibleItemsInfo.isNotEmpty() }
 

@@ -119,7 +119,7 @@ internal fun MushafPager(
                     savedMarks = savedMarks,
                     tinted = tinted(number),
                     reportsFirstDraw = number == firstPage,
-                    isCurrent = { position.shows(index) },
+                    order = { position.order(index) },
                     practice = practice,
                     onTap = onTap,
                     onLongPress = { hit -> onLongPress(PageSelection(number, hit)) },
@@ -329,7 +329,7 @@ private fun PageContent(
     savedMarks: Map<AyahKey, SavedMark>,
     tinted: TintedAyahs,
     reportsFirstDraw: Boolean,
-    isCurrent: () -> Boolean,
+    order: () -> Int,
     practice: Memorization?,
     onTap: () -> Unit,
     onLongPress: (PageHit) -> Unit,
@@ -349,10 +349,11 @@ private fun PageContent(
         value = pages.load(number)
     }
     val sample = facing?.maskSample ?: 1
+    val currentOrder by rememberUpdatedState(order)
     val masks by produceState<PageLineMasks?>(images.decodedLineMasks(number, sample), number, images, sample) {
         // The page on screen decodes before its neighbours.
         value =
-            attemptOrNull({ images.lineMasksInTurn(number, sample, isCurrent) }) { e ->
+            attemptOrNull({ images.lineMasksInTurn(number, sample) { currentOrder() == 0 } }) { e ->
                 logger.e(e) { "Could not decode the line images of page $number" }
             }
     }
@@ -374,6 +375,7 @@ private fun PageContent(
         page = page,
         tajweed = tajweed,
         covered = covered,
+        order = order,
         masks = masks,
         ornaments = ornaments,
         numbersFont = numbersFont,

@@ -59,16 +59,21 @@ class TajweedFonts internal constructor(
     /** Held for the disk alone, never for a request: a slow download must not keep a page from opening. */
     private val disk = Mutex()
 
+    /**
+     * The font of page [number], from the device or else from the server. [turn] returns when the page may be asked for
+     * there; the download of the whole mushaf holds back meanwhile too, or it would go before a page that waits.
+     */
     suspend fun page(
         number: Int,
         sha256: String,
+        turn: suspend () -> Unit = {},
     ): ByteArray =
         withContext(Dispatchers.IO) {
             require(Mushaf.isValidPage(number))
             val kept = downloads().toPath() / fileName(number, sha256)
             val cached = cached(number)
             disk.withLock { read(kept, sha256) ?: read(cached, sha256) }
-                ?: requests.ahead { fetchVerified(number, sha256) }.also { bytes ->
+                ?: requests.ahead { fetchVerified(number, sha256, turn) }.also { bytes ->
                     disk.withLock {
                         // A damaged download is mended where it is. Without disk space the verified page can still be
                         // used for this visit.
@@ -167,7 +172,11 @@ class TajweedFonts internal constructor(
     private suspend fun fetchVerified(
         number: Int,
         sha256: String,
-    ): ByteArray = fetch(number).also { if (!it.matches(sha256)) throw ChangedFontException(number) }
+        turn: suspend () -> Unit = {},
+    ): ByteArray {
+        turn()
+        return fetch(number).also { if (!it.matches(sha256)) throw ChangedFontException(number) }
+    }
 
     private fun read(
         path: Path,
