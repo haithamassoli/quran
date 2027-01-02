@@ -19,7 +19,7 @@ internal class TajweedDownloadTest {
     fun aDeletionWaitsForTheWriteOfTheDownloadItStops() =
         runTest {
             val files = TestTajweedFiles()
-            val download = TajweedDownload(files, backgroundScope)
+            val download = TajweedDownload(files, backgroundScope) { it() }
             download.download()
             runCurrent()
             assertTrue(download.status.value.active)
@@ -40,7 +40,7 @@ internal class TajweedDownloadTest {
     fun aDownloadThatFailsKeepsItsPagesAndGoesOnWhenAskedAgain() =
         runTest {
             val files = TestTajweedFiles()
-            val download = TajweedDownload(files, backgroundScope)
+            val download = TajweedDownload(files, backgroundScope) { it() }
             files.write.completeExceptionally(IllegalStateException("offline"))
             download.download()
             runCurrent()
@@ -57,7 +57,7 @@ internal class TajweedDownloadTest {
     fun aDeletionThatFailsShowsThePagesLeftAndADownloadMayFollowIt() =
         runTest {
             val files = TestTajweedFiles()
-            val download = TajweedDownload(files, backgroundScope)
+            val download = TajweedDownload(files, backgroundScope) { it() }
             files.write.complete(Unit)
             download.download()
             runCurrent()

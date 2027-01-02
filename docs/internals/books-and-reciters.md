@@ -94,6 +94,9 @@ books, put a new reciter in the order of the names, and never remove, rename or 
   or deletes the recitation, when the disk is full, and after a week.
 - **iOS stops the app about half a minute after the reader leaves it**, and a download with it. It goes on from there
   when they are back. A simulator stops nothing: check this on an iPhone.
+- **Android freezes the app about a minute after the reader leaves it.** From Android 14 on, a job of the system keeps
+  every download going, tafsirs and the tajweed mushaf included, and shows a notification. On an older Android it waits
+  for the reader, as on iOS.
 - **A surah with a file per ayah** is downloaded two ayahs at a time, by the same `SideBySide` as the pages of the
   [tajweed mushaf](../features/tajweed.md). After an outage it goes back to that a few times only, and after a refusal
   (429, 5xx) not at all: the hosts are other people's. An ayah to be heard goes before those of a download.

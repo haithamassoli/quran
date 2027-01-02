@@ -13,7 +13,7 @@ internal class TafsirManagerViewModelTest : MainDispatcherTest() {
     private val repository = FakeDownloadedTafsirRepository()
 
     // Lazy: viewModelScope has to be created after the main dispatcher is set.
-    private val viewModel by lazy { TafsirManagerViewModel(repository, logger) }
+    private val viewModel by lazy { TafsirManagerViewModel(repository, logger) { it() } }
 
     @Test
     fun aDownloadInstallsTheBookWithoutAMessage() =

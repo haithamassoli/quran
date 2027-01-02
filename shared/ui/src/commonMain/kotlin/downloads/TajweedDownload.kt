@@ -4,6 +4,7 @@ import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.data.mushaf.SavedFonts
 import com.haithamassoli.aywabayan.data.mushaf.TajweedFonts
 import com.haithamassoli.aywabayan.ui.listening.attempt
+import com.haithamassoli.aywabayan.ui.listening.inBackgroundTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -69,6 +70,7 @@ internal class IndexedTajweedFiles(
 internal class TajweedDownload(
     private val files: TajweedFiles,
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+    private val inBackgroundTime: suspend (suspend () -> Boolean) -> Boolean = ::inBackgroundTime,
 ) {
     private enum class Request { COUNT, DOWNLOAD, REMOVE }
 
@@ -114,8 +116,12 @@ internal class TajweedDownload(
     }
 
     private suspend fun fetch() {
-        val done = attempt { files.download { saved -> state.update { it.copy(saved = saved) } } }
-        state.update { it.copy(active = false, failed = done == null) }
+        val done =
+            inBackgroundTime {
+                attempt { files.download { saved -> state.update { it.copy(saved = saved) } } } !=
+                    null
+            }
+        state.update { it.copy(active = false, failed = !done) }
     }
 
     private suspend fun delete() {

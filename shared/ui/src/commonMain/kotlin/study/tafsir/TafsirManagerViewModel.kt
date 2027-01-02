@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.data.study.DownloadedTafsirRepository
 import com.haithamassoli.aywabayan.data.study.TafsirOperationException
+import com.haithamassoli.aywabayan.ui.listening.inBackgroundTime
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,6 +38,7 @@ internal enum class TafsirManagerMessage {
 internal class TafsirManagerViewModel(
     private val repository: DownloadedTafsirRepository,
     logger: Logger,
+    private val inBackgroundTime: suspend (suspend () -> Boolean) -> Boolean = ::inBackgroundTime,
 ) : ViewModel() {
     private val log = logger.withTag("TafsirManager")
 
@@ -49,7 +51,12 @@ internal class TafsirManagerViewModel(
 
     fun download(slug: String) {
         viewModelScope.launch {
-            val reason = runAction("Download of $slug") { repository.download(slug) } ?: return@launch
+            var failure: TafsirOperationException.Reason? = null
+            inBackgroundTime {
+                failure = runAction("Download of $slug") { repository.download(slug) }
+                failure == null
+            }
+            val reason = failure ?: return@launch
             mutableMessages.send(
                 when (reason) {
                     TafsirOperationException.Reason.SourceUnavailable -> TafsirManagerMessage.SourceUnavailable

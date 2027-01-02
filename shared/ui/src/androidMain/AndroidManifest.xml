@@ -2,9 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!--
-        The vibration at a mistake in a recitation (reader/MistakeAlert.android.kt). Declared here as well as in the app because
-        Android Lint checks this module by itself and does not see the manifest of the app it is merged into.
+        The vibration at a mistake in a recitation (reader/MistakeAlert.android.kt) and the downloads behind another app
+        (listening/BackgroundTime.android.kt). Declared here as well as in the app because Android Lint checks this module
+        by itself and does not see the manifest of the app it is merged into.
     -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.RUN_USER_INITIATED_JOBS" />
 
 </manifest>
