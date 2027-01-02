@@ -1,6 +1,8 @@
 <resources>
     <string name="downloads_title">إدارة التنزيلات</string>
     <string name="downloads_summary">التلاوات والتفاسير والمصحف المجوّد على جهازك للاستخدام دون اتصال</string>
+    <string name="downloads_background">جارٍ التنزيل</string>
+    <string name="downloads_background_detail">يستمر بعد خروجك من التطبيق</string>
     <string name="downloads_open">إدارة التنزيلات</string>
     <string name="downloads_used">المساحة المستخدمة</string>
     <string name="downloads_nothing">لا شيء منزّل بعد. نزّل تلاوة أو تفسيرًا أو المصحف المجوّد لتستخدمه دون اتصال.</string>

@@ -2,15 +2,16 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- ONNX Runtime adds this, but local recitation inference never queries connectivity. -->
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
-
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <!-- «متابعة الاستماع والشاشة مقفلة»: RecitationService holds the microphone of a take the reader started. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- A download the reader asked for goes on when they leave the app (listening/BackgroundTime.android.kt). -->
+    <uses-permission android:name="android.permission.RUN_USER_INITIATED_JOBS" />
+    <!-- Android takes such a job only from an app with this one too. Nothing here asks for the state of the network. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -60,6 +61,10 @@
             android:authorities="${applicationId}.onnxruntime_telemetry_initializer"
             tools:ignore="MissingClass"
             tools:node="remove" />
+        <service
+            android:name=".ui.listening.TransferService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
         <service
             android:name=".ui.listening.ListeningService"
             android:exported="false"
