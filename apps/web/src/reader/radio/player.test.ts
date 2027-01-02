@@ -222,3 +222,52 @@ it("pauses when the system pauses it", () => {
   expect(radio.snapshot().playing).toBe(false);
   expect(sound.src).toBe("");
 });
+
+/** Safari, with the service worker that ends its first request for a station (public/sw.js). */
+const safari = (serviceWorker: object = { controller: {} }) =>
+  vi.stubGlobal("navigator", { onLine: true, vendor: "Apple Computer, Inc.", serviceWorker });
+const marked = (sound: FakeMedia) => sound.src.endsWith("#radio=station");
+const mixed = programsOf("mix").find(({ id }) => id !== firstProgram().id) as RadioProgram;
+
+it("marks the stations for the service worker in Safari, and nothing else", () => {
+  expect(marked(heard(mixed).sound)).toBe(false);
+  safari({ controller: null });
+  expect(marked(heard(mixed).sound)).toBe(false);
+  safari();
+  expect(marked(heard(mixed).sound)).toBe(true);
+  // Its host sends the listener on, where a service worker may not go.
+  expect(marked(heard(firstProgram()).sound)).toBe(false);
+  expect(marked(heard(programsOf("tabari")[0]).sound)).toBe(false);
+});
+
+it("goes the way without the service worker once a station failed with it", () => {
+  safari();
+  const radio = new RadioPlayer();
+  radio.play(mixed);
+  const sound = FakeMedia.sound;
+  sound.fail(refused);
+  expect(sound.src).toBe(mixed.url);
+  expect(radio.snapshot()).toMatchObject({ playing: true, loading: true });
+  // It is the station that refuses.
+  sound.fail(refused);
+  expect(radio.snapshot()).toMatchObject({ playing: false, failure: "unavailable" });
+  expect(sound.opened).toBe(2);
+});
+
+it("does the same when no answer comes, or what came breaks off soon", () => {
+  safari();
+  const radio = new RadioPlayer();
+  radio.play(mixed);
+  vi.advanceTimersByTime(16_000);
+  expect(FakeMedia.sound.src).toBe(mixed.url);
+  const { sound } = heard(mixed);
+  sound.fail(network);
+  vi.advanceTimersByTime(1000);
+  expect(sound.src).toBe(mixed.url);
+  // One that was heard for long lost its network, and not because of this.
+  const steady = heard(mixed).sound;
+  vi.advanceTimersByTime(60_000);
+  steady.fail(network);
+  vi.advanceTimersByTime(1000);
+  expect(marked(steady)).toBe(true);
+});
