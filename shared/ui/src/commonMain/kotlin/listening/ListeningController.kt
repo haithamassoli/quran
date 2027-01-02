@@ -77,6 +77,9 @@ internal class ListeningController(
 
     /** The stretch the player is on. */
     private var heard: RecitationClip? = null
+
+    /** The file in the player, once the voice was heard from it. */
+    private var opened: OpenedFile? = null
     private var resumable = false
 
     /** Follows the printed mushaf: after a surah comes the start of the next one, not where it was last left. */
@@ -186,7 +189,7 @@ internal class ListeningController(
         loading?.cancel()
         prefetch?.cancel()
         resumable = false
-        player.stop()
+        stopPlayer()
         current = current.copy(playing = false, loading = false)
     }
 
@@ -197,7 +200,9 @@ internal class ListeningController(
     }
 
     override fun startOver() {
-        if (current.playing) restart(start = true)
+        if (!current.playing) return
+        opened = null
+        restart(start = true)
     }
 
     override fun giveUpLoading() {
@@ -378,7 +383,7 @@ internal class ListeningController(
         drawnFrom.clear()
         current = current.copy(shuffle = ListeningShuffle.OFF, repeat = null)
         move(key, start = false, Reciters.forSurah(key.surah, voice ?: current.reciter))
-        if (current.active) player.stop()
+        if (current.active) stopPlayer()
     }
 
     fun nextAyah() = seek(current.place + 1)
@@ -603,6 +608,11 @@ internal class ListeningController(
     ) {
         move(key, start = false, voice)
         save()
+        stopPlayer()
+    }
+
+    private fun stopPlayer() {
+        opened = null
         player.stop()
     }
 
@@ -614,12 +624,45 @@ internal class ListeningController(
     ) {
         kept = null
         if (!start) return rest(key, voice)
+        val before = current
+        val file =
+            opened?.takeIf {
+                before.excerpt == null && before.key.surah == key.surah && before.reciter == voice &&
+                    voice.audio is RecitationAudio.PerSurah
+            }
         val token = move(key, start = true, voice)
         save()
-        val reciter = current.reciter.id
-        load(token, artist = { artistName(reciter) }) { onArriving ->
-            library.clip(reciter, key, onArriving.takeIf { player.playsArriving })
-        }
+        if (file == null) load(token, key, voice.id) else stepWithin(file, token, key, voice.id)
+    }
+
+    /**
+     * To [key] in the [file] the player has open: what was fetched of it is heard at once and not fetched again. The
+     * voice goes on until the place is known, which takes a moment. Loaded as any other when it is in another file by
+     * now, as after a download.
+     */
+    private fun stepWithin(
+        file: OpenedFile,
+        token: Int,
+        key: AyahKey,
+        reciter: String,
+    ) {
+        loading =
+            scope.launch {
+                val clip = attempt { library.clip(reciter, key) }
+                if (token != generation) return@launch
+                file.generation = token
+                file.isSought = true
+                val stays = clip != null && goBack(key, clip) { if (generation == token) ended(token) }
+                if (!stays) load(token, key, reciter)
+            }
+    }
+
+    private fun load(
+        token: Int,
+        key: AyahKey,
+        reciter: String,
+    ) = load(token, artist = { artistName(reciter) }) { onArriving ->
+        library.clip(reciter, key, onArriving.takeIf { player.playsArriving })
     }
 
     /** [place] of an excerpt, sounding when [start]. Nothing of it is saved: what is, stays what the reader left. */
@@ -633,7 +676,7 @@ internal class ListeningController(
         val token = move(place.key, start, own.reciter, place)
         // A link that waited had put the shuffle off, for itself alone.
         current = current.copy(left = own.key.surah, shuffle = own.shuffle)
-        if (start) load(token, artist = { place.excerpt.name }) { place.clip() } else player.stop()
+        if (start) load(token, artist = { place.excerpt.name }) { place.clip() } else stopPlayer()
     }
 
     /**
@@ -646,6 +689,7 @@ internal class ListeningController(
         find: suspend (suspend (RecitationClip) -> Unit) -> RecitationClip,
     ) {
         val key = current.key
+        opened = null
         loading =
             scope.launch {
                 val name = artist()
@@ -680,21 +724,27 @@ internal class ListeningController(
     ) {
         player.speed = current.speed.toRate()
         heard = clip
+        val file = OpenedFile(clip.source, token)
         player.play(
             clip,
             onStarted = {
-                if (generation == token) {
+                if (generation == file.generation) {
+                    opened = file
+                    file.isSought = false
                     onStarted()
                     started()
                 }
             },
             onEnded = { if (generation == token) ended(token) },
             onError = {
-                if (generation == token) {
-                    if (it == null) {
-                        onBroken()
-                    } else {
-                        fail(it)
+                if (generation == file.generation) {
+                    when {
+                        it != null -> fail(it)
+
+                        // A file that was cut off may answer no more, where one opened anew does.
+                        file.isSought -> load(generation, current.key, current.reciter.id)
+
+                        else -> onBroken()
                     }
                 }
             },
@@ -858,7 +908,9 @@ internal class ListeningController(
         val clip = upcoming.firstOrNull()?.takeIf { it.first == next.key }?.second
         val onEnded = { if (generation == token) ended(token) }
         when {
-            next.again && clip != null && goBack(next.key, clip, onEnded) -> {}
+            next.again && clip != null && goBack(next.key, clip, onEnded) -> {
+                save()
+            }
 
             // An ayah with no time of its own in the surah file was just heard within the one before it.
             !next.again && clip != null && clip == heard -> {
@@ -890,7 +942,7 @@ internal class ListeningController(
         switch(next.key, start = true, voiceAfter(key))
     }
 
-    /** To the start of what is repeated in the same file. It takes the player a moment, after which it calls [started]. */
+    /** To another ayah of the same file. It takes the player a moment, after which it calls [started]. */
     private fun goBack(
         key: AyahKey,
         clip: RecitationClip,
@@ -898,7 +950,6 @@ internal class ListeningController(
     ): Boolean {
         heard = clip
         current = current.copy(key = key, loading = true)
-        save()
         return player.goBackTo(clip, title(key), onEnded)
     }
 
@@ -918,7 +969,7 @@ internal class ListeningController(
     private fun fail(failure: PlaybackFailure) {
         resumable = false
         loading?.cancel()
-        player.stop()
+        stopPlayer()
         current = current.copy(failure = failure, playing = false, loading = false)
     }
 
@@ -948,6 +999,19 @@ private data class Next(
     val repeat: ListeningRepeat? = null,
     val again: Boolean = false,
 )
+
+/**
+ * A file given to the player.
+ *
+ * @property generation what its player speaks for: the ayah it was opened at, or the last step within it.
+ * @property isSought on the way to another ayah of it.
+ */
+private class OpenedFile(
+    val source: String,
+    var generation: Int,
+) {
+    var isSought = false
+}
 
 /** What [ListeningController.comingUp] looks up; [clip] is there once it was found. */
 private class Ahead(

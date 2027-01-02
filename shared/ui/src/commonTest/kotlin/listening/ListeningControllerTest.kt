@@ -765,12 +765,13 @@ internal class TestPlayer : PlatformPlayer {
     var resumes = 0
     var continued = 0
     var returns = 0
-    private var started: () -> Unit = {}
+    var prepared = 0
+    var started: () -> Unit = {}
     var stretch: RecitationClip? = null
     override var speed = 1f
     override var playsArriving = false
 
-    /** Whether a clip begins as soon as it is given. */
+    /** Whether a clip begins as soon as it is given or gone back to. */
     var starts = true
 
     /** What each clip started at. */
@@ -780,7 +781,9 @@ internal class TestPlayer : PlatformPlayer {
         title: String,
         artist: String,
         surah: Int,
-    ) = Unit
+    ) {
+        prepared++
+    }
 
     override fun play(
         clip: RecitationClip,
@@ -819,7 +822,7 @@ internal class TestPlayer : PlatformPlayer {
         stretch = clip
         end = onEnded
         returns++
-        started()
+        if (starts) started()
         return true
     }
 

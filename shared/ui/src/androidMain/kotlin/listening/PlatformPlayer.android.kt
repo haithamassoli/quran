@@ -86,8 +86,8 @@ private class AndroidPlayer(
     private var ended: (() -> Unit)? = null
     private var continued = false
 
-    /** On the way back to the start of a stretch: an end reported until then belongs to the time before. */
-    private var goingBack = false
+    /** On the way to the start of this stretch: an end reported until then belongs to the time before. */
+    private var sought: RecitationClip? = null
 
     /** Another sound has the speaker for a while: until AUDIOFOCUS_GAIN, nothing starts. */
     private var interrupted = false
@@ -180,7 +180,7 @@ private class AndroidPlayer(
         ended = onEnded
         val player = MediaPlayer()
         this.clip = player
-        goingBack = false
+        sought = null
         streaming.hold(clip.source)
         player.setAudioAttributes(attributes)
         player.setWakeMode(context, PowerManager.PARTIAL_WAKE_LOCK)
@@ -189,11 +189,19 @@ private class AndroidPlayer(
             true
         }
         player.setOnCompletionListener {
-            if (it === this.clip && !goingBack) reachEnd(it)
+            if (it === this.clip && sought == null) reachEnd(it)
         }
         player.setOnSeekCompleteListener {
-            if (it === this.clip) goingBack = false
-            if (it === this.clip && !it.isPlaying) start(it, onStarted)
+            if (it !== this.clip) return@setOnSeekCompleteListener
+            val target = stretch
+            if (sought != null && target != null && sought !== target) {
+                // Another stretch was chosen on the way.
+                sought = target
+                it.seekTo(target.start, MediaPlayer.SEEK_CLOSEST)
+            } else {
+                sought = null
+                if (!it.isPlaying) start(it, onStarted)
+            }
         }
         player.setOnPreparedListener {
             if (it !== this.clip) return@setOnPreparedListener
@@ -234,23 +242,26 @@ private class AndroidPlayer(
     ): Boolean {
         val player = this.clip?.takeIf { clip.source == stretch?.source } ?: return false
         buffering.acquire(BUFFER_TIMEOUT_MILLIS)
-        val sought =
+        val goes =
             try {
                 if (player.isPlaying) player.pause()
-                // Its listener, set in play(), starts the voice there.
-                player.seekTo(clip.start, MediaPlayer.SEEK_CLOSEST)
+                // Its listener, set in play(), starts the voice there, or goes on to [clip] from where it is going now.
+                if (sought == null) player.seekTo(clip.start, MediaPlayer.SEEK_CLOSEST)
                 true
             } catch (_: IllegalStateException) {
                 false
             }
-        if (sought) {
-            goingBack = true
+        if (goes) {
+            if (sought == null) sought = clip
+            // A voice that another sound holds is not the one to go on with.
+            onRegained = null
             main.removeCallbacks(watch)
             stretch = clip
             ended = onEnded
-            session?.retitle(title, player, speed)
+            // The bar of the system stands still until the voice is heard there.
+            session?.retitle(title, player, speed = 0f)
         }
-        return sought
+        return goes
     }
 
     override fun pause() {

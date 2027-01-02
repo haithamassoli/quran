@@ -86,8 +86,9 @@ internal interface PlatformPlayer {
     ): Boolean
 
     /**
-     * Call from an [onEnded]: when [clip] is in the file being heard, the voice goes back to its start without loading
-     * the file again, and this returns true; [play]'s `onStarted` is called once it is heard. Otherwise nothing changes
+     * Call from an [onEnded], or any time once the voice was heard: when [clip] is in the file in the player, the voice
+     * goes to its start, back or ahead, without loading the file again, and this returns true; [play]'s `onStarted` is
+     * called once it is heard, or only for the last of several that follow each other faster. Otherwise nothing changes
      * and the caller plays [clip] itself.
      */
     fun goBackTo(

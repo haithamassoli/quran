@@ -210,7 +210,7 @@ private class IosPlayer(
         val item = AVPlayerItem(asset = asset)
         item.audioTimePitchAlgorithm = AVAudioTimePitchAlgorithmSpectral
         stretch = Stretch(AVPlayer(playerItem = item), item, clip, arriving, Callbacks(onStarted, onEnded, onError))
-        stretch?.isOpenedAhead = opened != null
+        stretch?.isPartial = opened != null
     }
 
     private fun closeNext() {
@@ -258,8 +258,10 @@ private class IosPlayer(
         onEnded: () -> Unit,
     ): Boolean {
         val current = stretch
-        if (current == null || clip.source != current.clip.source) return false
+        if (current == null || clip.source != current.clip.source || !current.canGoTo(clip)) return false
         closeNext()
+        paused = false
+        interrupted = false
         loading.begin()
         current.goBackTo(clip, onEnded)
         this.title = title
@@ -376,8 +378,11 @@ private class IosPlayer(
             private set
         var continued = false
 
-        /** Only what [NextFile] read of it is here so far. */
-        var isOpenedAhead = false
+        /** The voice reached the end of a stretch, and what comes next is being decided. */
+        private var ending = false
+
+        /** Only what [NextFile] or an earlier stretch read of it is here so far, and no more of it came since. */
+        var isPartial = false
 
         /** What had been fetched as the voice began, see [restArrives]. */
         private var fetchedBefore = 0L
@@ -402,7 +407,7 @@ private class IosPlayer(
                     if (stretch === this@Stretch && stage != Stage.LOADING && stage != Stage.SEEKING) {
                         // Told of an error, AVPlayer said the same of a sound that broke off. [ArrivingAsset] tells it of
                         // none, and should it still say so, the rest of the ayah is not passed over.
-                        if (isWhole) reachEnd() else fail()
+                        if (isWhole) reachArrivedEnd() else fail()
                     }
                 }
             observers +=
@@ -462,8 +467,8 @@ private class IosPlayer(
         }
 
         /**
-         * When the rest of a file opened ahead was refused once, AVPlayer plays what is here and never asks again, also
-         * with the connection long back. Asked for anew, it is heard or fails as one that was not opened ahead.
+         * When the rest of a file was refused once, AVPlayer plays what is here and never asks again, also with the
+         * connection long back. Asked for anew, it is heard or fails as one that nothing was here of.
          */
         private fun startsOver(hasFailed: Boolean = item.status == AVPlayerItemStatusFailed): Boolean {
             val patience =
@@ -472,12 +477,24 @@ private class IosPlayer(
                     stage == Stage.PLAYING -> HALTED_TICKS
                     else -> AFRESH_TICKS
                 }
-            val halted = isOpenedAhead && (hasFailed || ticks > patience)
-            if (halted) {
-                isOpenedAhead = false
-                remote.startOver()
-            }
+            val halted = isPartial && (hasFailed || ticks > patience)
+            if (halted) startOver()
             return halted
+        }
+
+        private fun startOver() {
+            isPartial = false
+            remote.startOver()
+        }
+
+        /**
+         * An ayah the reader goes to has to be here with its beginning. One that is not is asked for anew, which tells at
+         * once when the connection is gone: sought in this item it may never come. What is repeated was heard from this
+         * item, which fetches it again should it have let go of it.
+         */
+        fun canGoTo(clip: RecitationClip): Boolean {
+            val start = clip.start.toDouble()
+            return ending || isHere(start, minOf(start + BEGINNING_MILLIS, fileEnd()))
         }
 
         /** Another stretch of the same item, from its start: it is sought and started as the first one was. */
@@ -490,6 +507,7 @@ private class IosPlayer(
             callbacks = callbacks.copy(onEnded = onEnded)
             stage = Stage.LOADING
             moved = true
+            isPartial = !ending && !isHere(clip.start.toDouble(), fileEnd())
             ticks = 0
             wake()
         }
@@ -503,8 +521,10 @@ private class IosPlayer(
             if (clip.start <= 0 && !moved) {
                 begin()
             } else {
-                audio.seekToTime(CMTimeMake(clip.start, MILLIS), CMTimeMake(0, 1), CMTimeMake(0, 1)) { done ->
-                    if (stretch === this@Stretch) {
+                val target = clip
+                audio.seekToTime(CMTimeMake(target.start, MILLIS), CMTimeMake(0, 1), CMTimeMake(0, 1)) { done ->
+                    // Another stretch chosen on the way ends this seek undone.
+                    if (stretch === this@Stretch && clip === target) {
                         if (done) begin() else fail()
                     }
                 }
@@ -562,13 +582,13 @@ private class IosPlayer(
                 // AVPlayer now and then halts a stream it has whole a tenth of a second before its end, to wait for
                 // more of it: nothing is left to arrive, and the end is never notified. A connection that is only slow
                 // has a moment to bring the rest, and an ayah that is still arriving is not over.
-                ticks > END_STALL_TICKS && isWhole && position >= fileEnd - END_STALL_MILLIS -> reachEnd()
+                ticks > END_STALL_TICKS && isWhole && position >= fileEnd - END_STALL_MILLIS -> reachArrivedEnd()
 
                 waitsInVain() -> fail()
 
                 // Paused (by an interruption, say) right at the end: going on to the next ayah now would play it.
                 // [wake] on resume brings this tick back.
-                position >= end -> if (paused) rest(null) else reachEnd()
+                position >= end -> if (paused) rest(null) else reachArrivedEnd()
 
                 !waiting -> rest((minOf(end, fileEnd) - position) / MILLIS)
             }
@@ -580,7 +600,7 @@ private class IosPlayer(
             fileEnd: Double,
         ) {
             val isAllHere = isHere(position, fileEnd)
-            if (isAllHere || restArrives()) isOpenedAhead = false
+            if (isAllHere || restArrives()) isPartial = false
             // Right at the end of the file the rate can be zero already while the status still says playing. Nothing left
             // at that rate is no duration, which would end the app, and the next file opened just before has to stay.
             val rate = audio.rate
@@ -591,7 +611,7 @@ private class IosPlayer(
         }
 
         /** From then on the file is one like any other: when it stalls, more of it is on its way. */
-        private fun restArrives() = isOpenedAhead && item.fetchedBytes() > fetchedBefore + ARRIVED_BYTES
+        private fun restArrives() = isPartial && item.fetchedBytes() > fetchedBefore + ARRIVED_BYTES
 
         /** All from [position] to [fileEnd] arrived: the next file would take the bandwidth of what is still to come. */
         private fun isHere(
@@ -634,10 +654,21 @@ private class IosPlayer(
             }
         }
 
+        /**
+         * The clock of a file whose connection was cut can run to the end of an ayah of which nothing came. In one that
+         * the voice went to, such an ayah was not heard: the file is opened anew for it.
+         */
+        private fun reachArrivedEnd() {
+            val position = CMTimeGetSeconds(audio.currentTime()) * MILLIS
+            if (moved && !isHere(position, position)) startOver() else reachEnd()
+        }
+
         /** Pauses at the end of the stretch unless the callback carried the voice on into the next one. */
         private fun reachEnd() {
             continued = false
+            ending = true
             callbacks.onEnded()
+            ending = false
             if (stretch === this && !continued) audio.pause()
         }
     }
@@ -664,6 +695,9 @@ private class IosPlayer(
 
         /** How near the end of its file a voice that waits for more of it is taken to be over. */
         const val END_STALL_MILLIS = 250
+
+        /** Of an ayah, enough to begin with while more of it comes. */
+        const val BEGINNING_MILLIS = 1_000
 
         /** Half a second. */
         const val END_STALL_TICKS = 16
