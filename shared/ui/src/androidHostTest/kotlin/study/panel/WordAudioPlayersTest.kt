@@ -33,7 +33,7 @@ internal class WordAudioPlayersTest {
         release()
     }
 
-    private fun opened() = MediaPlayer.all.sumOf { player -> player.calls.count { it.startsWith("open") } }
+    private val opened get() = MediaPlayer.all.sumOf { player -> player.calls.count { it.startsWith("open") } }
 
     @Test
     fun aRepetitionOpensNothing() {
@@ -49,7 +49,7 @@ internal class WordAudioPlayersTest {
         assertFalse(phone.isPlaying)
         begin(FIRST)
         assertEquals("seek $FIRST", phone.calls.last())
-        assertEquals(1, opened())
+        assertEquals(1, opened)
     }
 
     /** The session passes over no ayah: what was not heard to its end starts over, and is said to fail after that. */
@@ -60,11 +60,11 @@ internal class WordAudioPlayersTest {
         phone.arrive()
         phone.breakOff()
         assertEquals(PlaybackState.PLAYING, clip.state.value)
-        assertEquals(2, opened())
+        assertEquals(2, opened)
         open(SECOND)
         phone.breakOff()
         assertEquals(PlaybackState.FAILED, clip.state.value)
-        assertEquals(2, opened())
+        assertEquals(2, opened)
     }
 
     /** The session would otherwise show for minutes that it plays. */
@@ -91,15 +91,31 @@ internal class WordAudioPlayersTest {
         next.isHeard()
     }
 
-    /** As in the pause after an ayah. */
+    /** In the pause after an ayah the reader repeats it, and the player still reads ahead: nothing may sound then. */
     @Test
-    fun aPlayerThatFailedWhileNothingSoundedIsNotSought() {
+    fun aPlayerThatFailsWhileNothingSoundsOpensNothingUntilTheNextClip() {
+        for (repetitions in 0..1) {
+            MediaPlayer.all.clear()
+            begin(FIRST).also { open(FIRST) }.isHeard()
+            repeat(repetitions) { begin(FIRST).also { phone.arrive() }.isHeard() }
+            phone.breakOff()
+            assertEquals(1, opened)
+            val clip = begin(FIRST)
+            assertEquals(2, opened)
+            open(FIRST)
+            clip.isHeard()
+            players.release()
+        }
+    }
+
+    @Test
+    fun aPlayerThatFailedWithoutAWordYetOpensTheFileAnew() {
         begin(FIRST).also { open(FIRST) }.isHeard()
-        phone.breakOff()
-        val clip = begin(FIRST)
-        assertEquals(2, opened())
-        open(FIRST)
+        phone.fail()
+        val clip = begin(SECOND)
+        open(SECOND)
         clip.isHeard()
+        assertEquals(2, opened)
     }
 
     @Test

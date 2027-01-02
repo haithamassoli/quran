@@ -15,6 +15,7 @@ internal class MediaPlayer {
     val calls = mutableListOf<String>()
     var isPlaying = false
         private set
+    private var isPrepared = false
     val currentPosition = 0
     val duration = 0
 
@@ -25,9 +26,18 @@ internal class MediaPlayer {
     /** What was asked for has arrived. */
     fun arrive() =
         when (calls.last().substringBefore(' ')) {
-            "prepare" -> prepared?.onPrepared(this)
-            "seek" -> sought?.onSeekComplete(this)
-            else -> error("nothing is on its way after $calls")
+            "prepare" -> {
+                isPrepared = true
+                prepared?.onPrepared(this)
+            }
+
+            "seek" -> {
+                sought?.onSeekComplete(this)
+            }
+
+            else -> {
+                error("nothing is on its way after $calls")
+            }
         }
 
     fun end() {
@@ -36,8 +46,14 @@ internal class MediaPlayer {
     }
 
     fun breakOff() {
-        isPlaying = false
+        fail()
         failed?.onError(this, 1, 0)
+    }
+
+    /** As [breakOff], but the app is not told yet. */
+    fun fail() {
+        isPlaying = false
+        isPrepared = false
     }
 
     fun setAudioAttributes(
@@ -56,10 +72,12 @@ internal class MediaPlayer {
         position: Long,
         @Suppress("unused") mode: Int,
     ) {
+        check(isPrepared)
         calls += "seek $position"
     }
 
     fun start() {
+        check(isPrepared)
         isPlaying = true
     }
 
@@ -70,11 +88,11 @@ internal class MediaPlayer {
     }
 
     fun reset() {
-        isPlaying = false
+        fail()
     }
 
     fun release() {
-        isPlaying = false
+        fail()
         calls += "release"
     }
 

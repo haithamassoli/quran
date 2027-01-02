@@ -89,8 +89,18 @@ private class MediaPlayerWordAudioPlayer(
         isResting = false
         currentUrl = source
         mutableState.value = PlaybackState.LOADING
-        if (isAgain) player?.seekTo(start, MediaPlayer.SEEK_CLOSEST) else open(source)
+        if (!isAgain || !seekAgain()) open(source)
     }
+
+    /** False when the player has failed since, and its error is still on the way: [open] drops that. */
+    private fun seekAgain(): Boolean =
+        try {
+            player?.seekTo(start, MediaPlayer.SEEK_CLOSEST)
+            true
+        } catch (_: IllegalStateException) {
+            isAgain = false
+            false
+        }
 
     private fun open(source: String) {
         val player = player ?: newPlayer().also { player = it }
@@ -151,19 +161,21 @@ private class MediaPlayerWordAudioPlayer(
             }
             // Returning true marks the error handled, so the completion listener does not also fire.
             setOnErrorListener { _, _, _ ->
-                main.removeCallbacksAndMessages(null)
-                val source = currentUrl?.takeIf { isAgain }
-                isAgain = false
-                if (source == null) {
-                    fail()
-                } else {
-                    // The session already hears this clip, and would wait for it far longer.
-                    main.postDelayed(::fail, REOPENING_MILLIS)
-                    open(source)
-                }
+                // At rest it still reads ahead. Opened anew now, the file would sound while the reader repeats the ayah.
+                if (isResting) letGo() else startOver()
                 true
             }
         }
+
+    /** After an error in a clip. */
+    private fun startOver() {
+        main.removeCallbacksAndMessages(null)
+        val source = currentUrl?.takeIf { isAgain } ?: return fail()
+        isAgain = false
+        // The session already hears this clip, and would wait for it far longer.
+        main.postDelayed(::fail, REOPENING_MILLIS)
+        open(source)
+    }
 
     private fun begin(audio: MediaPlayer) {
         main.removeCallbacksAndMessages(null)
