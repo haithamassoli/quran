@@ -87,7 +87,7 @@ fun App() {
     }
 }
 
-/** The tour on the first launch, then the reader, once the pack is in place. */
+/** The tour on the first launch, then the reader, once the pack is in place ([firstScreen]). */
 @Composable
 private fun AppContent(
     packState: DataPackState,
@@ -104,22 +104,22 @@ private fun AppContent(
     // The tour ended on «لديك حساب؟»: the reader opens under the account's settings.
     var signsIn by rememberSaveable { mutableStateOf(false) }
     val account by koinInject<AccountRepository>().state.collectAsStateWithLifecycle()
-    PackGate(state = packState, onRetry = viewModel::retryPackInstall) {
-        when {
-            completed == null -> {}
+    when (firstScreen(packState, completed, cameByLink)) {
+        FirstScreen.NONE -> {}
 
-            completed == false && !cameByLink -> {
-                AppTour(
-                    onClose = viewModel::completeTour,
-                    onSignIn =
-                        {
-                            signsIn = true
-                            viewModel.completeTour()
-                        }.takeIf { account == AccountState.SignedOut },
-                )
-            }
+        FirstScreen.TOUR -> {
+            AppTour(
+                onClose = viewModel::completeTour,
+                onSignIn =
+                    {
+                        signsIn = true
+                        viewModel.completeTour()
+                    }.takeIf { account == AccountState.SignedOut },
+            )
+        }
 
-            else -> {
+        FirstScreen.APP -> {
+            PackGate(state = packState, onRetry = viewModel::retryPackInstall) {
                 ProvideNotices {
                     AyWaBayanNavDisplay(
                         start = startRoutes(viewModel.reopenListening, signsIn),
