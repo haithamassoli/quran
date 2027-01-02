@@ -1,5 +1,6 @@
 package com.haithamassoli.aywabayan.ui.study.panel
 
+import com.haithamassoli.aywabayan.ui.listening.assetsKeepWhatWasRead
 import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.readValue
@@ -16,6 +17,7 @@ import platform.AVFoundation.AVPlayerItemFailedToPlayToEndTimeNotification
 import platform.AVFoundation.AVPlayerItemStatusFailed
 import platform.AVFoundation.AVPlayerItemStatusReadyToPlay
 import platform.AVFoundation.AVPlayerTimeControlStatusPlaying
+import platform.AVFoundation.AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate
 import platform.AVFoundation.AVURLAsset
 import platform.AVFoundation.CMTimeRangeValue
 import platform.AVFoundation.currentItem
@@ -44,7 +46,7 @@ import platform.darwin.NSObjectProtocol
 internal actual fun createWordAudioPlayer(): WordAudioPlayer = AvWordAudioPlayer()
 
 internal actual fun wordAudioPlayers(): () -> WordAudioPlayer {
-    val file = ReadFile()
+    val file = if (assetsKeepWhatWasRead) ReadFile() else null
     return { AvWordAudioPlayer(file) }
 }
 
@@ -54,7 +56,24 @@ internal actual fun wordAudioPlayers(): () -> WordAudioPlayer {
  * reads ahead on a fast connection, and does not take the file from a cache.
  */
 private class ReadFile {
+    private var reopened = 0
     var asset: AVURLAsset? = null
+        set(value) {
+            field = value.takeIf { reopened < MOST_REOPENED }
+        }
+
+    /**
+     * A clip of [asset] was not heard, or so it seemed, and starts over from the file opened anew. Were the system wrong
+     * about that, each ayah would be recited twice: so after [MOST_REOPENED] every clip opens the file for itself.
+     */
+    fun reopen() {
+        reopened++
+        asset = null
+    }
+
+    private companion object {
+        const val MOST_REOPENED = 2
+    }
 }
 
 /**
@@ -119,11 +138,18 @@ private class AvWordAudioPlayer(
         // A file on the device has nothing to fetch.
         val file = file?.takeIf { !source.startsWith("/") }
         val known = file?.asset?.takeIf { it.URL == nsUrl }
-        val item = AVPlayerItem(asset = known ?: AVURLAsset(nsUrl, null).also { file?.asset = it })
+        val asset = known ?: file?.let { AVURLAsset(nsUrl, null) }
+        if (known == null) file?.asset = asset
+        val item = asset?.let { AVPlayerItem(asset = it) } ?: AVPlayerItem(uRL = nsUrl)
         end?.let { item.forwardPlaybackEndTime = CMTimeMake(it, MILLIS) }
         follow(AVPlayer(playerItem = item), item, isKnown = known != null) {
-            file?.asset = null
-            if (known != null) open(source) else finish(PlaybackState.FAILED)
+            if (known != null) {
+                file?.reopen()
+                open(source)
+            } else {
+                file?.asset = null
+                finish(PlaybackState.FAILED)
+            }
         }
     }
 
@@ -148,11 +174,11 @@ private class AvWordAudioPlayer(
                 fail()
             }
         val patience = if (isKnown) AFRESH_POLLS else LOADING_TIMEOUT_POLLS
-        var polls = 0
+        var polls = 0f
         var seeking = start > 0
         val timer =
             NSTimer.timerWithTimeInterval(POLL_SECONDS, repeats = true) { _ ->
-                polls++
+                polls += player.silence()
                 when {
                     // A seek with a completion is only accepted once the item is ready.
                     seeking && item.status == AVPlayerItemStatusReadyToPlay -> {
@@ -173,7 +199,7 @@ private class AvWordAudioPlayer(
                             pollTimer?.invalidate()
                             pollTimer = null
                         }
-                        if (isHere()) polls = 0
+                        if (isHere()) polls = 0f
                         mutableState.value = PlaybackState.PLAYING
                     }
                 }
@@ -182,6 +208,15 @@ private class AvWordAudioPlayer(
         NSRunLoop.mainRunLoop.addTimer(timer, NSRunLoopCommonModes)
         pollTimer = timer
         if (!seeking) player.start(isKnown)
+    }
+
+    /**
+     * How much of the patience a poll in silence takes. Little when the player itself says that it waits for the
+     * connection in the middle of a clip: once that is back it goes on, and nothing that was read is lost.
+     */
+    private fun AVPlayer.silence(): Float {
+        val isHalted = timeControlStatus == AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate
+        return if (isHalted && mutableState.value == PlaybackState.PLAYING) HALTED_POLL else 1f
     }
 
     /**
@@ -229,5 +264,8 @@ private class AvWordAudioPlayer(
 
         /** 3 s: what is not here yet was heard within one over slow 4G, and a file opened anew is heard within two. */
         const val AFRESH_POLLS = 30
+
+        /** So 10 s of a halt. */
+        const val HALTED_POLL = 0.3f
     }
 }

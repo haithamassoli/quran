@@ -120,14 +120,6 @@ private class IosPlayer(
      */
     private var isLinkFast = false
 
-    /**
-     * Tried on iOS 27 only, and Apple does not say that an asset keeps what was read of it: where it does not, the data
-     * of opening it early is spent for nothing. Before [OPENING_SINCE_IOS] is lowered, count on that version what is
-     * asked of the host as one surah follows another.
-     */
-    private val opensAhead =
-        NSProcessInfo.processInfo.operatingSystemVersion.useContents { majorVersion >= OPENING_SINCE_IOS }
-
     // iOS may suspend us between two ayahs while fetching a cache miss with the screen locked.
     private val loading = BackgroundTask { remote.giveUpLoading() }
     private var title = ""
@@ -220,7 +212,7 @@ private class IosPlayer(
 
     /** Opens what [remote] says is heard in [left], and lets go of what it was before the reader chose otherwise. */
     private fun openNext(left: Duration) {
-        if (!opensAhead || left > OPENING_AHEAD) return closeNext()
+        if (!assetsKeepWhatWasRead || left > OPENING_AHEAD) return closeNext()
         connection.watch()
         // In Low Data Mode nothing is spent: the reader may stop before the next surah.
         val clip = if (connection.mayBeSpent && !isLinkFast) remote.comingUp(left) else null
@@ -652,7 +644,6 @@ private class IosPlayer(
 
     private companion object {
         const val ARRIVING_SINCE_IOS = 27
-        const val OPENING_SINCE_IOS = 27
 
         /** On the slowest connections tried, the timings of the next surah and its beginning took this long. */
         val OPENING_AHEAD = 15.seconds

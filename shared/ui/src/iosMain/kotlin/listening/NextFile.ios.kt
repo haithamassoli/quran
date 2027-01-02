@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.ui.listening
 
 import com.haithamassoli.aywabayan.data.listening.RecitationClip
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.useContents
 import platform.AVFoundation.AVPlayer
 import platform.AVFoundation.AVPlayerItem
 import platform.AVFoundation.AVPlayerItemAccessLogEvent
@@ -13,9 +14,22 @@ import platform.AVFoundation.currentItem
 import platform.AVFoundation.replaceCurrentItemWithPlayerItem
 import platform.AVFoundation.seekToTime
 import platform.CoreMedia.CMTimeMake
+import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSRunLoop
 import platform.Foundation.NSRunLoopCommonModes
 import platform.Foundation.NSTimer
+
+/**
+ * Tried on iOS 27 only, and Apple does not say that an asset keeps what was read of it: where it does not, the data of
+ * opening a file early is spent for nothing. Before [KEEPING_SINCE_IOS] is lowered, count on that version what is asked
+ * of the host as one surah follows another, and as «استمع وردّد» repeats an ayah of a surah file: no repetition may be
+ * heard twice there.
+ */
+@OptIn(ExperimentalForeignApi::class)
+internal val assetsKeepWhatWasRead =
+    NSProcessInfo.processInfo.operatingSystemVersion.useContents { majorVersion >= KEEPING_SINCE_IOS }
+
+private const val KEEPING_SINCE_IOS = 27
 
 /**
  * The file that is heard next, opened at [clip] shortly before the one being heard ends: over a slow connection that

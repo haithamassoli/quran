@@ -122,7 +122,7 @@ internal class WordAudioPlayerTest {
         host.pace = FAST
         val asked = host.asked("surah").size
         val states = mutableSetOf<PlaybackState>()
-        until((seconds * 2).seconds + 15.seconds) {
+        until((seconds * 2).seconds + 22.seconds) {
             states += player.state.value
             !player.state.value.active
         }
@@ -130,6 +130,42 @@ internal class WordAudioPlayerTest {
         // To the session it is one clip: told of a second loading, it would take the ayah to have failed.
         assertEquals(setOf(PlaybackState.PLAYING, PlaybackState.IDLE), states)
         assertTrue(host.asked("surah").size > asked)
+    }
+
+    /** Were an ayah wrongly taken not to be heard, it would otherwise be recited twice at each repetition. */
+    @Test
+    fun aSessionSharesNoMoreAfterTheSecondClipThatWasNotHeard() {
+        if (!canPlay()) return
+        repeat(2) {
+            host.refused = null
+            host.pace = SLOW
+            assertEquals(PlaybackState.IDLE, hear(0, 1_000))
+            host.refused = "surah"
+            assertEquals(PlaybackState.FAILED, hear(200_000, 201_000, limit = 8.seconds))
+        }
+        host.refused = null
+        assertEquals(PlaybackState.IDLE, hear(0, 1_000))
+        val asked = host.asked("surah").size
+        assertEquals(PlaybackState.IDLE, hear(0, 1_000))
+        assertTrue(host.asked("surah").size > asked)
+    }
+
+    /** The player goes on by itself, and what was read stays. */
+    @Test
+    fun aConnectionThatStallsInAnAyahStartsNothingOver() {
+        if (!canPlay()) return
+        host.holdBackAt = STALLED_AT
+        assertEquals(PlaybackState.IDLE, hear(0, 1_000))
+        begin(0, (STALLED_AT / BYTES_A_SECOND * 1000).toLong() + 3_000)
+        until { player.progress > 0.5f }
+        val asked = host.asked("surah")
+        // All that is here is heard after some four seconds, and nothing for five more.
+        until(9.seconds) { !player.state.value.active }
+        assertEquals(PlaybackState.PLAYING, player.state.value)
+        host.holdBackAt = Int.MAX_VALUE
+        until { !player.state.value.active }
+        assertEquals(PlaybackState.IDLE, player.state.value)
+        assertEquals(asked, host.asked("surah"))
     }
 
     @Test
@@ -147,5 +183,8 @@ internal class WordAudioPlayerTest {
         /** Bytes a second: little more than the sound takes. */
         const val SLOW = 40_000
         const val FAST = 2_000_000
+
+        /** The byte after which nothing comes for a while, some six seconds of sound. */
+        const val STALLED_AT = 100_000
     }
 }
