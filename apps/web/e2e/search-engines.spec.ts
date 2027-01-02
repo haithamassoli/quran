@@ -23,6 +23,8 @@ test.describe("without scripts", () => {
     await expect(page).toHaveURL(/\/surah\/18$/);
     await expect(page.getByRole("heading", { level: 1, name: "سورة الكهف" })).toBeVisible();
     await expect(page.getByRole("definition").first()).toHaveText("١٨");
+    // A page to read: the one size and weight of the hidden words (reader.css) are not for it.
+    await expect(page.locator("article h1 > span")).toHaveCSS("font-weight", "700");
   });
 });
 
@@ -39,7 +41,16 @@ test("the words beside the mushaf take no room, and no focus unseen", async ({ p
     await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight),
   ).toBe(0);
 
+  // Hidden in one size and weight, which Chromium lays out sooner; seen, in their own.
+  const fonts = () =>
+    words.evaluate(
+      (element) =>
+        new Set([...element.querySelectorAll("*")].map((part) => getComputedStyle(part).font)).size,
+    );
+  expect(await fonts()).toBe(1);
+
   await words.getByRole("link").first().focus();
+  expect(await fonts()).toBeGreaterThan(1);
   expect(await size()).toBeGreaterThan(100);
   await expect(words.getByRole("link").first()).toBeInViewport();
 });
