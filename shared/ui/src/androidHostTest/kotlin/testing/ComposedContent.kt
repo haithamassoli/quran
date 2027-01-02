@@ -53,16 +53,22 @@ internal class ComposedContent(
     content: @Composable () -> Unit,
 ) {
     private val clock = BroadcastFrameClock()
+    private val recomposer = Recomposer(scope.backgroundScope.coroutineContext)
     private var now = 0L
 
     init {
         // The painters of a drawing share a cache that the window keeps, and there is none.
         ComposeUiFlags.isVectorDrawCacheSharingEnabled = false
-        val recomposer = Recomposer(scope.backgroundScope.coroutineContext)
         scope.backgroundScope.launch(clock) { recomposer.runRecomposeAndApplyChanges() }
         Composition(NoNodes(), recomposer).setContent { OnAPhone(content) }
         settle()
     }
+
+    /**
+     * As Android has it while the app is not on screen: what changed is still composed, in frames of its own, but no
+     * animation gets any, so none that is under way or starts now comes to its end.
+     */
+    fun leaveScreen() = recomposer.pauseCompositionFrameClock()
 
     /** The names of the composables that ran because of [change], each as often as it ran. */
     fun ranDuring(change: () -> Unit): List<String> {
